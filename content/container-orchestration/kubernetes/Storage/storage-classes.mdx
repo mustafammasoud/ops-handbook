@@ -375,17 +375,24 @@ volumeBindingMode: Immediate
 
 **Example:**
 
-```text
-PVC Created
-    |
-    v
-Storage Provisioning / PV Binding
-    |
-    v
-PVC Bound
-    |
-    v
-Pod Scheduled
+```mermaid
+flowchart TD
+    A(["PVC Created"])
+    B(["Storage Provisioning / PV Binding"])
+    C(["PVC Bound"])
+    D(["Pod Scheduled"])
+
+    A --> B --> C --> D
+
+    classDef pending fill:#efe4d1,stroke:#96734b,color:#382d20,stroke-width:2px
+    classDef provisioning fill:#e5d8bd,stroke:#806442,color:#382d20,stroke-width:2px
+    classDef ready fill:#d7c5a7,stroke:#806442,color:#382d20,stroke-width:2px
+
+    class A pending
+    class B provisioning
+    class C,D ready
+
+    linkStyle default stroke:#a58a64,stroke-width:2px
 ```
 
 المشكلة المحتملة إن بعض أنواع التخزين مرتبطة بمكان جغرافي أو Node معينة.
