@@ -1,0 +1,12 @@
+---
+interface Props {
+  class?: string;
+  tape?: boolean;
+}
+
+const { class: className = '', tape = true } = Astro.props;
+---
+
+<div class:list={['card notebook-card', !tape && 'no-tape', className]}>
+  <slot />
+</div>
