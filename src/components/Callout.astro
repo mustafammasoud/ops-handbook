@@ -37,13 +37,13 @@ const calloutIcon: Record<CalloutType, CategoryIconName> = {
 };
 ---
 
-<aside class:list={['my-6 rounded-sm border-s-[3px] px-4 py-3', s.bg, s.border]} role="note">
+<aside class:list={['notebook-card my-6 rounded-sm border-s-[3px] px-4 py-3', s.bg, s.border]} role="note">
   <div class="flex items-start gap-2.5">
     <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 bg-surface-2/60 text-accent-ink shadow-sm" aria-hidden="true">
       <CategoryIcon name={calloutIcon[type]} class="h-3.5 w-3.5" />
     </span>
     <p
-      class:list={['mb-1 text-sm font-semibold', s.fg]}
+      class:list={['card-title mb-1 text-sm font-semibold', s.fg]}
     >
       {title ?? defaultTitles[type]}
     </p>
