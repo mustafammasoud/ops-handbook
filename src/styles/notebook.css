@@ -1,0 +1,381 @@
+/* ------------------------------------------------------------------ */
+/* School Notebook Overlay Layer (.docs-notebook)                     */
+/* Inspired by hiredcamp.com.                                          */
+/* Adds ruled lines, handwritten accent font, and sticker-style cards.  */
+/* NEVER sets own background or text palette — reads from theme vars. */
+/* ------------------------------------------------------------------ */
+
+.docs-notebook {
+  position: relative;
+  /* Horizontal-only ruled lines derived from the current theme's text color */
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 31px,
+    color-mix(in srgb, currentColor 16%, transparent) 31px,
+    color-mix(in srgb, currentColor 16%, transparent) 32px
+  );
+  background-size: 100% 32px;
+  background-position: 0 0;
+  line-height: 32px;
+}
+
+/* Ensure text sits on the 32px rhythm grid */
+.docs-notebook p {
+  line-height: 32px;
+  margin-block: 32px;
+}
+
+.docs-notebook ul,
+.docs-notebook ol {
+  line-height: 32px;
+  margin-block: 32px;
+  padding-inline-start: 1.5rem;
+}
+
+.docs-notebook li {
+  line-height: 32px;
+  margin-block: 0;
+}
+
+.docs-notebook blockquote {
+  line-height: 32px;
+  margin-block: 32px;
+  background-color: var(--c-surface);
+  padding: 16px 20px;
+  border-radius: 8px;
+}
+
+/* Headings aligned to multiples of 32px */
+.docs-notebook h1 {
+  line-height: 64px;
+  margin-block: 64px 32px;
+}
+
+.docs-notebook h2 {
+  line-height: 64px;
+  margin-block: 64px 32px;
+  border-block-end: 1px solid var(--c-border);
+  padding-block-end: 0;
+}
+
+.docs-notebook h3 {
+  line-height: 32px;
+  margin-block: 32px 32px;
+}
+
+.docs-notebook h4 {
+  line-height: 32px;
+  margin-block: 32px 32px;
+}
+
+/* Elements with solid backgrounds so ruled lines do not run through them */
+.docs-notebook pre:not([data-language="mermaid"]):not(:has(> code.language-mermaid)),
+.docs-notebook code.expressive-code,
+.docs-notebook .expressive-code,
+.docs-notebook [data-rehype-pretty-code-figure],
+.docs-notebook .code-card {
+  background-color: var(--c-code-bg);
+  margin-block: 32px;
+}
+
+.docs-notebook table,
+.docs-notebook .table-card {
+  background-color: var(--c-surface);
+  margin-block: 32px;
+}
+
+.docs-notebook img,
+.docs-notebook figure:not(.mermaid-figure),
+.docs-notebook .diagram-card {
+  background-color: var(--c-surface);
+  margin-block: 32px;
+  border-radius: 8px;
+}
+
+.docs-notebook aside,
+.docs-notebook .callout,
+.docs-notebook .cheat-card,
+.docs-notebook .interview-q,
+.docs-notebook [role="note"] {
+  background-color: var(--c-surface);
+  margin-block: 32px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Mermaid Diagrams Isolation & Reset                                 */
+/* Completely exclude Mermaid from notebook line-height, margins &    */
+/* inherits so diagrams, foreignObjects, SVGs, and labels render with */
+/* pristine dimensions and their own colors.                          */
+/* ------------------------------------------------------------------ */
+.docs-notebook .mermaid,
+.docs-notebook .mermaid-figure,
+.docs-notebook pre[data-language="mermaid"],
+.docs-notebook pre:has(> code.language-mermaid) {
+  line-height: normal;
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 0.5rem;
+  margin-block: 1.5rem;
+  padding: 1rem;
+  direction: ltr;
+  text-align: center;
+  overflow-x: auto;
+}
+
+.docs-notebook .mermaid-figure .mermaid {
+  margin-block: 0;
+  border: none;
+  padding: 0;
+}
+
+.docs-notebook .mermaid-figure .mermaid-caption {
+  margin-top: 0.5rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--c-muted);
+  line-height: 1.4;
+  margin-block: 0.5rem 0;
+}
+
+/* Deep reset on all Mermaid descendants: SVG, foreignObject, labels, etc. */
+.docs-notebook .mermaid,
+.docs-notebook .mermaid *,
+.docs-notebook .mermaid-figure,
+.docs-notebook .mermaid-figure * {
+  line-height: normal;
+  letter-spacing: normal;
+}
+
+.docs-notebook .mermaid p,
+.docs-notebook .mermaid-figure p,
+.docs-notebook .mermaid div,
+.docs-notebook .mermaid span {
+  margin: 0;
+  padding: 0;
+  line-height: normal;
+  background: transparent;
+}
+
+.docs-notebook .mermaid foreignObject {
+  line-height: normal;
+  overflow: visible;
+}
+
+.docs-notebook .mermaid foreignObject div,
+.docs-notebook .mermaid foreignObject span,
+.docs-notebook .mermaid foreignObject p {
+  line-height: normal;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.docs-notebook .mermaid svg {
+  display: block;
+  margin-inline: auto;
+  max-width: 100%;
+  height: auto;
+  line-height: normal;
+  background: transparent;
+}
+
+.docs-notebook .mermaid svg * {
+  line-height: normal;
+}
+
+/* ------------------------------------------------------------------ */
+/* Handwritten accent utility (.hand)                                 */
+/* Uses Gaegu font and derives color from theme's accent variable     */
+/* ------------------------------------------------------------------ */
+.docs-notebook .hand,
+.hand {
+  font-family: 'Gaegu', var(--font-sans);
+  font-weight: 700;
+  font-size: 1.25em;
+  line-height: 1.35;
+  color: var(--c-accent-ink);
+  letter-spacing: 0.02em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sticker-style Cards (.card / .notebook-card)                       */
+/* Applies to all card-like components inside .docs-notebook          */
+/* ------------------------------------------------------------------ */
+.docs-notebook .card,
+.docs-notebook .notebook-card,
+.card.notebook-card {
+  position: relative;
+  background-color: var(--c-surface) !important;
+  border: 2px solid currentColor !important;
+  border-radius: 16px !important;
+  padding: 24px;
+  margin-block: 40px 28px;
+  box-shadow: 8px 8px 0 color-mix(in srgb, currentColor 15%, transparent) !important;
+  /* Neutralize old accent rails and asymmetric borders */
+  border-inline-start-width: 2px !important;
+  border-inline-start-color: currentColor !important;
+  border-inline-start-style: solid !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Hover effect on cards */
+.docs-notebook .card:hover,
+.docs-notebook .notebook-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 9px 9px 0 color-mix(in srgb, currentColor 20%, transparent) !important;
+}
+
+/* Cards inside grid (e.g. CardGrid) */
+.docs-notebook .grid > .card,
+.docs-notebook .grid > .notebook-card {
+  margin-block: 16px 8px;
+}
+
+/* Cards inside numbered steps */
+.docs-notebook .steps > li > .card,
+.docs-notebook .steps > li > .notebook-card {
+  margin-block: 8px;
+}
+
+/* Table card overflow handling */
+.docs-notebook .table-card {
+  overflow: visible !important;
+}
+
+.docs-notebook .table-card .card-title {
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
+}
+
+/* Yellow Washi Tape strip (Light mode default: richer warm yellow with subtle texture & border) */
+.docs-notebook .card::before,
+.docs-notebook .notebook-card::before,
+.card.notebook-card::before {
+  content: '';
+  position: absolute;
+  top: -16px;
+  left: 24px;
+  right: auto;
+  width: 110px;
+  height: 30px;
+  background-color: rgba(255, 213, 79, 0.9);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.12) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+  border: 1px solid rgba(160, 120, 0, 0.25);
+  transform: rotate(-2deg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Dark mode washi tape: slightly muted so it doesn't glare */
+.dark .docs-notebook .card::before,
+.dark .docs-notebook .notebook-card::before,
+.dark .card.notebook-card::before {
+  background-color: rgba(255, 228, 154, 0.65);
+  background-image: none;
+  border: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* Option to hide tape if explicitly passed */
+.docs-notebook .card.no-tape::before,
+.docs-notebook .notebook-card.no-tape::before {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Card Typography (Handwritten Headings & Labels, Clean Body Copy)    */
+/* ------------------------------------------------------------------ */
+
+/* Card Titles & Headings: Gaegu handwritten font with accent color */
+.docs-notebook .card .card-title,
+.docs-notebook .notebook-card .card-title,
+.docs-notebook .notebook-card h3,
+.docs-notebook .notebook-card h4 {
+  font-family: 'Gaegu', var(--font-sans);
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  color: var(--c-accent-ink) !important;
+  letter-spacing: 0.01em;
+  margin-bottom: 0.35rem;
+}
+
+/* Card Eyebrows, Tags & Small Badges */
+.docs-notebook .notebook-card .eyebrow,
+.docs-notebook .eyebrow,
+.docs-notebook .notebook-card span.rounded-full,
+.docs-notebook .notebook-card span.rounded-md {
+  font-family: 'Gaegu', var(--font-sans);
+  font-weight: 700;
+  color: var(--c-accent-ink);
+  letter-spacing: 0.03em;
+}
+
+/* Card Body / Descriptions: regular font for clean readability & Arabic support */
+.docs-notebook .notebook-card p,
+.docs-notebook .card p,
+.docs-notebook .notebook-card li,
+.docs-notebook .card li {
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  margin-block: 0.35rem;
+  color: var(--c-text-body);
+}
+
+.docs-notebook .notebook-card p.hand,
+.docs-notebook .card p.hand {
+  font-family: 'Gaegu', var(--font-sans);
+  color: var(--c-accent-ink);
+  font-size: 1.25em;
+  line-height: 1.35;
+}
+
+.docs-notebook .notebook-card p:first-child,
+.docs-notebook .card p:first-child {
+  margin-top: 0;
+}
+
+.docs-notebook .notebook-card p:last-child,
+.docs-notebook .card p:last-child {
+  margin-bottom: 0;
+}
+
+/* Responsive adjustments (~375px mobile) */
+@media (max-width: 640px) {
+  .docs-notebook {
+    line-height: 32px;
+  }
+
+  .docs-notebook .card,
+  .docs-notebook .notebook-card,
+  .card.notebook-card {
+    padding: 16px;
+    border-radius: 12px !important;
+    box-shadow: 5px 5px 0 color-mix(in srgb, currentColor 15%, transparent) !important;
+    margin-block: 32px 20px;
+  }
+
+  .docs-notebook .grid > .card,
+  .docs-notebook .grid > .notebook-card {
+    margin-block: 14px 8px;
+  }
+
+  .docs-notebook .card::before,
+  .docs-notebook .notebook-card::before,
+  .card.notebook-card::before {
+    width: 80px;
+    height: 24px;
+    top: -12px;
+    left: 16px;
+    right: auto;
+  }
+}
