@@ -16,6 +16,8 @@ interface Props {
   lang?: string;
   /** Suppress default footer when page defines its own footer landmark */
   hideFooter?: boolean;
+  /** Whether to enable notebook styling layer (loads Gaegu font). */
+  notebook?: boolean;
 }
 
 const {
@@ -25,6 +27,7 @@ const {
   ogType = 'website',
   lang = 'en',
   hideFooter = false,
+  notebook = false,
 } = Astro.props;
 
 if (!Astro.site) {
@@ -78,6 +81,9 @@ const structuredData = {
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    {notebook && (
+      <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet" />
+    )}
 
     <!-- Web App Manifest & Mobile Web App -->
     <link rel="manifest" href="/manifest.webmanifest" />

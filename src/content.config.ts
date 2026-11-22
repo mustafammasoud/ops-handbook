@@ -43,6 +43,7 @@ const docs = defineCollection({
      * set `language: ar` to render that article's content region as RTL.
      */
     language: z.enum(['en', 'ar']).default('en'),
+    notebook: z.boolean().default(true),
   }),
 });
 

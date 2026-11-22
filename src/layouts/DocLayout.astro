@@ -31,7 +31,8 @@ interface Props {
 }
 
 const { entry, headings } = Astro.props;
-const { title, description, level, tags, language } = entry.data;
+const { title, description, level, tags, language, notebook = true } = entry.data;
+const isNotebook = notebook !== false;
 const category = docCategory(entry);
 const tool = docTool(entry);
 const dir = language === 'ar' ? 'rtl' : 'ltr';
@@ -98,7 +99,7 @@ const editUrl = githubEditUrl(entry.filePath);
 const issueUrl = githubFeedbackIssueUrl(title, canonicalUrl);
 ---
 
-<BaseLayout title={pageTitle} description={description} ogType="article" lang={language}>
+<BaseLayout title={pageTitle} description={description} ogType="article" lang={language} notebook={isNotebook}>
   <Header />
   <ReadingProgress />
 
@@ -274,7 +275,7 @@ const issueUrl = githubFeedbackIssueUrl(title, canonicalUrl);
            topics (no published content) show the shared empty state instead. -->
       {
         hasContent ? (
-          <article class="prose max-w-3xl" dir={dir} lang={language}>
+          <article class:list={["prose max-w-3xl", isNotebook && "docs-notebook"]} dir={dir} lang={language}>
             <slot />
           </article>
         ) : (
