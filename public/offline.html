@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Offline · Ops Handbook</title>
     <meta name="description" content="This page is not yet cached for offline reading in Ops Handbook." />
-    <meta name="theme-color" content="#e9dfce" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b0e13" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f3ead8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a1816" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/logo/mark-light.svg" media="(prefers-color-scheme: light)" />
     <link rel="icon" type="image/svg+xml" href="/logo/mark-dark.svg" media="(prefers-color-scheme: dark)" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -21,28 +21,28 @@
     </script>
     <style>
       :root {
-        --c-bg: #e9dfce;
-        --c-surface: #f4ecdf;
-        --c-surface-2: #faf4e9;
-        --c-border: #c7b69d;
-        --c-text: #49382b;
-        --c-text-body: #5a4736;
-        --c-muted: #6e5b49;
-        --c-accent: #8a674b;
-        --c-accent-ink: #7a5940;
-        --c-accent-contrast: #faf4e9;
+        --c-bg: #f3ead8;
+        --c-surface: #fcf6ea;
+        --c-surface-2: #f6ecd9;
+        --c-border: #d9c7a8;
+        --c-text: #3a2d24;
+        --c-text-body: #4d3e32;
+        --c-muted: #6d5b4a;
+        --c-accent: #b4532f;
+        --c-accent-ink: #a2461f;
+        --c-accent-contrast: #fcf6ea;
       }
       .dark {
-        --c-bg: #0b0e13;
-        --c-surface: #141a24;
-        --c-surface-2: #1c2430;
-        --c-border: #2a3444;
-        --c-text: #9fadc6;
-        --c-text-body: #9fadc6;
-        --c-muted: #7d8ea8;
-        --c-accent: #60759f;
-        --c-accent-ink: #7d91b8;
-        --c-accent-contrast: #0b0e13;
+        --c-bg: #1a1816;
+        --c-surface: #242120;
+        --c-surface-2: #2d2926;
+        --c-border: #3d3732;
+        --c-text: #f1ebe3;
+        --c-text-body: #d2c9bd;
+        --c-muted: #9b9082;
+        --c-accent: #f08a3c;
+        --c-accent-ink: #f08a3c;
+        --c-accent-contrast: #1a1816;
       }
       * {
         box-sizing: border-box;
@@ -114,7 +114,7 @@
         width: 0.5rem;
         height: 0.5rem;
         border-radius: 9999px;
-        background: #c9a06a;
+        background: #b4532f;
       }
       h1 {
         font-size: 1.5rem;
@@ -180,18 +180,18 @@
       }
       .online-notice {
         display: none;
-        background: #e9e8db;
-        color: #4d5548;
-        border: 1px solid #bebba6;
+        background: #f3dcc4;
+        color: #4d3e32;
+        border: 1px solid #d9c7a8;
         border-radius: 0.375rem;
         padding: 0.5rem 0.75rem;
         font-size: 0.85rem;
         margin-bottom: 1rem;
       }
       .dark .online-notice {
-        background: #1c2430;
-        color: #9fadc6;
-        border-color: #2a3444;
+        background: #38251a;
+        color: #f1ebe3;
+        border-color: #3d3732;
       }
     </style>
   </head>
@@ -200,9 +200,11 @@
       <div class="header-inner">
         <a href="/" class="brand">
           <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <rect x="3.25" y="3.25" width="25.5" height="25.5" rx="6.5" stroke="currentColor" stroke-width="2.5"></rect>
-            <path d="M10 23.5V16Q10 14 12 14H18.75" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
-            <circle cx="21.5" cy="14" r="3" fill="#8a674b"></circle>
+            <path d="M16 8 C 12.5 5.6, 7.6 5.2, 4.5 6.3 V25.6 C 7.6 24.6, 12.5 25, 16 27.4 C 19.5 25, 24.4 24.6, 27.5 25.6 V6.3 C 24.4 5.2, 19.5 5.6, 16 8 Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"></path>
+            <line x1="16" y1="8.6" x2="16" y2="26.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.75"></line>
+            <path d="M7.5 12.3 L10.9 15.5 L7.5 18.7" stroke="#b4532f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M19.7 12 H24.4 M19.7 15.6 H24.4 M19.7 19.2 H22.9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" opacity="0.6"></path>
+            <rect x="12.9" y="1.8" width="6.4" height="3.8" rx="1.1" transform="rotate(5 16 3.7)" fill="#b4532f" opacity="0.5"></rect>
           </svg>
           <span>Ops Handbook</span>
         </a>
