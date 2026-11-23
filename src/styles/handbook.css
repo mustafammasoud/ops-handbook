@@ -1,0 +1,797 @@
+/* ------------------------------------------------------------------ */
+/* Ops Handbook identity: "field notebook"                             */
+/* Ruled paper, washi tape, handwritten margin notes. Loaded after     */
+/* notebook.css, so rules here refine the notebook layer.              */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --paper-line: color-mix(in srgb, var(--c-text) 13%, transparent);
+  --paper-margin: #c4694a;
+  --tape-amber: rgba(240, 190, 70, 0.88);
+  --tape-sage: rgba(150, 178, 140, 0.88);
+  --tape-clay: rgba(206, 130, 100, 0.85);
+  --tape-edge: rgba(90, 60, 20, 0.22);
+}
+.dark {
+  --paper-line: color-mix(in srgb, var(--c-text) 9%, transparent);
+  --paper-margin: #b0603f;
+  --tape-amber: rgba(226, 178, 80, 0.72);
+  --tape-sage: rgba(130, 168, 126, 0.66);
+  --tape-clay: rgba(196, 118, 88, 0.68);
+  --tape-edge: rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- Page-wide paper: faint ruled lines, never behind text ---- */
+body {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 35px,
+    color-mix(in srgb, var(--c-text) 4.5%, transparent) 35px,
+    color-mix(in srgb, var(--c-text) 4.5%, transparent) 36px
+  );
+}
+
+/* ---------- Washi tape (reusable) ------------------------------------ */
+.tape {
+  position: absolute;
+  z-index: 3;
+  width: 104px;
+  height: 28px;
+  background-color: var(--tape-amber);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.16) 0 6px,
+    transparent 6px 12px
+  );
+  /* torn, zig-zag ends */
+  clip-path: polygon(
+    0 0, 100% 0, 98% 20%, 100% 40%, 98% 60%, 100% 80%, 98% 100%,
+    0 100%, 2% 80%, 0 60%, 2% 40%, 0 20%
+  );
+  filter: drop-shadow(0 1px 1px var(--tape-edge));
+  pointer-events: none;
+}
+.tape--sage { background-color: var(--tape-sage); }
+.tape--clay { background-color: var(--tape-clay); }
+.tape--tl { top: -12px; inset-inline-start: 22px; transform: rotate(-4.5deg); }
+.tape--tr { top: -12px; inset-inline-end: 22px; transform: rotate(4deg); }
+.tape--top { top: -13px; left: 50%; margin-left: -52px; transform: rotate(-2.5deg); }
+
+/* Paper note: card with a hand-offset shadow and tape */
+.paper-note {
+  position: relative;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--c-text) 55%, transparent);
+  background-color: var(--c-surface);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--c-text) 12%, transparent);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.paper-note:hover {
+  transform: translate(-1px, -2px) rotate(-0.35deg);
+  box-shadow: 8px 9px 0 color-mix(in srgb, var(--c-text) 14%, transparent);
+}
+
+/* Handwritten label */
+.hand-note {
+  font-family: 'Gaegu', var(--font-sans);
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  color: var(--c-accent-ink);
+}
+
+/* Hand-drawn underline under the hero title */
+.scribble {
+  display: block;
+  width: min(300px, 70%);
+  height: 14px;
+  margin-top: 4px;
+  color: var(--c-accent);
+}
+.scribble path {
+  stroke-dasharray: 340;
+  stroke-dashoffset: 340;
+  animation: hb-draw 0.9s 0.5s ease-out forwards;
+}
+@keyframes hb-draw { to { stroke-dashoffset: 0; } }
+
+/* ---------- Docs: lines per text block, so rules never cross text ---- */
+.docs-notebook {
+  background-image: none !important;
+  line-height: 1.8;
+}
+.docs-notebook p,
+.docs-notebook ul,
+.docs-notebook ol,
+.docs-notebook blockquote:not(.card) {
+  line-height: 32px;
+  margin-block: 24px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 31px,
+    var(--paper-line) 31px 32px
+  );
+  background-size: 100% 32px;
+  background-position: 0 0;
+}
+.docs-notebook li {
+  line-height: 32px;
+}
+.docs-notebook li p,
+.docs-notebook li ul,
+.docs-notebook li ol,
+.docs-notebook .card p,
+.docs-notebook .notebook-card p,
+.docs-notebook .card li,
+.docs-notebook .notebook-card li,
+.docs-notebook table p,
+.docs-notebook .callout p {
+  background-image: none;
+}
+.docs-notebook li p { margin-block: 0; }
+/* Card prose picks its own direction per paragraph (English cards inside
+   Arabic pages align left and keep punctuation at the end of the line). */
+.docs-notebook .card p,
+.docs-notebook .notebook-card p,
+.docs-notebook .card li,
+.docs-notebook .notebook-card li {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+.docs-notebook ul ul, .docs-notebook ol ol, .docs-notebook ul ol, .docs-notebook ol ul {
+  margin-block: 0;
+}
+/* Headings: solid, no border (the old 1px border pushed the rule grid) */
+.docs-notebook h1,
+.docs-notebook h2,
+.docs-notebook h3,
+.docs-notebook h4 {
+  background-image: none;
+  line-height: 1.3;
+  border: 0;
+}
+.docs-notebook h1 { margin-block: 40px 20px; }
+.docs-notebook h2 {
+  margin-block: 48px 16px;
+  padding-block-end: 8px;
+  font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.85rem);
+  position: relative;
+  border-radius: 0;
+}
+.docs-notebook h3 { margin-block: 32px 8px; }
+.docs-notebook h4 { margin-block: 24px 8px; }
+
+/* Margin line + binding holes on the article page (wide screens) */
+@media (min-width: 1024px) {
+  .docs-notebook {
+    padding-inline-start: 28px;
+    border-inline-start: 2px solid color-mix(in srgb, var(--paper-margin) 55%, transparent);
+    box-shadow: -5px 0 0 -3px color-mix(in srgb, var(--paper-margin) 25%, transparent);
+  }
+  .docs-notebook[dir="rtl"] {
+    box-shadow: 5px 0 0 -3px color-mix(in srgb, var(--paper-margin) 25%, transparent);
+  }
+}
+
+/* Cards: calmer margins, richer tape variety */
+.docs-notebook .card,
+.docs-notebook .notebook-card,
+.card.notebook-card {
+  margin-block: 36px 24px;
+  border-width: 1.5px !important;
+}
+.docs-notebook .card::before,
+.docs-notebook .notebook-card::before,
+.card.notebook-card::before {
+  width: 96px;
+  height: 26px;
+  background-color: var(--tape-amber);
+  border: 0;
+  clip-path: polygon(
+    0 0, 100% 0, 98% 20%, 100% 40%, 98% 60%, 100% 80%, 98% 100%,
+    0 100%, 2% 80%, 0 60%, 2% 40%, 0 20%
+  );
+  box-shadow: none;
+  filter: drop-shadow(0 1px 1px var(--tape-edge));
+}
+.dark .docs-notebook .card::before,
+.dark .docs-notebook .notebook-card::before,
+.dark .card.notebook-card::before {
+  background-color: var(--tape-amber);
+  box-shadow: none;
+}
+.docs-notebook .grid > :nth-child(3n+2)::before { background-color: var(--tape-sage) !important; transform: rotate(2deg) !important; }
+.docs-notebook .grid > :nth-child(3n)::before { background-color: var(--tape-clay) !important; transform: rotate(-1deg) !important; }
+.docs-notebook .card:hover,
+.docs-notebook .notebook-card:hover {
+  transform: translate(-1px, -2px) rotate(-0.3deg);
+}
+
+/* Cheat sheets + interview pages get the same paper family */
+.cheat-card, .interview-q {
+  position: relative;
+}
+
+/* ---------- Gentle content reveal ------------------------------------ */
+.hb-reveal {
+  animation: hb-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+@keyframes hb-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+html.hb-intro-pending .hb-reveal { animation: none; opacity: 0; }
+
+/* ---------- Intro: notebook cover opens once per session -------------- */
+.hb-intro { display: none; }
+html.hb-intro-pending .hb-intro {
+  display: grid;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  place-items: center;
+  background-color: var(--c-bg);
+  background-image: repeating-linear-gradient(
+    to bottom, transparent 0 35px,
+    color-mix(in srgb, var(--c-text) 6%, transparent) 35px 36px);
+  perspective: 1400px;
+  transition: opacity 0.6s ease 0.25s;
+}
+html.hb-intro-pending.hb-intro-open .hb-intro { opacity: 0; pointer-events: none; }
+.hb-cover {
+  --cover: #5a4736;
+  --cover-ink: #f4ecdf;
+  position: relative;
+  width: min(300px, 78vw);
+  aspect-ratio: 3 / 4;
+  border-radius: 6px 16px 16px 6px;
+  background: var(--cover);
+  color: var(--cover-ink);
+  box-shadow: 10px 12px 0 color-mix(in srgb, var(--c-text) 14%, transparent),
+    inset 10px 0 0 rgba(0, 0, 0, 0.18);
+  transform-origin: left center;
+  display: grid;
+  place-items: center;
+  animation: hb-cover-in 0.6s ease-out both;
+  transition: transform 0.9s cubic-bezier(0.55, 0, 0.25, 1);
+}
+.dark .hb-cover { --cover: #1e2a20; --cover-ink: #f2a93c; }
+html.hb-intro-open .hb-cover { transform: rotateY(-115deg); }
+@keyframes hb-cover-in {
+  from { opacity: 0; transform: translateY(16px) rotate(-2deg); }
+  to { opacity: 1; transform: none; }
+}
+.hb-cover::after { /* elastic band */
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 34px;
+  width: 10px;
+  background: rgba(0, 0, 0, 0.28);
+}
+.hb-label {
+  position: relative;
+  background: #f4ecdf;
+  color: #49382b;
+  padding: 22px 26px 16px;
+  border-radius: 4px;
+  text-align: center;
+  transform: rotate(-2deg);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+  max-width: 88%;
+  width: max-content;
+}
+.hb-label .tape { top: -14px; left: 50%; margin-left: -48px; width: 96px; transform: rotate(3deg); }
+.hb-title { font-family: 'Gaegu', var(--font-sans); font-weight: 700; font-size: 2rem; line-height: 1; white-space: nowrap; }
+.hb-sub { margin-top: 8px; font: 500 0.78rem/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #6e5b49; }
+.hb-load {
+  position: absolute;
+  inset-inline: 22%;
+  bottom: 26px;
+  height: 14px;
+}
+.hb-load svg { width: 100%; height: 100%; overflow: visible; }
+.hb-load path {
+  stroke: currentColor;
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 200;
+  stroke-dashoffset: 200;
+  animation: hb-draw-load 1.5s 0.4s ease-in-out forwards;
+}
+@keyframes hb-draw-load { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-reveal, .scribble path { animation: none !important; opacity: 1; stroke-dashoffset: 0; }
+  html.hb-intro-pending .hb-intro { display: none; }
+  html.hb-intro-pending .hb-reveal { opacity: 1; }
+}
+
+/* Handwritten chips stay readable: Gaegu runs small, so size it up. */
+.docs-notebook .notebook-card span.rounded-full,
+.docs-notebook .notebook-card span.rounded-md,
+.docs-notebook .eyebrow {
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+/* ---------- Interview + cheat-sheet pages: same notebook family ------- */
+.interview-q {
+  border: 1.5px solid color-mix(in srgb, var(--c-text) 50%, transparent) !important;
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--c-text) 11%, transparent) !important;
+  margin-top: 2rem !important;
+}
+.interview-q::before,
+.cheat-card::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  inset-inline-start: 22px;
+  width: 92px;
+  height: 24px;
+  background-color: var(--tape-amber);
+  background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,.16) 0 6px, transparent 6px 12px);
+  clip-path: polygon(0 0,100% 0,98% 20%,100% 40%,98% 60%,100% 80%,98% 100%,0 100%,2% 80%,0 60%,2% 40%,0 20%);
+  transform: rotate(-2deg);
+  pointer-events: none;
+  z-index: 2;
+}
+.interview-q:nth-of-type(3n+2)::before { background-color: var(--tape-sage); transform: rotate(2deg); }
+.interview-q:nth-of-type(3n)::before { background-color: var(--tape-clay); }
+.cheat-card { margin-top: 1.5rem; }
+
+/* ---------- Hero route strip ------------------------------------------ */
+.flow-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px 8px;
+  margin-top: 1.75rem;
+  padding: 22px 14px 16px;
+  list-style: none;
+  max-width: 34rem;
+  position: relative;
+  border: 1.5px dashed color-mix(in srgb, var(--c-text) 35%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c-surface) 70%, transparent);
+}
+.flow-strip::before {
+  content: 'the stack';
+  position: absolute;
+  top: -15px;
+  inset-inline-start: 18px;
+  padding: 0 10px;
+  font: 700 1.2rem/1.2 'Gaegu', var(--font-sans);
+  color: var(--c-accent-ink);
+  background: var(--c-bg);
+  transform: rotate(-2deg);
+}
+.flow-stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.flow-chip {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  border: 1.5px solid color-mix(in srgb, var(--c-text) 50%, transparent);
+  background: var(--c-surface);
+  color: var(--c-accent-ink);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--c-text) 12%, transparent);
+  transition: transform 0.2s ease;
+}
+.flow-stop:nth-child(odd) .flow-chip { transform: rotate(-3deg); }
+.flow-stop:nth-child(even) .flow-chip { transform: rotate(2.5deg); }
+.flow-stop:hover .flow-chip { transform: translateY(-3px) rotate(0); }
+.flow-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--c-text);
+  white-space: nowrap;
+}
+@media (min-width: 480px) { .flow-label { font-size: 0.82rem; } }
+/* dashed connector to the next stop in the same row */
+.flow-stop:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 26px;
+  inset-inline-start: calc(50% + 34px);
+  width: calc(100% - 68px + 8px);
+  border-top: 2px dashed color-mix(in srgb, var(--c-accent) 70%, transparent);
+}
+.flow-stop:nth-child(3)::after { display: none; }
+@media (min-width: 480px) {
+  .flow-strip { grid-template-columns: repeat(6, 1fr); gap: 8px 0; padding-inline: 4px; }
+  .flow-stop:nth-child(3)::after { display: block; }
+  .flow-stop:not(:last-child)::after { inset-inline-start: calc(50% + 32px); width: calc(100% - 64px + 4px); }
+}
+
+/* ---------- Navbar ------------------------------------------------------ */
+header[data-site-header] {
+  background-color: color-mix(in srgb, var(--c-bg) 86%, transparent);
+  border-bottom: 0;
+  background-image: none;
+}
+header[data-site-header]::after { /* stitched line along the bottom */
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  border-bottom: 2px dashed color-mix(in srgb, var(--c-text) 22%, transparent);
+  pointer-events: none;
+}
+.nav-pill {
+  position: relative;
+  border-radius: 8px;
+}
+.nav-pill::after { /* marker underline, drawn in on hover/active */
+  content: '';
+  position: absolute;
+  inset-inline: 10px;
+  bottom: 2px;
+  height: 7px;
+  background: color-mix(in srgb, var(--c-accent) 55%, transparent);
+  border-radius: 4px;
+  transform: scaleX(0) rotate(-1deg);
+  transform-origin: left center;
+  transition: transform 0.25s ease;
+  z-index: -1;
+}
+.nav-pill:hover::after { transform: scaleX(1) rotate(-1deg); opacity: 0.6; }
+.nav-pill[aria-current='page']::after { transform: scaleX(1) rotate(-1deg); opacity: 1; }
+header[data-site-header] a[href='/'] span.hidden { font-family: 'Gaegu', var(--font-sans); font-size: 1.55rem; font-weight: 700; line-height: 1; letter-spacing: 0; }
+/* Mobile section panel (opened from the header menu button). */
+header[data-site-header] nav[aria-label='Mobile section navigation'] a[aria-current='page'] {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-ink);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--c-accent);
+}
+html[dir='rtl'] header[data-site-header] nav[aria-label='Mobile section navigation'] a[aria-current='page'] {
+  box-shadow: inset -3px 0 0 var(--c-accent);
+}
+
+/* ---------- Hand-drawn animated underline for section headings ---------- */
+.docs-notebook h2::after,
+.hb-underline::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: -2px;
+  width: min(170px, 60%);
+  height: 12px;
+  background: var(--paper-margin);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 12' preserveAspectRatio='none'><path d='M3 7 C 30 2, 55 11, 85 6 S 140 3, 167 7' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/></svg>") no-repeat center / 100% 100%;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 12' preserveAspectRatio='none'><path d='M3 7 C 30 2, 55 11, 85 6 S 140 3, 167 7' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/></svg>") no-repeat center / 100% 100%;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.15s;
+}
+[dir='rtl'] .docs-notebook h2:not([dir='ltr'])::after { clip-path: inset(0 0 0 100%); }
+.docs-notebook h2.hb-seen::after,
+.hb-underline.hb-seen::after { clip-path: inset(0 0 0 0); }
+.hb-underline { position: relative; display: block; width: fit-content; max-width: 100%; padding-bottom: 10px; }
+.hb-hand-label { display: block !important; }
+.js-off .docs-notebook h2::after { clip-path: none; }
+@media (prefers-reduced-motion: reduce) {
+  .docs-notebook h2::after, .hb-underline::after { clip-path: none !important; transition: none; }
+}
+
+/* ---------- More handwriting character (labels only, never body/code) --- */
+.hb-hand-label {
+  font-family: 'Gaegu', var(--font-sans) !important;
+  font-weight: 700;
+  font-size: 1.45rem !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  color: var(--c-accent-ink) !important;
+  transform: rotate(-1deg);
+  transform-origin: left center;
+  display: inline-block;
+}
+
+/* Dark palette: warm charcoal + orange (approved dark option B). */
+.dark {
+  --c-bg: #1a1816; --c-surface: #242120; --c-surface-alt: #242120; --c-surface-2: #2d2926;
+  --c-border: #3d3732; --c-border-light: #3d3732;
+  --c-text: #f1ebe3; --c-text-body: #d2c9bd; --c-muted: #9b9082;
+  --c-accent: #f08a3c; --c-accent-ink: #f08a3c; --c-accent-hover: #f39d58;
+  --c-accent-soft: #38251a; --c-accent-fill: #f08a3c;
+  --c-code-bg: #161412; --c-code-border: #3d3732; --c-code-muted: #9b9082; --c-code-chrome-bg: #242120;
+  --nav-link-active: #f08a3c;
+  --paper-margin: #e0604a;
+}
+.dark .hb-cover { --cover: #2a2522; --cover-ink: #f08a3c; }
+
+/* Slight imperfect tilt on taped cards (cards only, never reading text). */
+.paper-note:nth-child(3n+1), .docs-notebook .grid > .card:nth-child(3n+1), .docs-notebook .grid > .notebook-card:nth-child(3n+1) { transform: rotate(-1.2deg); }
+.paper-note:nth-child(3n+2), .docs-notebook .grid > .card:nth-child(3n+2), .docs-notebook .grid > .notebook-card:nth-child(3n+2) { transform: rotate(0.9deg); }
+.paper-note:nth-child(3n), .docs-notebook .grid > .card:nth-child(3n), .docs-notebook .grid > .notebook-card:nth-child(3n) { transform: rotate(-0.7deg); }
+.paper-note:hover, .docs-notebook .grid > .card:hover, .docs-notebook .grid > .notebook-card:hover { transform: translate(-1px, -2px) rotate(0deg); }
+@media (prefers-reduced-motion: reduce) {
+  .paper-note, .docs-notebook .grid > .card, .docs-notebook .grid > .notebook-card { transform: none !important; }
+}
+
+/* Typography: premium sans for reading (Latin + Arabic), handwriting for counters and short labels. */
+@theme {
+  --font-sans: "Plus Jakarta Sans", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+}
+body { font-feature-settings: "ss01", "cv11"; }
+h1, h2, h3 { letter-spacing: -0.015em; }
+:lang(ar) h1, :lang(ar) h2, :lang(ar) h3 { letter-spacing: 0; }
+.hb-stats > span {
+  font-family: "Gaegu", "Segoe Print", "Bradley Hand", cursive;
+  font-size: 1.2rem; line-height: 1.1; letter-spacing: 0.01em;
+  padding: 0.4rem 0.9rem; border-radius: 12px;
+  border: 1.5px dashed color-mix(in srgb, var(--c-text) 40%, transparent);
+  background: var(--c-surface);
+}
+.hb-stats > span:nth-child(odd) { transform: rotate(-1deg); }
+.hb-stats > span:nth-child(even) { transform: rotate(0.8deg); }
+.hb-stats strong { font-size: 1.55rem; font-weight: 700; margin-inline-end: 0.15rem; }
+.hb-hand-stat { font-family: "Gaegu", "Segoe Print", cursive; font-size: 1.1rem; }
+
+/* Light palette: cream paper + terracotta (approved light option A). */
+:root:not(.dark) {
+  --c-bg: #f3ead8; --c-surface: #fcf6ea; --c-surface-alt: #fcf6ea; --c-surface-2: #f6ecd9;
+  --c-border: #d9c7a8; --c-border-light: #d9c7a8;
+  --c-text: #3a2d24; --c-text-body: #4d3e32; --c-muted: #6d5b4a;
+  --c-accent: #b4532f; --c-accent-ink: #a2461f; --c-accent-hover: #a2461f;
+  --c-accent-soft: #f3dcc4; --c-accent-fill: #b4532f;
+  --paper-margin: #c4532f;
+}
+
+
+/* ---------- Refinement pass 2 (user review Nov 23) ------------------- */
+
+/* Docs sidebar: modern rounded rows, pill-style active state, hover fill. */
+.docs-sidebar-inner a,
+.docs-sidebar-inner summary {
+  border-radius: 0.625rem;
+}
+.docs-sidebar-inner a:hover,
+.docs-sidebar-inner summary:hover {
+  background-color: var(--c-surface-2);
+}
+.docs-sidebar-inner .sb-active {
+  background-color: var(--c-accent-soft);
+  color: var(--c-accent-ink);
+  border-radius: 0.625rem;
+}
+.docs-sidebar-inner .sb-active::before,
+.docs-sidebar-inner .sb-active-nested::before {
+  inset-inline-start: 3px;
+  top: 0.45rem;
+  bottom: 0.45rem;
+  width: 3px;
+  border-radius: 2px;
+}
+/* Tree guides: softer so the pills carry the structure. */
+.docs-sidebar-inner .border-s {
+  border-color: color-mix(in srgb, var(--c-border) 65%, transparent);
+}
+/* Collapsible group rows read as modern section headers. */
+.docs-sidebar-inner summary {
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+.sb-count {
+  margin-inline-start: auto;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--c-text) 8%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sidebar collapse control: a tactile handle at the top of the panel edge. */
+.docs-sidebar-toggle {
+  top: 1.35rem;
+  width: 1.45rem;
+  height: 2.6rem;
+  inset-inline-end: -0.72rem;
+  border-radius: 9999px;
+  border: 1.5px solid var(--c-border);
+  background-color: var(--c-surface);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--c-text) 12%, transparent);
+  color: var(--c-muted);
+}
+.docs-sidebar-toggle:hover {
+  border-color: color-mix(in srgb, var(--c-accent) 65%, transparent);
+  background-color: var(--c-accent-soft);
+  color: var(--c-accent-ink);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--c-text) 14%, transparent);
+}
+.docs-sidebar-toggle .docs-sidebar-icon {
+  height: 0.85rem;
+  width: 0.85rem;
+}
+html.sb-collapsed .docs-sidebar-toggle {
+  inset-inline-end: 0.28rem;
+}
+
+/* Docs sidebar as a designed panel: tinted surface, rounded frame. */
+.docs-sidebar-inner {
+  background-color: color-mix(in srgb, var(--c-surface) 65%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-border) 85%, transparent);
+  border-radius: 16px;
+  padding: 1.1rem 0.85rem;
+  height: calc(100% - 3rem);
+  margin-block: 1.5rem;
+}
+/* On wide screens, center the reading column between sidebar and TOC so
+   the whitespace balances on both sides instead of pooling at the TOC. */
+@media (min-width: 1280px) {
+  #main .max-w-3xl {
+    margin-inline: auto;
+  }
+}
+
+/* Homepage footer: modern social chips (icon disc + label + arrow cue). */
+.hb-social {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 1rem 0.5rem 0.5rem;
+  border-radius: 9999px;
+  border: 1.5px solid color-mix(in srgb, var(--c-text) 25%, transparent);
+  background-color: var(--c-surface);
+  color: var(--c-text-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--c-text) 10%, transparent);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.hb-social-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background-color: var(--c-accent-soft);
+  color: var(--c-accent-ink);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.hb-social-arrow {
+  width: 0.85rem;
+  height: 0.85rem;
+  opacity: 0.4;
+  transition: opacity 0.18s ease, transform 0.18s ease, color 0.18s ease;
+}
+.hb-social:hover {
+  transform: translate(-1px, -2px) rotate(-0.4deg);
+  border-color: color-mix(in srgb, var(--c-accent) 55%, transparent);
+  box-shadow: 5px 6px 0 color-mix(in srgb, var(--c-text) 12%, transparent);
+  color: var(--c-text);
+}
+.hb-social:hover .hb-social-icon {
+  background-color: var(--c-accent);
+  color: var(--c-surface);
+}
+.hb-social:hover .hb-social-arrow {
+  opacity: 1;
+  transform: translate(1px, -1px);
+  color: var(--c-accent-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-social:hover { transform: none; }
+}
+
+/* ---------- Search dialog: notebook paper treatment (variant) ---------- */
+.search-dialog {
+  border: 1.5px solid color-mix(in srgb, var(--c-text) 45%, transparent);
+  border-radius: 18px;
+  box-shadow:
+    8px 8px 0 color-mix(in srgb, var(--c-text) 12%, transparent),
+    0 24px 60px color-mix(in srgb, var(--c-text) 18%, transparent);
+}
+.search-dialog .search-tape {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  margin-left: -48px;
+  width: 96px;
+  height: 24px;
+  transform: rotate(-2deg);
+}
+/* Filter tabs become a segmented track, matching the mobile nav. */
+#search-filters {
+  border-bottom: 0 !important;
+  background: color-mix(in srgb, var(--c-surface-2) 75%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-border) 85%, transparent);
+  border-radius: 12px;
+  padding: 4px !important;
+  gap: 4px;
+}
+#search-filters .search-filter-btn {
+  border-radius: 8px;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+#search-filters .search-filter-btn[aria-pressed='true'] {
+  background: var(--c-surface);
+  color: var(--c-accent-ink);
+  font-weight: 700;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--c-text) 14%, transparent),
+    0 0 0 1.5px color-mix(in srgb, var(--c-accent) 40%, transparent);
+}
+/* Keyboard hints read as small hand-marked chips. */
+.search-footer span {
+  border: 1px dashed color-mix(in srgb, var(--c-text) 35%, transparent);
+  border-radius: 6px;
+  padding: 0.1rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+}
+
+/* ---------- Mobile docs Contents panel (variant) ---------- */
+#main > details {
+  border-radius: 16px;
+  border: 1.5px solid color-mix(in srgb, var(--c-text) 30%, transparent);
+  background: color-mix(in srgb, var(--c-surface) 85%, transparent);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--c-text) 8%, transparent);
+  overflow: hidden;
+}
+#main > details > summary::-webkit-details-marker { display: none; }
+#main > details > summary { transition: background-color 0.18s ease; }
+#main > details > summary:hover { background-color: var(--c-surface-2); }
+#main > details[open] .contents-chevron { transform: rotate(180deg); }
+#main > details[open] > summary {
+  border-bottom: 1px dashed color-mix(in srgb, var(--c-border) 90%, transparent);
+}
+#main > details > div { border-top: 0 !important; }
+
+/* ---------- Docs topic lists (variant) ---------- */
+.topic-list {
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--c-text) 28%, transparent);
+  background: color-mix(in srgb, var(--c-surface) 80%, transparent);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--c-text) 8%, transparent);
+  overflow: hidden;
+}
+.topic-list > li + li {
+  border-top: 1px dashed color-mix(in srgb, var(--c-border) 90%, transparent);
+}
+.topic-list > li > a {
+  position: relative;
+}
+.topic-list > li > a::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--c-accent);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.topic-list > li > a:hover {
+  background: var(--c-surface-2);
+}
+.topic-list > li > a:hover::before {
+  opacity: 1;
+}
+.topic-list .ltr.shrink-0.text-xs.text-muted.tabular-nums {
+  color: var(--c-accent-ink);
+  font-family: var(--font-hand);
+  font-size: 0.85rem;
+}
+.topic-list .rounded-full.border.border-border.bg-surface {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--c-text) 30%, transparent);
+  background: transparent;
+}
