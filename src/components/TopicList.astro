@@ -18,13 +18,13 @@ interface Props {
 const { docs, showOrder = true, showTool = false } = Astro.props;
 ---
 
-<ol class="divide-y divide-border rounded-md border border-border">
+<ol class="topic-list divide-y divide-border rounded-md border border-border">
   {
     docs.map((doc, index) => (
       <li>
         <a
           href={docPath(doc.id)}
-          class="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-surface"
+          class="flex flex-col gap-1.5 px-4 py-3 transition-colors hover:bg-surface sm:flex-row sm:items-center sm:justify-between sm:gap-4"
         >
           <span class="flex min-w-0 items-baseline gap-3">
             <span class="ltr shrink-0 text-xs text-muted tabular-nums">
@@ -39,7 +39,7 @@ const { docs, showOrder = true, showTool = false } = Astro.props;
               )}
             </span>
           </span>
-          <span class="flex shrink-0 items-center gap-3">
+          <span class="flex shrink-0 items-center gap-3 self-end sm:self-center">
             {showTool && docTool(doc) && (
               <span
                 class="rounded border border-border bg-surface px-2 py-0.5 text-xs text-muted"

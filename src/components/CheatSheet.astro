@@ -318,6 +318,7 @@ function toRowId(cmd: string, index: number): string {
 </style>
 
 <script>
+  import { copyText } from '../utils/copy';
   // Cheat-sheet enhancements: one injected filter bar + delegated copy
   // buttons with brief visual feedback. Both are progressive — without
   // JavaScript the tables stay plain and readable.
@@ -410,7 +411,7 @@ function toRowId(cmd: string, index: number): string {
 
       let ok = false;
       try {
-        await navigator.clipboard.writeText(button.dataset.copy ?? '');
+        await copyText(button.dataset.copy ?? '');
         ok = true;
       } catch {
         ok = false;

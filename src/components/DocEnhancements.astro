@@ -25,6 +25,7 @@
 </dialog>
 
 <script>
+  import { copyText } from '../utils/copy';
   // Strings for elements created at runtime (English UI).
   const strings = {
     permalink: 'Permanent link to this section',
@@ -88,7 +89,7 @@
       const code = pre.querySelector('code')?.textContent ?? '';
       let success = true;
       try {
-        await navigator.clipboard.writeText(code);
+        await copyText(code);
       } catch {
         success = false;
       }

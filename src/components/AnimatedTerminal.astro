@@ -228,6 +228,7 @@
 </style>
 
 <script>
+  import { copyText } from '../utils/copy';
   interface TerminalCommand {
     cmd: string;
     output: string[];
@@ -606,7 +607,7 @@
         });
 
         try {
-          await navigator.clipboard.writeText(lines.join('\n'));
+          await copyText(lines.join('\n'));
           iconCopy.classList.add('hidden');
           iconCheck.classList.remove('hidden');
           setTimeout(() => {

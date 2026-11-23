@@ -43,6 +43,7 @@ const calloutIcon: Record<CalloutType, CategoryIconName> = {
       <CategoryIcon name={calloutIcon[type]} class="h-3.5 w-3.5" />
     </span>
     <p
+      dir="auto"
       class:list={['card-title mb-1 text-sm font-semibold', s.fg]}
     >
       {title ?? defaultTitles[type]}
