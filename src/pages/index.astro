@@ -58,9 +58,9 @@ const fundamentalsDocs = docs.filter(
 
 // Start Here: 3 curated fundamentals articles, selected by id (not index).
 const START_HERE_IDS = [
-  'devops-fundamentals/what-is-devops',
-  'devops-fundamentals/why-devops',
-  'devops-fundamentals/ci-cd-fundamentals',
+  'devops-fundamentals/overview/what-is-devops',
+  'devops-fundamentals/overview/why-devops',
+  'devops-fundamentals/overview/ci-cd-fundamentals',
 ];
 const startHereDocs = START_HERE_IDS.flatMap((id) => {
   const doc = docs.find((d) => d.id === id);
@@ -119,6 +119,7 @@ const ecosystem = [
   title="Ops Handbook — DevOps Knowledge Base"
   description="A practical DevOps knowledge base covering fundamentals, Linux, containers, Kubernetes, CI/CD, cloud, infrastructure, and production operations."
   hideFooter={true}
+  intro={true}
 >
   <Header />
 
@@ -128,24 +129,25 @@ const ecosystem = [
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
         <!-- Left: Hero Text, Metrics & Ecosystem (6 cols on lg) -->
         <div class="lg:col-span-6 max-w-xl">
-          <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-accent-ink">
-            <span>DevOps Knowledge Hub</span>
+          <div class="hb-reveal hand-note mb-2 inline-flex -rotate-1 items-center gap-2" style="--i:0">
+            <span>DevOps field notes, Arabic-first</span>
           </div>
 
-          <h1 class="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl text-text">
+          <h1 class="hb-reveal text-4xl font-bold leading-tight tracking-tight sm:text-6xl text-text" style="--i:1">
             Ops Handbook
           </h1>
+          <svg class="scribble hb-reveal" style="--i:2" viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9 C 60 2, 110 13, 170 6 S 260 4, 297 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg>
 
-          <p class="mt-4 text-xl font-medium leading-snug text-text text-balance sm:text-2xl">
+          <p class="hb-reveal mt-5 text-xl font-medium leading-snug text-text text-balance sm:text-2xl">
             An engineering knowledge base for DevOps, systems, and cloud infrastructure.
           </p>
 
-          <p class="mt-3 text-base leading-relaxed text-muted max-w-xl">
+          <p class="hb-reveal mt-3 text-base leading-relaxed text-muted max-w-xl" style="--i:3">
             Organized into three independent pillars: deep technical documentation, fast command cheat sheets, and structured technical interview preparation.
           </p>
 
           <!-- Dynamic Knowledge Hub Metrics (Calculated at build time) -->
-          <div class="mt-6 flex flex-wrap items-center gap-2.5 text-xs font-mono">
+          <div class="hb-reveal hb-stats mt-6 flex flex-wrap items-center gap-2.5" style="--i:4">
             <span class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-text shadow-2xs">
               <span class="h-2 w-2 rounded-full bg-accent"></span>
               <strong class="font-bold text-accent-ink">{totalArticles}</strong> Published Articles
@@ -160,36 +162,15 @@ const ecosystem = [
             </span>
           </div>
 
-          <!-- Technical ecosystem visual -->
-          <ul
-            class="mt-7 flex flex-wrap items-center gap-x-2 gap-y-2.5 text-muted"
-            dir="ltr"
-            aria-label="Platform technologies"
-          >
+          <!-- Technical ecosystem visual: a route drawn on the page, one stop per tool -->
+          <ul class="flow-strip hb-reveal" style="--i:5" dir="ltr" aria-label="Platform technologies">
             {
-              ecosystem.map((item, index) => (
-                <li class="flex items-center gap-2">
-                  {index > 0 && (
-                    <svg
-                      class="h-4 w-4 shrink-0 text-border"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M5 12h14"></path>
-                      <path d="m12 5 7 7-7 7"></path>
-                    </svg>
-                  )}
-                  <span class="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5">
-                    <CategoryIcon name={item.icon} class="h-4 w-4 text-accent-ink" />
-                    <span class="text-xs font-medium tracking-wide" lang="en">
-                      {item.label}
-                    </span>
+              ecosystem.map((item) => (
+                <li class="flow-stop">
+                  <span class="flow-chip">
+                    <CategoryIcon name={item.icon} class="h-6 w-6" />
                   </span>
+                  <span class="flow-label" lang="en">{item.label}</span>
                 </li>
               ))
             }
@@ -197,8 +178,12 @@ const ecosystem = [
         </div>
 
         <!-- Right: Animated Terminal (6 cols on lg) -->
-        <div class="lg:col-span-6 flex justify-center lg:justify-end w-full">
-          <AnimatedTerminal />
+        <div class="hb-reveal relative lg:col-span-6 flex justify-center lg:justify-end w-full" style="--i:3">
+          <div class="relative w-full lg:-rotate-1">
+            <span class="tape tape--amber tape--top" style="width:120px" data-terminal-tape></span>
+            <AnimatedTerminal />
+            <p class="hand-note mt-3 text-end" dir="ltr">try it: this is how the notes read</p>
+          </div>
         </div>
       </div>
     </section>
@@ -206,17 +191,18 @@ const ecosystem = [
     <!-- Three Independent Pillars -->
     <section class="border-t border-border py-12" aria-labelledby="pillars-heading">
       <div class="mb-8">
-        <h2 id="pillars-heading" class="text-xs font-semibold uppercase tracking-wider text-muted">
+        <h2 id="pillars-heading" class="hb-hand-label">
           Three Independent Pillars
         </h2>
-        <p class="mt-1 text-xl font-bold tracking-tight text-text sm:text-2xl">
+        <p class="hb-underline mt-1 text-xl font-bold tracking-tight text-text sm:text-2xl">
           Choose the format that fits your immediate objective
         </p>
       </div>
 
       <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
         <!-- Pillar A: Docs -->
-        <div class="group relative flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 transition-all hover:border-accent/50 hover:bg-surface-2 hover:shadow-xs">
+        <div class="group paper-note relative flex flex-col justify-between p-6">
+          <span class="tape tape--tl"></span>
           <div>
             <div class="flex items-center justify-between gap-2 mb-4">
               <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-accent-ink">
@@ -257,7 +243,8 @@ const ecosystem = [
         </div>
 
         <!-- Pillar B: Cheat Sheets -->
-        <div class="group relative flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 transition-all hover:border-accent/50 hover:bg-surface-2 hover:shadow-xs">
+        <div class="group paper-note relative flex flex-col justify-between p-6">
+          <span class="tape tape--sage tape--tl"></span>
           <div>
             <div class="flex items-center justify-between gap-2 mb-4">
               <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-accent-ink">
@@ -297,7 +284,8 @@ const ecosystem = [
         </div>
 
         <!-- Pillar C: Interview Questions -->
-        <div class="group relative flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 transition-all hover:border-accent/50 hover:bg-surface-2 hover:shadow-xs">
+        <div class="group paper-note relative flex flex-col justify-between p-6">
+          <span class="tape tape--clay tape--tl"></span>
           <div>
             <div class="flex items-center justify-between gap-2 mb-4">
               <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-accent-ink">
@@ -349,11 +337,11 @@ const ecosystem = [
             <div>
               <h2
                 id="start-here-heading"
-                class="text-xs font-semibold uppercase tracking-wider text-muted"
+                class="hb-hand-label"
               >
                 Start Here
               </h2>
-              <p class="mt-1 text-lg font-semibold tracking-tight text-text sm:text-xl">
+              <p class="hb-underline mt-1 text-lg font-semibold tracking-tight text-text sm:text-xl">
                 New to DevOps? Start with the Fundamentals
               </p>
             </div>
@@ -394,7 +382,7 @@ const ecosystem = [
     <!-- Documentation areas: editorial index rows -->
     <section class="border-t border-border py-12" aria-labelledby="areas-heading">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h2 id="areas-heading" class="text-lg font-semibold">
+        <h2 id="areas-heading" class="hb-underline text-xl font-semibold">
           Documentation areas
         </h2>
         <ArrowButton href="/docs" label="View all" />
@@ -415,7 +403,7 @@ const ecosystem = [
       aria-labelledby="coverage-heading"
     >
       <div class="mb-6">
-        <h2 id="coverage-heading" class="text-lg font-semibold">
+        <h2 id="coverage-heading" class="hb-underline text-xl font-semibold">
           Coverage &amp; Roadmap
         </h2>
         <p class="mt-1 text-sm text-muted">
@@ -426,19 +414,19 @@ const ecosystem = [
       <!-- Compact stats row (all derived from the content collection) -->
       <dl class="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div class="rounded-lg border border-border bg-surface px-4 py-3">
-          <dt class="text-xs text-muted">Total articles</dt>
+          <dt class="hb-hand-stat text-muted">Total articles</dt>
           <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-text">
             {totalArticles}
           </dd>
         </div>
         <div class="rounded-lg border border-border bg-surface px-4 py-3">
-          <dt class="text-xs text-muted">Published areas</dt>
+          <dt class="hb-hand-stat text-muted">Published areas</dt>
           <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-text">
             {publishedAreaCount}
           </dd>
         </div>
         <div class="rounded-lg border border-border bg-surface px-4 py-3">
-          <dt class="text-xs text-muted">Planned areas</dt>
+          <dt class="hb-hand-stat text-muted">Planned areas</dt>
           <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-text">
             {plannedAreaCount}
           </dd>
@@ -521,11 +509,12 @@ const ecosystem = [
             href="https://github.com/mustafammasoud"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-sm text-muted transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none"
+            class="hb-social focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none"
             lang="en"
           >
-            <SocialIcon name="github" class="h-5 w-5 shrink-0" />
+            <span class="hb-social-icon"><SocialIcon name="github" class="h-[1.1rem] w-[1.1rem]" /></span>
             <span>GitHub</span>
+            <svg class="hb-social-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
           </a>
         </li>
         <li>
@@ -533,24 +522,41 @@ const ecosystem = [
             href="https://www.linkedin.com/in/mustafammasoud/"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-sm text-muted transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none"
+            class="hb-social focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none"
             lang="en"
           >
-            <SocialIcon name="linkedin" class="h-5 w-5 shrink-0" />
+            <span class="hb-social-icon"><SocialIcon name="linkedin" class="h-[1.1rem] w-[1.1rem]" /></span>
             <span>LinkedIn</span>
+            <svg class="hb-social-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
           </a>
         </li>
         <li>
           <a
             href="mailto:masoudmustafa90@gmail.com"
-            class="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-sm text-muted transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none"
+            class="hb-social focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none"
             lang="en"
           >
-            <SocialIcon name="mail" class="h-5 w-5 shrink-0" />
+            <span class="hb-social-icon"><SocialIcon name="mail" class="h-[1.1rem] w-[1.1rem]" /></span>
             <span>Email</span>
+            <svg class="hb-social-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
           </a>
         </li>
       </ul>
     </div>
   </footer>
+
+<script>
+  // Terminal washi tape color rotates on each page load; never repeats the previous one.
+  const tapeEl = document.querySelector('[data-terminal-tape]');
+  if (tapeEl) {
+    const colors = ['tape--amber', 'tape--sage', 'tape--clay'];
+    let last = null;
+    try { last = sessionStorage.getItem('terminal-tape'); } catch (e) {}
+    const pool = colors.filter((c) => c !== last);
+    const next = pool[Math.floor(Math.random() * pool.length)];
+    try { sessionStorage.setItem('terminal-tape', next); } catch (e) {}
+    tapeEl.classList.remove(...colors);
+    tapeEl.classList.add(next);
+  }
+</script>
 </BaseLayout>

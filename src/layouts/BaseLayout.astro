@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import Intro from '../components/Intro.astro';
 import PwaOfflineIndicator from '../components/PwaOfflineIndicator.astro';
 
 const DEFAULT_DESCRIPTION =
@@ -18,6 +19,8 @@ interface Props {
   hideFooter?: boolean;
   /** Whether to enable notebook styling layer (loads Gaegu font). */
   notebook?: boolean;
+  /** Show the once-per-session notebook cover intro (home page). */
+  intro?: boolean;
 }
 
 const {
@@ -28,6 +31,7 @@ const {
   lang = 'en',
   hideFooter = false,
   notebook = false,
+  intro = false,
 } = Astro.props;
 
 if (!Astro.site) {
@@ -81,9 +85,8 @@ const structuredData = {
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    {notebook && (
-      <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet" />
-    )}
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
     <!-- Web App Manifest & Mobile Web App -->
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -91,8 +94,8 @@ const structuredData = {
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content={siteName} />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <meta name="theme-color" content="#e9dfce" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#10140f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f3ead8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a1816" media="(prefers-color-scheme: dark)" />
 
     <!-- Open Graph -->
     <meta property="og:type" content={ogType} />
@@ -125,7 +128,17 @@ const structuredData = {
     />
     <!-- RSS feed -->
     <link rel="alternate" type="application/rss+xml" title="Ops Handbook" href="/rss.xml" />
-    <!-- Applies the stored theme before first paint; dark is the default. -->
+    {intro && (
+      <script is:inline>
+        // The notebook-cover intro plays on every visit to the home page
+        // (never skipped by the visitor), except for reduced-motion users.
+        (function () {
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          document.documentElement.classList.add('hb-intro-pending');
+        })();
+      </script>
+    )}
+    <!-- Applies the stored theme before first paint; follows the OS when nothing is stored (same default as the header toggle). -->
     <script is:inline>
       (function () {
         try {
@@ -133,14 +146,14 @@ const structuredData = {
           var mode =
             stored === 'light' || stored === 'dark' || stored === 'system'
               ? stored
-              : 'dark';
+              : 'system';
           var dark =
             mode === 'dark' ||
             (mode === 'system' &&
               window.matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.classList.toggle('dark', dark);
 
-          var themeColor = dark ? '#10140f' : '#e9dfce';
+          var themeColor = dark ? '#1a1816' : '#f3ead8';
           var metas = document.querySelectorAll('meta[name="theme-color"]');
           for (var i = 0; i < metas.length; i++) {
             metas[i].setAttribute('content', themeColor);
@@ -153,6 +166,7 @@ const structuredData = {
   </head>
   <body class="min-h-screen">
     <a class="skip-link" href="#main">Skip to content</a>
+    {intro && <Intro />}
     <slot />
 
     {!hideFooter && (
@@ -169,6 +183,24 @@ const structuredData = {
     )}
 
     <PwaOfflineIndicator />
+
+    <!-- Draws the hand-written heading underlines as they scroll into view -->
+    <script is:inline>
+      (function () {
+        var els = document.querySelectorAll('.docs-notebook h2, .hb-underline');
+        if (!els.length) return;
+        if (!('IntersectionObserver' in window)) {
+          els.forEach(function (el) { el.classList.add('hb-seen'); });
+          return;
+        }
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) { e.target.classList.add('hb-seen'); io.unobserve(e.target); }
+          });
+        }, { threshold: 0.6 });
+        els.forEach(function (el) { io.observe(el); });
+      })();
+    </script>
 
     <!-- Service Worker Registration -->
     <script is:inline>
