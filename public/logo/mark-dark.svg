@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Ops Handbook mark">
-  <title>Ops Handbook — Atlas Plate mark</title>
-  <g fill="none" stroke="#e8e1d4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3.25" y="3.25" width="25.5" height="25.5" rx="6.5"/>
-    <path d="M10 23.5V16Q10 14 12 14H18.75"/>
-  </g>
-  <circle cx="21.5" cy="14" r="3" fill="#d0a45c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Ops Handbook mark - Open Handbook">
+  <title>Ops Handbook - Open Handbook mark</title>
+  <path d="M16 8 C 12.5 5.6, 7.6 5.2, 4.5 6.3 V25.6 C 7.6 24.6, 12.5 25, 16 27.4 C 19.5 25, 24.4 24.6, 27.5 25.6 V6.3 C 24.4 5.2, 19.5 5.6, 16 8 Z"
+        fill="#242120" stroke="#f1ebe3" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="16" y1="8.6" x2="16" y2="26.8" stroke="#f1ebe3" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+  <path d="M7.5 12.3 L10.9 15.5 L7.5 18.7" fill="none" stroke="#f08a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M19.7 12 H24.4 M19.7 15.6 H24.4 M19.7 19.2 H22.9" stroke="#9b9082" stroke-width="1.9" stroke-linecap="round"/>
+  <rect x="12.9" y="1.8" width="6.4" height="3.8" rx="1.1" fill="#f08a3c" opacity="0.5" transform="rotate(5 16 3.7)"/>
 </svg>
