@@ -46,7 +46,8 @@
   class="search-dialog"
   aria-label="Search Ops Handbook"
 >
-  <div class="flex max-h-[85vh] flex-col p-3">
+  <div class="relative flex max-h-[85vh] flex-col p-3">
+    <span class="tape tape--amber search-tape" aria-hidden="true" data-search-tape></span>
     <!-- Search Input Bar -->
     <div class="flex items-center gap-2 rounded-full border border-border bg-bg px-4 sm:rounded-xl sm:px-3">
       <svg
@@ -143,7 +144,7 @@
       No matching results.
     </p>
 
-    <div class="mt-2 flex flex-wrap items-center justify-between border-t border-border px-1 pt-2 text-xs text-muted">
+    <div class="search-footer mt-2 flex flex-wrap items-center justify-between border-t border-border px-1 pt-2 text-xs text-muted">
       <div class="flex items-center gap-3">
         <span>↑ ↓ to navigate</span>
         <span>Enter to open</span>
@@ -444,8 +445,22 @@
       });
     }
 
+    // Washi tape color rotates on each open; stable while typing.
+    const tapeEl = dialog!.querySelector<HTMLElement>('[data-search-tape]');
+    const tapeColors = ['tape--amber', 'tape--sage', 'tape--clay'];
+    let lastTapeColor: string | null = null;
+    function rotateTape(): void {
+      if (!tapeEl) return;
+      const pool = tapeColors.filter((c) => c !== lastTapeColor);
+      const next = pool[Math.floor(Math.random() * pool.length)];
+      lastTapeColor = next;
+      tapeEl.classList.remove(...tapeColors);
+      tapeEl.classList.add(next);
+    }
+
     function openDialog(): void {
       if (dialog!.open) return;
+      rotateTape();
       dialog!.showModal();
       input!.focus();
       input!.select();

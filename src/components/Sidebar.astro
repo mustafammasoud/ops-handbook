@@ -170,6 +170,7 @@ const groups = orderedIds
                             </svg>
                           </span>
                           <span class="flex-1">{toolGroup.label}</span>
+                          <span class="sb-count" aria-hidden="true">{allEntries.length}</span>
                         </summary>
                         <ul class="mt-0.5 space-y-0.5 border-s border-border/60 ps-2 ms-1">
                           {allEntries.map((entry) => {
@@ -255,6 +256,7 @@ const groups = orderedIds
                             </svg>
                           </span>
                           <span class="flex-1">{subGroup.label}</span>
+                          <span class="sb-count" aria-hidden="true">{subGroup.entries.length}</span>
                         </summary>
                         <ul class="mt-0.5 space-y-0.5 border-s border-border/60 ps-2 ms-1">
                           {subGroup.entries.map((entry) => {

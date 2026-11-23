@@ -21,25 +21,48 @@ const isInterview = pathname.startsWith('/interview-questions');
         class="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight transition-opacity hover:opacity-75 motion-reduce:transition-none"
         dir="ltr"
       >
-        <!-- Atlas Plate mark: monochrome frame + route, accent terminus node. -->
+        <!-- Open Handbook mark: taped notebook, terminal prompt on the left page. -->
         <svg class="h-7 w-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <rect
-            x="3.25"
-            y="3.25"
-            width="25.5"
-            height="25.5"
-            rx="6.5"
+          <path
+            d="M16 8 C 12.5 5.6, 7.6 5.2, 4.5 6.3 V25.6 C 7.6 24.6, 12.5 25, 16 27.4 C 19.5 25, 24.4 24.6, 27.5 25.6 V6.3 C 24.4 5.2, 19.5 5.6, 16 8 Z"
             stroke="currentColor"
             stroke-width="2.5"
+            stroke-linejoin="round"
+          />
+          <line
+            x1="16"
+            y1="8.6"
+            x2="16"
+            y2="26.8"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            opacity="0.75"
           />
           <path
-            d="M10 23.5V16Q10 14 12 14H18.75"
-            stroke="currentColor"
+            d="M7.5 12.3 L10.9 15.5 L7.5 18.7"
+            class="stroke-accent"
             stroke-width="2.5"
             stroke-linecap="round"
             stroke-linejoin="round"
           />
-          <circle cx="21.5" cy="14" r="3" class="fill-accent" />
+          <path
+            d="M19.7 12 H24.4 M19.7 15.6 H24.4 M19.7 19.2 H22.9"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            opacity="0.6"
+          />
+          <rect
+            x="12.9"
+            y="1.8"
+            width="6.4"
+            height="3.8"
+            rx="1.1"
+            transform="rotate(5 16 3.7)"
+            class="fill-accent"
+            opacity="0.5"
+          />
         </svg>
         <span class="hidden sm:inline">Ops Handbook</span>
       </a>
@@ -50,10 +73,10 @@ const isInterview = pathname.startsWith('/interview-questions');
           href="/docs"
           aria-current={isDocs ? 'page' : undefined}
           class:list={[
-            'nav-pill rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
+            'nav-pill px-3 py-1.5 text-[0.95rem] font-medium transition-colors',
             isDocs
-              ? 'bg-accent/15 text-accent-ink font-semibold'
-              : 'text-muted hover:bg-surface-2 hover:text-text',
+              ? 'text-text font-semibold'
+              : 'text-muted hover:text-text',
           ]}
         >
           Docs
@@ -62,10 +85,10 @@ const isInterview = pathname.startsWith('/interview-questions');
           href="/cheat-sheets"
           aria-current={isCheatSheets ? 'page' : undefined}
           class:list={[
-            'nav-pill rounded-full px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap',
+            'nav-pill px-3 py-1.5 text-[0.95rem] font-medium transition-colors whitespace-nowrap',
             isCheatSheets
-              ? 'bg-accent/15 text-accent-ink font-semibold'
-              : 'text-muted hover:bg-surface-2 hover:text-text',
+              ? 'text-text font-semibold'
+              : 'text-muted hover:text-text',
           ]}
         >
           Cheat Sheets
@@ -74,10 +97,10 @@ const isInterview = pathname.startsWith('/interview-questions');
           href="/interview-questions"
           aria-current={isInterview ? 'page' : undefined}
           class:list={[
-            'nav-pill rounded-full px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap',
+            'nav-pill px-3 py-1.5 text-[0.95rem] font-medium transition-colors whitespace-nowrap',
             isInterview
-              ? 'bg-accent/15 text-accent-ink font-semibold'
-              : 'text-muted hover:bg-surface-2 hover:text-text',
+              ? 'text-text font-semibold'
+              : 'text-muted hover:text-text',
           ]}
         >
           Interview Questions
@@ -103,19 +126,43 @@ const isInterview = pathname.startsWith('/interview-questions');
         <SocialIcon name="github" class="h-5 w-5 shrink-0" />
       </a>
       <ThemeToggle />
+      <!-- Mobile menu button: opens the compact nav panel -->
+      <button
+        type="button"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none md:hidden"
+        aria-expanded="false"
+        aria-controls="mobile-nav-menu"
+        aria-label="Open menu"
+        data-mobile-menu-toggle
+      >
+        <svg class="icon-menu h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16" />
+          <path d="M4 12h16" />
+          <path d="M4 17h16" />
+        </svg>
+        <svg class="icon-close hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12" />
+          <path d="M18 6 6 18" />
+        </svg>
+      </button>
     </div>
   </div>
 
-  <!-- Mobile Section Nav Strip: 1-tap accessible navigation without modal friction -->
-  <div class="border-t border-border/60 bg-surface/80 px-3 py-1.5 md:hidden">
-    <nav aria-label="Mobile section navigation" class="flex items-center justify-between gap-1 text-xs">
+  <!-- Mobile nav: compact panel opened from the menu button -->
+  <div
+    id="mobile-nav-menu"
+    class="border-t border-border/60 bg-surface/80 px-3 py-2 md:hidden"
+    hidden
+    data-mobile-menu
+  >
+    <nav aria-label="Mobile section navigation" class="flex flex-col gap-1">
       <a
         href="/docs"
         aria-current={isDocs ? 'page' : undefined}
         class:list={[
-          'flex-1 text-center rounded-lg py-1.5 px-2 font-medium transition-colors',
+          'flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
           isDocs
-            ? 'bg-accent/15 text-accent-ink font-semibold'
+            ? 'bg-accent-soft text-accent-ink font-semibold'
             : 'text-muted hover:bg-surface-2 hover:text-text',
         ]}
       >
@@ -125,9 +172,9 @@ const isInterview = pathname.startsWith('/interview-questions');
         href="/cheat-sheets"
         aria-current={isCheatSheets ? 'page' : undefined}
         class:list={[
-          'flex-1 text-center rounded-lg py-1.5 px-2 font-medium transition-colors',
+          'flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
           isCheatSheets
-            ? 'bg-accent/15 text-accent-ink font-semibold'
+            ? 'bg-accent-soft text-accent-ink font-semibold'
             : 'text-muted hover:bg-surface-2 hover:text-text',
         ]}
       >
@@ -137,9 +184,9 @@ const isInterview = pathname.startsWith('/interview-questions');
         href="/interview-questions"
         aria-current={isInterview ? 'page' : undefined}
         class:list={[
-          'flex-1 text-center rounded-lg py-1.5 px-2 font-medium transition-colors',
+          'flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
           isInterview
-            ? 'bg-accent/15 text-accent-ink font-semibold'
+            ? 'bg-accent-soft text-accent-ink font-semibold'
             : 'text-muted hover:bg-surface-2 hover:text-text',
         ]}
       >
@@ -199,5 +246,19 @@ const isInterview = pathname.startsWith('/interview-questions');
       () => window.removeEventListener('scroll', onScroll),
       { once: true },
     );
+  }
+
+  // Mobile menu panel toggle.
+  const menuToggle = document.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]');
+  const mobileMenu = document.querySelector<HTMLElement>('[data-mobile-menu]');
+  if (menuToggle && mobileMenu) {
+    menuToggle.addEventListener('click', () => {
+      const open = menuToggle.getAttribute('aria-expanded') === 'true';
+      menuToggle.setAttribute('aria-expanded', String(!open));
+      menuToggle.setAttribute('aria-label', open ? 'Open menu' : 'Close menu');
+      mobileMenu.hidden = open;
+      menuToggle.querySelector('.icon-menu')?.classList.toggle('hidden', !open);
+      menuToggle.querySelector('.icon-close')?.classList.toggle('hidden', open);
+    });
   }
 </script>
