@@ -14,7 +14,7 @@
  * - Serialized FIFO (First-In, First-Out) eviction based on Cache Storage insertion order.
  */
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const SHELL_CACHE = `ops-handbook-shell-${CACHE_VERSION}`;
 const PAGES_CACHE = `ops-handbook-pages-${CACHE_VERSION}`;
 const ASSETS_CACHE = `ops-handbook-assets-${CACHE_VERSION}`;
@@ -28,10 +28,10 @@ const PRECACHE_SHELL = [
   '/fonts/gaegu-latin-700.woff2',
   '/logo/mark-light.svg',
   '/logo/mark-dark.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
-  '/icons/apple-touch-icon.png',
+  '/icons/icon-192.png?v=2',
+  '/icons/icon-512.png?v=2',
+  '/icons/icon-maskable-512.png?v=2',
+  '/icons/apple-touch-icon.png?v=2',
 ];
 
 const MAX_PAGES = 20;
