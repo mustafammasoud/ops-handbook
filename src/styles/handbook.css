@@ -833,3 +833,9 @@ body[data-tape='off'] .docs-notebook .card, body[data-tape='off'] .docs-notebook
 /* PDF preview title: dark ink on the light page, light ink on the dark page */
 .nxp-t { color: #2b2620; } .nxp-t.dk { color: #f2ede1; } .nxp-t h1 { color: inherit !important; }
 @media (max-width: 640px) { .pdfx-seg { flex-wrap: wrap; border-radius: 18px; max-width: 100%; } .pdfx-row { flex-wrap: wrap; } }
+
+@media (max-width: 359px) {
+  header[data-site-header] .hb-bar { padding: 0 6px 0 8px; gap: 6px; }
+  header[data-site-header] .hb-bar > div:last-child { gap: 4px; }
+  header[data-site-header] .hb-bar button, header[data-site-header] .hb-bar .study-btn--icon, header[data-site-header] .hb-bar a[aria-label='GitHub repository'] { width: 36px; height: 36px; }
+}

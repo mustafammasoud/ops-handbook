@@ -15,12 +15,19 @@
   #ptb .pht { flex-basis: 100%; text-align: center; font-size: 12.5px; color: var(--c-muted); }
   #ptb .sg { display: flex; flex-wrap: wrap; gap: 6px; }
   #pcv.sl { cursor: default; }
-  #ptb .cs { display: flex; gap: 7px; padding: 0 6px; }
+  #ptb .cs { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; padding: 0 6px; max-width: 100%; }
   #ptb .cs i { width: 24px; height: 24px; border-radius: 50%; border: 3px solid transparent; box-shadow: 0 0 0 1px var(--c-border); cursor: pointer; }
   #ptb .cs i.sel { border-color: var(--c-text); }
   #ptb .rg { display: flex; align-items: center; gap: 6px; }
   #ptb input[type=range] { width: 90px; accent-color: var(--c-accent); }
   body.penon { user-select: none; }
+  #ptb.min { gap: 6px; padding: 6px 10px; border-radius: 99px; flex-wrap: nowrap; }
+  #ptb.min > :not(.keep) { display: none; }
+  #ptb.min button { padding: 5px 10px; font-size: 13px; }
+  #ptb .cdot { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px var(--c-border); flex: none; }
+  #ptb .tl { font-size: 13px; font-weight: 600; }
+  #ptb:not(.min) .tl, #ptb:not(.min) .cdot { display: none; }
+  #pcv.pan { touch-action: none; }
   @media print { #pcv, #pfab, #ptb { display: none; } }
 </style>
 <script is:inline>
@@ -39,19 +46,30 @@ function initPen() {
   document.body.appendChild(fb);
   var COL = ['#2b2118', '#c0392b', '#1f6fb2', '#2e8b57', '#e6b800', '#8e44ad', '#ff7a1a', '#e84393', '#10a5a5', '#8bd430', '#33b5ff', '#ff6b6b', '#b08968'];
   var tb = document.createElement('div'); tb.id = 'ptb'; tb.hidden = true;
-  tb.innerHTML = '<button type="button" data-t="pen">Pen</button><button type="button" data-t="mark">Highlighter</button><button type="button" data-t="tmp" title="Fades away on its own (T)">Temporary</button><span class="sg"><button type="button" data-t="line">Line</button><button type="button" data-t="arrow">Arrow</button><button type="button" data-t="rect">Rectangle</button><button type="button" data-t="oval">Circle</button><button type="button" data-t="sel" title="Click a shape to move or resize it">Select</button></span><button type="button" data-t="er">Eraser</button><span class="cs">' + COL.map(function (c) { return '<i data-c="' + c + '" style="background:' + c + '"></i>'; }).join('') + '</span><label class="rg">Size <input type="range" id="pw" min="1" max="14" step="0.5"></label><label class="rg" id="pfl">Fade <input type="range" id="pf" min="0.3" max="6" step="0.1"><b id="pft"></b>s</label><span class="pht" id="pht">Drag a shape to move it. Drag its square handles to resize.</span><span class="sg" id="pds"><button type="button" data-a="dash">Dashed</button><button type="button" data-a="fill">Fill</button></span><button type="button" data-a="undo">Undo</button><button type="button" data-a="clr">Clear page</button><button type="button" data-a="x">Close</button>';
+  tb.innerHTML = '<button type="button" class="keep" data-a="min" id="pmin" title="Collapse or expand this panel">Collapse</button><i class="cdot keep" id="pdot"></i><span class="tl keep" id="ptl"></span><button type="button" class="keep" data-a="scr" id="pscr" title="Switch between drawing and scrolling the page">Scroll</button><button type="button" data-a="ac" id="pac" title="Collapse the panel after choosing a tool or colour">Auto-collapse</button><button type="button" data-t="pen">Pen</button><button type="button" data-t="mark">Highlighter</button><button type="button" data-t="tmp" title="Fades away on its own (T)">Temporary</button><span class="sg"><button type="button" data-t="line">Line</button><button type="button" data-t="arrow">Arrow</button><button type="button" data-t="rect">Rectangle</button><button type="button" data-t="oval">Circle</button><button type="button" data-t="sel" title="Click a shape to move or resize it">Select</button></span><button type="button" data-t="er">Eraser</button><span class="cs">' + COL.map(function (c) { return '<i data-c="' + c + '" style="background:' + c + '"></i>'; }).join('') + '</span><label class="rg">Size <input type="range" id="pw" min="1" max="14" step="0.5"></label><label class="rg" id="pfl">Fade <input type="range" id="pf" min="0.3" max="6" step="0.1"><b id="pft"></b>s</label><span class="pht" id="pht">Drag a shape to move it. Drag its square handles to resize.</span><span class="sg" id="pds"><button type="button" data-a="dash">Dashed</button><button type="button" data-a="fill">Fill</button></span><button type="button" class="keep" data-a="undo">Undo</button><button type="button" data-a="clr">Clear page</button><button type="button" class="keep" data-a="x">Close</button>';
   document.body.appendChild(tb);
-  var tool = 'pen', col = COL[0], on = false, cur = null, tmp = [], S = [], selS = null, drag = null;
+  var oy = 0, bw = 0, bh = 0, scr = false, pan = false, touches = {}, raf = 0, tool = 'pen', col = COL[0], on = false, cur = null, tmp = [], S = [], selS = null, drag = null;
   var SH = { line: 1, arrow: 1, rect: 1, oval: 1 };
-  var PS = Object.assign({ w: 3, f: 1.2, d: 0, fl: 0 }, rd(KS));
+  var PS = Object.assign({ w: 3, f: 1.2, d: 0, fl: 0, ac: 0 }, rd(KS));
   var key = function () { return host ? location.pathname + location.hash : location.pathname; };
   // Board mode keeps x in pixels (the board grows to the right); page mode keeps x as a fraction of the page width.
   var W = function () { return host ? 1 : box().w; };
   var box = function () { if (host) return { x: 0, y: 0, w: host.offsetWidth, h: host.offsetHeight }; var r = main.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: main.scrollHeight }; };
+  // The canvas only covers a band around the viewport (not the whole page), so clearing and
+  // redrawing stays cheap on long pages. oy is the band's offset inside the box.
+  var DPR = function () { return Math.min(devicePixelRatio || 1, 2); };
+  function band(b) { return Math.min(b.h, Math.ceil(innerHeight * 3)); }
+  function topVis() { var r = (host || main).getBoundingClientRect(); return -r.top; }
   function size() {
-    var d = devicePixelRatio || 1, b = box();
-    cv.style.left = b.x + 'px'; cv.style.top = b.y + 'px'; if (host) cv.style.position = 'absolute'; cv.style.width = b.w + 'px'; cv.style.height = b.h + 'px';
-    cv.width = b.w * d; cv.height = b.h * d; cx.setTransform(d, 0, 0, d, 0, 0); draw();
+    var d = DPR(), b = box(), H = band(b); bw = b.w; bh = b.h;
+    var t = topVis(); oy = Math.max(0, Math.min(b.h - H, Math.round(t - innerHeight)));
+    cv.style.left = b.x + 'px'; cv.style.top = (b.y + oy) + 'px'; if (host) cv.style.position = 'absolute'; cv.style.width = b.w + 'px'; cv.style.height = H + 'px';
+    cv.width = Math.round(b.w * d); cv.height = Math.round(H * d); render();
+  }
+  function ensure() {
+    var b = box(), H = band(b), t = topVis();
+    if (Math.abs(b.w - bw) > 2 || Math.abs(b.h - bh) > 2) { size(); return; }
+    if (t < oy + 40 && oy > 0 || t + innerHeight > oy + H - 40 && oy + H < b.h) size();
   }
   // Highlighter: snap to the text line under the pointer, so the band is straight and fits the words.
   function caretAt(cx_, cy_) {
@@ -109,7 +127,8 @@ function initPen() {
     if (s.p.length == 1) cx.lineTo(s.p[0][0] * w + .1, s.p[0][1]);
     cx.stroke(); cx.restore();
   }
-  function draw() { cx.clearRect(0, 0, cv.width, cv.height); S.forEach(function (s) { path(s); }); tmp.forEach(function (t) { path(t.s, t.a); }); if (cur && !cur.er && !cur.sl) path(cur); if (on && hov && hov !== selS) { cx.save(); cx.globalAlpha = .28; cx.strokeStyle = '#1f6fb2'; cx.fillStyle = '#1f6fb2'; cx.lineWidth = hov.w + 8; cx.lineCap = cx.lineJoin = 'round'; var hw = W(), hx0 = hov.p[0][0] * hw, hy0 = hov.p[0][1], hx1 = hov.p[1][0] * hw, hy1 = hov.p[1][1]; cx.beginPath(); if (hov.k == 'rect') cx.rect(Math.min(hx0, hx1), Math.min(hy0, hy1), Math.abs(hx1 - hx0), Math.abs(hy1 - hy0)); else if (hov.k == 'oval') cx.ellipse((hx0 + hx1) / 2, (hy0 + hy1) / 2, Math.abs(hx1 - hx0) / 2, Math.abs(hy1 - hy0) / 2, 0, 0, Math.PI * 2); else { cx.moveTo(hx0, hy0); cx.lineTo(hx1, hy1); } cx.stroke(); cx.restore(); }
+  function draw() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; render(); }); }
+  function render() { var d = DPR(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.setTransform(d, 0, 0, d, 0, -oy * d); S.forEach(function (s) { path(s); }); tmp.forEach(function (t) { path(t.s, t.a); }); if (cur && !cur.er && !cur.sl) path(cur); if (on && hov && hov !== selS) { cx.save(); cx.globalAlpha = .28; cx.strokeStyle = '#1f6fb2'; cx.fillStyle = '#1f6fb2'; cx.lineWidth = hov.w + 8; cx.lineCap = cx.lineJoin = 'round'; var hw = W(), hx0 = hov.p[0][0] * hw, hy0 = hov.p[0][1], hx1 = hov.p[1][0] * hw, hy1 = hov.p[1][1]; cx.beginPath(); if (hov.k == 'rect') cx.rect(Math.min(hx0, hx1), Math.min(hy0, hy1), Math.abs(hx1 - hx0), Math.abs(hy1 - hy0)); else if (hov.k == 'oval') cx.ellipse((hx0 + hx1) / 2, (hy0 + hy1) / 2, Math.abs(hx1 - hx0) / 2, Math.abs(hy1 - hy0) / 2, 0, 0, Math.PI * 2); else { cx.moveTo(hx0, hy0); cx.lineTo(hx1, hy1); } cx.stroke(); cx.restore(); }
   if (on && selS) {
     var s = selS, hs = handles(s); cx.save(); cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.strokeStyle = '#1f6fb2';
     if (s.k == 'rect' || s.k == 'oval') { cx.strokeRect(Math.min(hs[0].x, hs[3].x) - 5, Math.min(hs[0].y, hs[3].y) - 5, Math.abs(hs[3].x - hs[0].x) + 10, Math.abs(hs[3].y - hs[0].y) + 10); }
@@ -117,7 +136,7 @@ function initPen() {
   } }
   function load() { S = rd(K)[key()] || []; }
   function save() { var d = rd(K); if (S.length) d[key()] = S; else delete d[key()]; wr(K, d); }
-  function lp(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function lp(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top + oy]; }
   function pos(e) { var q = lp(e); return [q[0] / W(), q[1]]; }
   function hit(e) {
     var q = lp(e), x = q[0], y = q[1], w = W();
@@ -143,7 +162,9 @@ function initPen() {
     else { var m = Math.max(Math.abs(dx), Math.abs(dy)); s.p[1] = [s.p[0][0] + (dx < 0 ? -m : m) / w, s.p[0][1] + (dy < 0 ? -m : m)]; }
   }
   cv.addEventListener('pointerdown', function (e) {
-    if (!on) return; cv.setPointerCapture(e.pointerId); e.preventDefault();
+    if (!on || scr) return; cv.setPointerCapture(e.pointerId); e.preventDefault();
+    if (e.pointerType == 'touch') { touches[e.pointerId] = [e.clientX, e.clientY]; if (Object.keys(touches).length > 1) { pan = true; cur = null; drag = null; draw(); return; } }
+    if (pan) return;
     if (tool == 'er') { cur = { er: 1 }; if (hit(e)) { save(); draw(); } return; }
     if (tool == 'sel' || SH[tool]) {
       var g = grab(e, e.pointerType), q = lp(e);
@@ -162,7 +183,14 @@ function initPen() {
     if (tool == 'mark') { var c0 = caretAt(e.clientX, e.clientY); if (c0) { var b0 = box(); cur.h = c0.h; cur.p = [[(c0.x + scrollX - b0.x) / b0.w, c0.top + scrollY - b0.y], [(c0.x + scrollX - b0.x) / b0.w, c0.top + scrollY - b0.y]]; cur.ly = c0.top + c0.h / 2; } }
     draw();
   });
+  function scroller() { var n = host; while (n && n !== document.body) { var o = getComputedStyle(n).overflowY; if ((o == 'auto' || o == 'scroll') && n.scrollHeight > n.clientHeight) return n; n = n.parentElement; } return window; }
   cv.addEventListener('pointermove', function (e) {
+    if (touches[e.pointerId]) {
+      var tp = touches[e.pointerId], ids = Object.keys(touches);
+      if (pan && ids.length > 1) { var ddx = e.clientX - tp[0], ddy = e.clientY - tp[1]; tp[0] = e.clientX; tp[1] = e.clientY; scroller().scrollBy(-ddx / ids.length, -ddy / ids.length); return; }
+      tp[0] = e.clientX; tp[1] = e.clientY;
+    }
+    if (pan) return;
     if (!cur) {
       if (!on || !(tool == 'sel' || SH[tool]) || e.pointerType == 'touch') { if (hov) { hov = null; draw(); } return; }
       var hq = lp(e), hg = grab(e), hs2 = hg ? null : shapeAt(hq[0], hq[1]);
@@ -180,9 +208,14 @@ function initPen() {
     }
     if (SH[cur.k]) { cur.p[1] = pos(e); constrain(cur, e, w); draw(); return; }
     if (cur.h) { var c1 = caretAt(e.clientX, cur.ly); if (c1) { var b1 = box(); cur.p[1] = [(c1.x + scrollX - b1.x) / b1.w, cur.p[0][1]]; } draw(); return; }
-    cur.p.push(pos(e)); draw();
+    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null; if (!evs || !evs.length) evs = [e];
+    var pk = cur.k == 'pen', last = cur.p[cur.p.length - 1], wd = W();
+    if (pk) { cx.save(); cx.strokeStyle = cur.c; cx.lineWidth = cur.w; cx.lineCap = cx.lineJoin = 'round'; cx.beginPath(); cx.moveTo(last[0] * wd, last[1]); }
+    evs.forEach(function (ev) { var q = pos(ev); cur.p.push(q); if (pk) cx.lineTo(q[0] * wd, q[1]); });
+    if (pk) { cx.stroke(); cx.restore(); } else draw();
   });
-  function up() {
+  function up(e) {
+    if (e && touches[e.pointerId]) { delete touches[e.pointerId]; if (!Object.keys(touches).length) pan = false; }
     if (!cur) return;
     if (cur.sl) { if (drag && drag.moved) save(); drag = null; cur = null; cv.style.cursor = ''; draw(); sel(); return; }
     if (SH[cur.k]) {
@@ -200,8 +233,10 @@ function initPen() {
     cur = null; draw();
   }
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  function mode(v) { on = v; tb.hidden = !v; cv.classList.toggle('on', v); if (!v) { selS = null; draw(); } fb.classList.toggle('on', v); document.body.classList.toggle('penon', v); }
+  function mode(v) { on = v; tb.hidden = !v; cv.classList.toggle('on', v && !scr); if (!v) { selS = null; draw(); } fb.classList.toggle('on', v); document.body.classList.toggle('penon', v); }
   fb.onclick = function () { mode(!on); };
+  function setScr(v) { scr = v; cv.classList.toggle('on', on && !scr); var sb = tb.querySelector('#pscr'); sb.textContent = scr ? 'Draw' : 'Scroll'; sb.classList.toggle('sel', scr); if (scr) { cur = null; drag = null; touches = {}; pan = false; } sel(); }
+  function setMin(v) { tb.classList.toggle('min', v); tb.querySelector('#pmin').textContent = v ? 'Tools' : 'Collapse'; sel(); }
   var pw = tb.querySelector('#pw'), pf = tb.querySelector('#pf'); pw.value = PS.w; pf.value = PS.f;
   pw.oninput = function () { PS.w = +pw.value; wr(KS, PS); if (selS) { selS.w = PS.w; save(); draw(); } };
   pf.oninput = function () { PS.f = +pf.value; wr(KS, PS); sel(); };
@@ -209,6 +244,8 @@ function initPen() {
     tb.querySelector('#pfl').style.display = tool == 'tmp' ? '' : 'none'; tb.querySelector('#pft').textContent = PS.f;
     tb.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('sel', b.dataset.t == tool); });
     tb.querySelectorAll('[data-c]').forEach(function (b) { b.classList.toggle('sel', b.dataset.c == col); });
+    var TN = { pen: 'Pen', mark: 'Highlighter', tmp: 'Temporary', line: 'Line', arrow: 'Arrow', rect: 'Rectangle', oval: 'Circle', sel: 'Select', er: 'Eraser' };
+    tb.querySelector('#ptl').textContent = TN[tool] || ''; tb.querySelector('#pdot').style.background = tool == 'er' ? 'transparent' : col; tb.querySelector('#pac').classList.toggle('sel', !!PS.ac);
     tb.querySelector('.cs').style.opacity = tool == 'er' ? .3 : 1;
     tb.querySelector('#pht').style.display = (SH[tool] || tool == 'sel') ? '' : 'none';
     var shp = !!SH[tool] || (tool == 'sel' && selS) || !!selS; tb.querySelector('#pds').style.display = shp ? '' : 'none';
@@ -216,6 +253,9 @@ function initPen() {
   }
   tb.onclick = function (e) {
     var b = e.target.closest('button,i'); if (!b) return;
+    if (b.dataset.a == 'min') { setMin(!tb.classList.contains('min')); return; }
+    if (b.dataset.a == 'scr') { setScr(!scr); return; }
+    if (b.dataset.a == 'ac') { PS.ac = PS.ac ? 0 : 1; wr(KS, PS); sel(); return; }
     if (b.dataset.t) { tool = b.dataset.t; if (tool != 'sel' && !SH[tool]) selS = null; draw(); }
     if (b.dataset.c) { col = b.dataset.c; if (tool == 'er') tool = 'pen'; if (selS) { selS.c = col; save(); draw(); } }
     if (b.dataset.a == 'dash') { if (selS) { selS.d = selS.d ? 0 : 1; save(); } else { PS.d = PS.d ? 0 : 1; wr(KS, PS); } draw(); }
@@ -223,6 +263,8 @@ function initPen() {
     if (b.dataset.a == 'undo') { var u = S.pop(); if (u === selS) selS = null; save(); draw(); }
     if (b.dataset.a == 'clr' && S.length && confirm('Clear all drawings on this page?')) { S = []; selS = null; save(); draw(); }
     if (b.dataset.a == 'x') mode(false);
+    if (PS.ac && (b.dataset.t || b.dataset.c)) setMin(true);
+    if (b.dataset.t || b.dataset.c) setScr(false);
     sel();
   };
   addEventListener('keydown', function (e) {
@@ -237,9 +279,9 @@ function initPen() {
     if ((e.key == 'Delete' || e.key == 'Backspace') && selS && t != 'INPUT' && t != 'TEXTAREA') { e.preventDefault(); S = S.filter(function (z) { return z !== selS; }); selS = null; save(); draw(); sel(); }
   });
   sel(); load(); size();
-  addEventListener('resize', size); addEventListener('load', size);
-  if (window.ResizeObserver) new ResizeObserver(function () { var b = box(); if (Math.abs(cv.height / (devicePixelRatio || 1) - b.h) > 2 || Math.abs(cv.width / (devicePixelRatio || 1) - b.w) > 2) size(); }).observe(main);
-  setInterval(function () { var b = box(); if (Math.abs(cv.height / (devicePixelRatio || 1) - b.h) > 2) size(); }, 1500);
+  addEventListener('resize', size); addEventListener('load', size); addEventListener('scroll', function () { if (!sc) sc = requestAnimationFrame(function () { sc = 0; ensure(); }); }, { passive: true }); var sc = 0;
+  if (window.ResizeObserver) new ResizeObserver(function () { ensure(); }).observe(main);
+  setInterval(ensure, 1500);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPen); else initPen();
 </script>

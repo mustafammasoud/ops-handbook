@@ -305,6 +305,9 @@ header {
   direction: ltr;
 }
 
+/* Long inline identifiers wrap instead of widening the page on phones. */
+:not(pre) > code { overflow-wrap: anywhere; }
+
 /* Technical identifiers must stay readable in both directions. */
 .prose code,
 code,

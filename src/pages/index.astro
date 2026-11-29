@@ -253,7 +253,7 @@ const STATUS_BADGES: Record<CategoryStatus, { label: string; cls: string }> = {
   .cov-stat dt { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--c-muted); font-weight: 600; }
   .cov-stat dd { margin: 0; font-size: 38px; line-height: 1; font-weight: 800; color: var(--c-text); font-variant-numeric: tabular-nums; }
   .cov-stat dd small { font-size: 18px; color: var(--c-muted); font-weight: 600; }
-  .cov-lanes { display: grid; gap: 16px; grid-template-columns: 1fr; align-items: start; }
+  .cov-lanes { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
   @media (min-width: 1024px) { .cov-lanes { grid-template-columns: repeat(3, 1fr); } }
   @media (min-width: 1024px) { .cov-lanes--2 { grid-template-columns: 1fr 1.9fr; } .cov-lanes--2 .cov-lane--planned .cov-list { display: grid; grid-template-columns: 1fr 1fr; } }
   .cov-lane { padding: 16px; --lc: var(--c-accent-fill); }
