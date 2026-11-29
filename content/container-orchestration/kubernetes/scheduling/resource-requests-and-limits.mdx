@@ -9,6 +9,10 @@ tags: [kubernetes, scheduling, scheduler, pods]
 language: ar
 ---
 
+<InShort>
+  الـ `requests` هي اللي الـ Scheduler بيعتمد عليها في اختيار الـ Node، والـ `limits` هي الحد الأقصى. لو الـ Container عدّى حد الـ Memory بيتقتل بـ `OOMKilled`.
+</InShort>
+
 ## 1. Overview
 
 كل Node في Kubernetes عندها موارد محدودة، زي:
@@ -331,3 +335,9 @@ kubectl top pods
 
 **الخلاصة:** الـ Requests بتساعد Kubernetes تختار Node مناسبة، والـ Limits بتحط حدود لاستهلاك الـ Container. فهم الفرق بينهم ضروري علشان تتجنب مشاكل الـ Pending Pods والـ CPU throttling والـ OOMKilled.
 
+<ReadNext>
+
+- [Daemonsets](/docs/container-orchestration/kubernetes/scheduling/daemonsets)
+- [Static Pods](/docs/container-orchestration/kubernetes/scheduling/static-pods)
+
+</ReadNext>

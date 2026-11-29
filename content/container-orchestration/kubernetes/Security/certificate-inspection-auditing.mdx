@@ -14,6 +14,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  تقدر تفحص أي شهادة في الـ Cluster بـ `openssl x509` وتشوف الـ Subject والـ Issuer والـ SANs وتاريخ الانتهاء. الفحص الدوري بيمنع المفاجآت لما شهادة تنتهي.
+</InShort>
+
 ## Overview
 
 الشهادات الرقمية (TLS Certificates) من أهم مكونات الـ Kubernetes Security؛ لأنها بتساعد الـ components تتأكد من هوية بعضها وتؤمّن الاتصال بينها.
@@ -493,3 +497,9 @@ sudo kubeadm certs check-expiration
 <Callout type="lab">
 في الـ Topic القادم، هنطبّق الكلام ده في Certificate Troubleshooting Lab: هنشخّص مشاكل في مسارات الشهادات وإعدادات الـ CA داخل الـ etcd والـ API Server، ونصلحها بطريقة آمنة.
 </Callout>
+
+<ReadNext>
+
+- [Kubernetes Certificate Troubleshooting](/docs/container-orchestration/kubernetes/security/certificate-troubleshooting)
+
+</ReadNext>

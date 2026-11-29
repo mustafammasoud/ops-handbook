@@ -14,6 +14,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  الـ Init Containers بتشتغل وتخلص قبل الـ Containers الأساسية عشان تجهّز البيئة. أما الـ Sidecar فبيشتغل جنب التطبيق في نفس الـ Pod ويشاركه الـ Volumes والشبكة.
+</InShort>
+
 ## Overview
 
 في الجزء ده هنجمع فكرتين مهمتين في Kubernetes:
@@ -644,3 +648,9 @@ Container مساعد بيشتغل بجانب التطبيق، زي Log Agent.
 لو عندك مكوّن مساعد محتاج يشتغل بجانب التطبيق، ويشاركه الـ network أو storage، فكّر في **Multi-Container Pod** واستخدام نمط زي **Sidecar**.
 
 وأهم مهارة عملية هنا هي إنك تعرف تفحص الـ Pod، تحدد الـ Container المسؤول عن المشكلة، وتقرأ الـ logs الصحيحة بدل ما تعتمد على الحالة العامة للـ Pod بس.
+
+<ReadNext>
+
+- [Encrypting Secret Data at Rest](/docs/container-orchestration/kubernetes/application-lifecycle-management/encrypting-secret-data-at-rest)
+
+</ReadNext>

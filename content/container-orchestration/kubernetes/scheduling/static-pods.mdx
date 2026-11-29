@@ -9,6 +9,10 @@ tags: [kubernetes, scheduling, scheduler, pods]
 language: ar
 ---
 
+<InShort>
+  الـ **Static Pod** بيتعمل مباشرة من ملف manifest على الـ Node بواسطة الـ kubelet، من غير الـ API Server أو الـ Scheduler. هو بيُستخدم لمكونات الـ Control Plane في kubeadm.
+</InShort>
+
 ## 1. What Is a Static Pod?
 
 الـ **Static Pod** هو Pod بيقوم الـ `kubelet` بإنشائه وإدارته مباشرةً من ملف Manifest موجود على الـ Node، من غير ما يحتاج `Deployment` أو `ReplicaSet` أو `DaemonSet` عشان ينشئه.
@@ -328,3 +332,9 @@ flowchart TD
 <InfoCard variant="summary" title="Control Plane Use" description="الـ Static Pods بتُستخدم عادةً لتشغيل مكونات الـ Control Plane في Clusters اللي أُنشئت باستخدام `kubeadm`." icon="flag" tags={["kubeadm"]} />
 </CardGrid>
 
+<ReadNext>
+
+- [Multiple Schedulers](/docs/container-orchestration/kubernetes/scheduling/multiple-schedulers)
+- [Configuring Scheduler Profiles](/docs/container-orchestration/kubernetes/scheduling/configuring-scheduler-profiles)
+
+</ReadNext>

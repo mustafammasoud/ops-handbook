@@ -10,6 +10,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  تحكم في طريقة بدء الـ Container بـ `command` و`args`. وحدد الموارد بـ `requests` (اللي الـ Scheduler بيحجزه) و`limits` (الحد الأقصى اللي الـ Container ممكن يوصله).
+</InShort>
+
 ## Overview
 
 بعد ما اتعلمنا إزاي نعرّف الـ Pod ونظبط الـ Configuration بتاعته، محتاجين نفهم حاجتين مهمين:
@@ -598,3 +602,10 @@ kubectl delete pod resource-lab
 </Callout>
 
 لو فهمت العلاقة بين الـ Container startup والـ Requests والـ Limits والـ Scheduler، هتقدر تفسر مشاكل كتير زي `Pending Pods` و`CPU throttling` و`OOMKilled` بشكل أدق.
+
+<ReadNext>
+
+- [Pod Lifecycle & Troubleshooting](/docs/container-orchestration/kubernetes/application-lifecycle-management/pod-lifecycle-and-troubleshooting)
+- [ReplicaSet Fundamentals](/docs/container-orchestration/kubernetes/application-lifecycle-management/replicaset-fundamentals)
+
+</ReadNext>

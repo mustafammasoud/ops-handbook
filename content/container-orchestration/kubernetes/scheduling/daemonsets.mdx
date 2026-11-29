@@ -9,6 +9,10 @@ tags: [kubernetes, scheduling, scheduler, pods]
 language: ar
 ---
 
+<InShort>
+  الـ **DaemonSet** بيشغّل نسخة واحدة من الـ Pod على كل Node (أو Nodes معينة). مناسب لأدوات زي logging وmonitoring وnetworking agents، وبيتعامل مع إضافة وحذف الـ Nodes تلقائي.
+</InShort>
+
 ## 1. What Is a DaemonSet?
 
 الـ **DaemonSet** هو Kubernetes workload resource بيضمن تشغيل نسخة من الـ Pod على كل Node مؤهلة حسب إعدادات الـ DaemonSet والـ scheduling constraints.
@@ -281,3 +285,9 @@ kubectl get daemonset node-monitor
 
 **الخلاصة:** استخدم `DaemonSet` لما تحتاج تشغّل نسخة من Pod على كل Node مؤهلة، زي الـ Logging Agents والـ Monitoring Agents. أما لو هدفك تشغيل عدد محدد من نسخ تطبيق، فالـ Deployment هو الاختيار المعتاد.
 
+<ReadNext>
+
+- [Static Pods](/docs/container-orchestration/kubernetes/scheduling/static-pods)
+- [Multiple Schedulers](/docs/container-orchestration/kubernetes/scheduling/multiple-schedulers)
+
+</ReadNext>

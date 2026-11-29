@@ -14,6 +14,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  أمان Kubernetes طبقات: حماية الـ Nodes، وAuthentication وAuthorization على الـ API Server، وTLS بين المكونات، وServiceAccounts وNetwork Policies. كل طبقة بتغطي خطر مختلف.
+</InShort>
+
 ## Overview
 
 الأمان في Kubernetes مش مجرد إنك تحط Password على الـ Cluster؛ هو مجموعة من الآليات اللي بتحمي الـ Infrastructure، وبتتحكم في مين يقدر يدخل الـ Cluster، وإيه العمليات اللي مسموح له ينفذها، وإزاي المكونات والتطبيقات تتواصل مع بعضها بأمان.
@@ -563,7 +567,7 @@ What should you verify before relying on Kubernetes NetworkPolicies to isolate P
 **Correct answer: B.** لازم تتأكد إن الـ CNI بيدعم تطبيق الـ NetworkPolicies؛ وجود الـ Policy Object وحده مش ضمان إن حركة الشبكة هتتقيّد.
 </Callout>
 
-## Summary
+<Summary>
 
 الـ Kubernetes Security بيعتمد على أكتر من آلية، وكل آلية مسؤولة عن جزء مختلف من الحماية:
 
@@ -578,3 +582,12 @@ What should you verify before relying on Kubernetes NetworkPolicies to isolate P
 الفكرة الأساسية اللي لازم تفضل ثابتة عندك:
 
 **Identity → Permissions → Secure Communication → Network Isolation**
+
+</Summary>
+
+<ReadNext>
+
+- [ Kubernetes Authentication](/docs/container-orchestration/kubernetes/security/authentication)
+- [ TLS Introduction](/docs/container-orchestration/kubernetes/security/tls-introduction)
+
+</ReadNext>

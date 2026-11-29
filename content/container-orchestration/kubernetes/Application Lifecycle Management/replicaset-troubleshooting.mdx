@@ -12,6 +12,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  قارن الـ Desired بالـ Current في `kubectl get rs`، وبعدين `describe` وشوف الـ events. أغلب المشاكل بتيجي من Selector مش مطابق للـ labels أو Pods مش جاهزة أو موارد ناقصة.
+</InShort>
+
 ## Overview
 
 الـ ReplicaSet مسؤولة عن الحفاظ على عدد محدد من الـ Pods المطابقة للـ **Pod template** والـ **Label Selector** بتاعها.
@@ -536,7 +540,7 @@ kubectl delete namespace rs-troubleshooting-lab
   <list-item>**7. Apply a Targeted Fix:** أصلح السبب المحدد، ثم أعد فحص الحالة بدل تكرار الحذف والإنشاء من غير تشخيص.</list-item>
 </list>
 
-## Summary
+<Summary>
 
 الـ ReplicaSet بتحافظ على عدد من الـ Pods المطابقة للـ selector، لكنها مش مسؤولة عن ضمان سلامة التطبيق من كل النواحي.
 
@@ -549,3 +553,12 @@ kubectl delete namespace rs-troubleshooting-lab
 - لو الـ Pods مش جاهزة، افحص سبب الفشل بدل افتراض إن المشكلة في الـ ReplicaSet نفسها.
 
 في الدرس التالي هننتقل إلى **Deployment Troubleshooting**، ونستخدم نفس أسلوب التشخيص لكن على مستوى الـ Deployment والـ rollout والـ ReplicaSets المرتبطة بيه.
+
+</Summary>
+
+<ReadNext>
+
+- [Kubernetes Deployment Fundamentals](/docs/container-orchestration/kubernetes/application-lifecycle-management/deployment-fundamentals)
+- [Kubernetes Deployment Configuration](/docs/container-orchestration/kubernetes/application-lifecycle-management/deployment-configuration)
+
+</ReadNext>

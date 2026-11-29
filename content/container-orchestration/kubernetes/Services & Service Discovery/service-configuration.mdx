@@ -9,6 +9,10 @@ tags: [kubernetes, services, networking]
 language: ar
 ---
 
+<InShort>
+  الـ Service YAML فيه `selector` بيحدد الـ Pods، و`port` اللي الـ Service بيسمع عليه، و`targetPort` اللي الـ Pod بيستقبل عليه. الـ `type` بيحدد طريقة الوصول (ClusterIP وNodePort وLoadBalancer).
+</InShort>
+
 ## 1. Service YAML Structure
 
 الـ Service هو Kubernetes object من الـ Core API، لذلك بنستخدم `apiVersion: v1`، ونحدد إعداداته داخل `spec`.
@@ -534,3 +538,10 @@ flowchart TB
 <InfoCard title="Final mental model" icon="cycle">
   **Service Configuration = Select the right Pods + expose the right Service port + map traffic to the right target port + choose the appropriate exposure type.**
 </InfoCard>
+
+<ReadNext>
+
+- [Kubernetes Service Discovery and Networking](/docs/container-orchestration/kubernetes/services--service-discovery/service-discovery-and-networking)
+- [Service Troubleshooting](/docs/container-orchestration/kubernetes/services--service-discovery/service-troubleshooting)
+
+</ReadNext>

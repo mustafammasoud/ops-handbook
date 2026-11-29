@@ -9,6 +9,10 @@ tags: [kubernetes, scheduling, scheduler, pods]
 language: ar
 ---
 
+<InShort>
+  الـ **Taint** على الـ Node بيطرد أي Pod مش معاه Toleration مطابقة. هما بيحددوا مين مش مسموح له، لكن مش بيجذبوا Pod لـ Node معينة (ده شغل الـ Affinity).
+</InShort>
+
 ## Overview
 
 في Kubernetes، الـ **Scheduler** مسؤول عن اختيار الـ Node المناسبة لتشغيل كل Pod. لكن أحيانًا بنحتاج نخصص Nodes لتشغيل أنواع معينة من الـ workloads، ونمنع الـ Pods غير المناسبة من العمل عليها.
@@ -656,3 +660,10 @@ kubectl describe pod <pod-name>
 <InfoCard variant="summary" title="tolerationSeconds" description="`tolerationSeconds` بيحدد مدة التحمل مع `NoExecute` قبل الطرد، وإزالة Taint ممكن تحل Pod كانت Pending." icon="cycle" tags={["Eviction"]} />
 <InfoCard variant="summary" title="Control Plane + Direction" description="الـ Control Plane غالبًا عليه Taint افتراضي؛ ولو هدفك توجيه Pod لـ Nodes معينة استخدم `nodeSelector` أو `nodeAffinity` مش التolerations وحدها." icon="wheel" tags={["Control Plane", "Direction"]} />
 </CardGrid>
+
+<ReadNext>
+
+- [Node Selectors](/docs/container-orchestration/kubernetes/scheduling/node-selectors)
+- [Node Affinity](/docs/container-orchestration/kubernetes/scheduling/node-affinity)
+
+</ReadNext>

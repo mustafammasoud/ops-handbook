@@ -9,6 +9,10 @@ tags: [kubernetes, scheduling, pods, nodeName, binding]
 language: ar
 ---
 
+<InShort>
+  الـ Scheduler بيكتب اسم الـ Node في `spec.nodeName`. تقدر تعمل ده بنفسك بطريقتين: تحدد `nodeName` في الـ manifest قبل الإنشاء، أو تستخدم الـ Binding API لـ Pod موجودة وPending. ده بيتخطى فحوصات الـ Scheduler، فاستخدمه للتجربة والحالات الخاصة بس.
+</InShort>
+
 ## Introduction
 
 في Kubernetes، الطبيعي إنك تعمل Pod وتسيب الـ **Scheduler** يختار الـ Node المناسبة لتشغيله.
@@ -618,4 +622,14 @@ kubectl describe node node01
 <InfoCard variant="summary" title="Moving Pods" description="مش بننقل Pod شغالة بين Nodes كما هي؛ عادةً بنحذفها ونعيد إنشائها أو نخلي الـ Controller يدير العملية." icon="cycle" tags={["Recreate"]} />
 <InfoCard variant="summary" title="Debug Commands" description="`kubectl get pods -o wide` و`kubectl describe pod` من أهم أوامر الفحص." icon="terminal" tags={["kubectl"]} />
 </CardGrid>
----
+
+<TryThis>
+  شغّل `kubectl get nodes` وحط اسم Node حقيقية في `spec.nodeName`، وشوف `kubectl get pod -o wide`. بعدين جرّب اسم Node غلط وشوف الـ Pod بتعمل إيه.
+</TryThis>
+
+<ReadNext>
+
+- Labels and Selectors: طريقة أذكى لتوجيه الـ Pods.
+- Scheduling Overview: الصورة الكاملة لقرارات الـ Scheduler.
+
+</ReadNext>

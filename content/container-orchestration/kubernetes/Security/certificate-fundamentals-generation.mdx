@@ -13,6 +13,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  مكونات Kubernetes بتتكلم مع بعض عبر TLS، وكل واحد معاه Certificate موقّع من الـ CA. هنا بتتعلم تعمل CA وشهادات الـ client والـ server وتفهم مين بيستخدم إيه.
+</InShort>
+
 ## Overview
 
 في Kubernetes، التواصل بين الـ Control Plane والـ Nodes والـ Clients لازم يكون مؤمّن. المكوّنات مش المفروض تثق في أي اتصال لمجرد إنه وصلها؛ لازم تقدر تتحقق من هوية الطرف الآخر.
@@ -538,3 +542,10 @@ current-context: lab-context
 </CardGrid>
 
 في المقال التالي هننتقل من فهم الشهادات لإننا نفحص الشهادات الموجودة فعلًا داخل Cluster تم تجهيزه باستخدام `kubeadm`، ونستخرج منها معلومات الهوية والصلاحية والـ Issuer والـ SANs.
+
+<ReadNext>
+
+- [Inspecting & Auditing Kubernetes Certificates](/docs/container-orchestration/kubernetes/security/certificate-inspection-auditing)
+- [Kubernetes Certificate Troubleshooting](/docs/container-orchestration/kubernetes/security/certificate-troubleshooting)
+
+</ReadNext>

@@ -1,0 +1,142 @@
+---
+title: "Docker Networking"
+description: "The Docker network types (none, host and bridge), how the bridge network (docker0) is built on network namespaces and veth pairs, and how port mapping turns into an iptables NAT rule."
+category: container-orchestration
+order: 67
+level: beginner
+draft: false
+tags: [kubernetes, networking, docker, containers]
+language: ar
+---
+
+<InShort>
+  الـ Docker عنده 3 network options: **none** (معزول تماماً) و **host** (يشارك network الـ host) و **bridge** (الافتراضي، private network على `172.17.0.0`). الـ bridge اسمه `bridge` في Docker و `docker0` على الـ host، وبيتبني بنفس تقنيات الـ namespaces والـ veth. و `-p 8080:80` بيتحول لـ NAT rule في iptables.
+</InShort>
+
+## 1. Overview
+
+هنبص على الـ networking options في Docker ونربطها بمفاهيم الـ network namespaces. بنبدأ بـ Docker host واحد: server عليه Docker وعنده interface `eth0` على الـ LAN بعنوان `192.168.1.10`.
+
+## 2. Network Options
+
+لما تشغّل container عندك اختيارات للـ network:
+
+### I. none
+
+الـ container **مش متوصل بأي network**. مايقدرش يوصل للعالم الخارجي ومحدش من بره يوصله. ولو شغّلت containers كتير كلها من غير network ومش بتكلم بعض.
+
+```bash
+docker run --network none nginx
+```
+
+### II. host
+
+الـ container متوصل بـ network الـ host، **مفيش عزل بين الـ host والـ container**. لو شغّلت web application على port 80 جوه الـ container بتبقى متاحة على port 80 على الـ host من غير port mapping. ولو شغّلت instance تانية من نفس الـ container على نفس الـ port مش هتشتغل لأنهم بيشاركوا network الـ host ومايقدرش process اتنين يسمعوا على نفس الـ port.
+
+```bash
+docker run --network host nginx
+```
+
+### III. bridge
+
+بيتعمل **private internal network** بيتوصل بيها الـ Docker host والـ containers. عنوانها الافتراضي `172.17.0.0`، وكل device متوصل بيها بياخد IP خاص جواها. ده النوع اللي هنركز عليه.
+
+## 3. الـ Bridge Network من جوه
+
+لما Docker يتثبّت على الـ host بيعمل private network اسمها `bridge` افتراضياً:
+
+```bash
+docker network ls
+```
+
+Docker بيسميها `bridge`، لكن على الـ host اسمها الحقيقي **`docker0`**، تشوفها في `ip link`. يعني `bridge` في `docker network ls` و `docker0` على الـ host هما نفس الشيء. Docker بيستخدم داخلياً تقنية زي اللي شفناها في الـ namespaces: `ip link add` بـ type = bridge.
+
+والـ `docker0` interface على الـ host له IP `172.17.0.1`، تشوفه في `ip addr`.
+
+### I. اللي بيحصل لكل container
+
+كل ما container يتعمل:
+
+1. Docker بيعمل **network namespace** ليه (تقدر تشوفها بـ `ip netns`، ومحتاج hack بسيط عشان الأمر يعرض namespaces بتاعة Docker، والمحاضرة بتشير لقسم الـ resources). وتشوف الـ namespace الخاص بكل container في `docker inspect`.
+2. بيعمل **veth pair** (كابل virtual).
+3. بيوصّل طرف بالـ container والطرف التاني بالـ bridge `docker0`.
+4. الـ container ياخد IP من الـ network (مثلاً `172.17.0.3`).
+
+```bash
+# One end of the pair, attached to docker0 (host side)
+ip link
+
+# The other end, inside the container namespace
+ip -n <namespace> link
+
+# The IP assigned to the container interface
+ip -n <namespace> addr
+```
+
+تقدر كمان تشوف الـ IP من جوه الـ container نفسه. والـ interfaces بتتعرف أزواجها بالأرقام: الأرقام الفردية والزوجية بتكوّن pair، مثلاً 9 و 10 pair، و 7 و 8 pair، و 11 و 12 pair.
+
+```mermaid
+flowchart TB
+    H(["Docker host<br/>eth0 192.168.1.10"])
+    BR(["docker0 (bridge)<br/>172.17.0.1"])
+    C1(["container 1<br/>172.17.0.2"])
+    C2(["container 2<br/>172.17.0.3"])
+
+    H --- BR
+    BR --- C1
+    BR --- C2
+
+    classDef client fill:#f5efe6,stroke:#b08b62,color:#3d3329,stroke-width:2px
+    classDef service fill:#f3eef4,stroke:#9a7fa0,color:#3e3342,stroke-width:2px
+    class H,C1,C2 client
+    class BR service
+```
+
+كل الـ containers بقوا جزء من الـ network ويقدروا يتواصلوا مع بعض.
+
+## 4. Port Mapping
+
+لو الـ container هو nginx بيخدم صفحة على port 80، فبما إنه جوه private network جوه الـ host، الـ containers التانية في نفس الـ network والـ host نفسه بس هما اللي يقدروا يفتحوا الصفحة:
+
+```bash
+# From inside the Docker host
+curl http://<container-ip>:80
+```
+
+لكن من بره الـ host مش هتفتح. عشان الـ external users يوصلوا للتطبيق، Docker بيوفّر **port publishing / port mapping**:
+
+```bash
+# Map port 8080 on the Docker host to port 80 on the container
+docker run -p 8080:80 nginx
+```
+
+بعد كده تقدر توصل للتطبيق بـ IP الـ Docker host و port 8080 (`192.168.1.10:8080`)، وأي traffic على 8080 على الـ host بيتحوّل لـ port 80 على الـ container.
+
+### I. إزاي Docker بيعمل ده؟
+
+ننسى Docker لحظة: المطلوب هو تحويل traffic جاي على port لـ port تاني على السيرفر. ده **NAT rule**: في الـ NAT table بنضيف rule للـ **PREROUTING chain** تغيّر الـ destination port من 8080 لـ 80. Docker بيعمل نفس الحاجة: بيضيف rule في chain اسمها `DOCKER`، والـ destination فيها بيشمل IP الـ container كمان. تقدر تشوف الـ rule اللي Docker عملها بعمل list لقواعد iptables:
+
+```bash
+iptables -nvL -t nat
+```
+
+<Callout type="note" title="ملاحظة على الأمر">
+  المحاضرة قالت "list the rules in iptables" من غير ما تقول الأمر بالنص. `iptables -nvL -t nat` هو الأمر القياسي لعرض قواعد الـ NAT table.
+</Callout>
+
+## 5. Key Takeaways
+
+<Summary>
+- الـ network options: `none` و `host` و `bridge` (الافتراضي).
+- `bridge` في `docker network ls` هو `docker0` على الـ host، وعنوانه `172.17.0.1` والـ network `172.17.0.0`.
+- كل container له network namespace و veth pair: طرف في الـ container وطرف على `docker0`.
+- الـ port mapping (`-p 8080:80`) بيتحول لـ NAT rule (DNAT) في iptables على chain اسمها `DOCKER`.
+</Summary>
+
+> **Remember:** اللي Docker بيعمله مع الـ bridge هو نفس الخطوات اللي عملناها بإيدينا في صفحة الـ network namespaces، بس بأسماء مختلفة.
+
+<ReadNext>
+
+- [Container Network Interface (CNI)](/docs/container-orchestration/kubernetes/networking/container-network-interface-cni)
+
+</ReadNext>

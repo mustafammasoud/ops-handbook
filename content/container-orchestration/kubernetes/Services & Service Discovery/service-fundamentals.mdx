@@ -9,6 +9,10 @@ tags: [kubernetes, services, networking]
 language: ar
 ---
 
+<InShort>
+  الـ Pods بتتغير وعناوينها بتتغير، فالـ **Service** بيوفر نقطة وصول ثابتة. هو بيختار الـ Pods بالـ labels ويوزع عليها الـ traffic.
+</InShort>
+
 ## 1. What Is a Service?
 
 في Kubernetes، الـ **Service** هو object بيوفر طريقة ثابتة للوصول إلى مجموعة من الـ Pods، من غير ما الـ clients تحتاج تعرف الـ IP address بتاع كل Pod.
@@ -408,3 +412,10 @@ flowchart TB
 ```
 
 > **Remember:** A Service provides a stable network abstraction over a dynamic set of eligible Pods selected by labels.
+
+<ReadNext>
+
+- [Service Configuration](/docs/container-orchestration/kubernetes/services--service-discovery/service-configuration)
+- [Kubernetes Service Discovery and Networking](/docs/container-orchestration/kubernetes/services--service-discovery/service-discovery-and-networking)
+
+</ReadNext>

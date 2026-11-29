@@ -14,6 +14,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  الـ Deployment manifest بيتكوّن من `replicas` و`selector` وPod `template`، وجوه الـ template بتحدد الـ image والـ resources والـ probes. وخلي بالك إن الـ selector لازم يطابق الـ labels اللي في الـ template.
+</InShort>
+
 ## Overview
 
 في المقال السابق، فهمنا الـ Deployment ودورها في إدارة الـ ReplicaSets والـ Pods.
@@ -596,7 +600,7 @@ kubectl delete namespace deployment-config-lab
 | استخدام `containerPort` مع افتراض إنه أنشأ Service | التطبيق مش هيكون منشورًا عبر Service لمجرد تعريف الـ port. |
 | تغيير `replicas` في مصدر Declarative من غير تحديث الملف | ممكن القيمة القديمة ترجع عند إعادة تطبيق المصدر. |
 
-## Summary
+<Summary>
 
 - الـ Deployment Manifest بتحدد الحالة المطلوبة للتطبيق.
 - `replicas` بتحدد العدد المطلوب من الـ Pod replicas.
@@ -605,3 +609,12 @@ kubectl delete namespace deployment-config-lab
 - الـ Requests والـ Limits والـ Probes بتساعد في إدارة الموارد وصحة التطبيق.
 - الـ Update Strategy بتحدد طريقة تحديث الـ Pods.
 - استخدام `kubectl apply` مع التحقق من النتيجة بيساعد في إدارة الإعدادات بشكل واضح وقابل للمراجعة.
+
+</Summary>
+
+<ReadNext>
+
+- [Kubernetes Deployment Strategies and Rollouts](/docs/container-orchestration/kubernetes/application-lifecycle-management/deployment-strategy-and-rollouts)
+- [Kubernetes Deployment Troubleshooting](/docs/container-orchestration/kubernetes/application-lifecycle-management/deployment-troubleshooting)
+
+</ReadNext>

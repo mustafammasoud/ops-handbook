@@ -15,6 +15,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  كل تحديث للـ Deployment بيعمل Revision جديدة، والـ Rolling Update بيبدّل الـ Pods واحدة واحدة. لو الإصدار الجديد فيه مشكلة تقدر ترجع لنسخة سابقة بـ `kubectl rollout undo`.
+</InShort>
+
 ## 1. Understanding Rollouts and Revisions
 
 لما تعمل `Deployment` جديد في Kubernetes، مش بتنشئ مجموعة Pods وخلاص؛ أنت بتعرّف الـ desired state اللي Kubernetes المفروض يحافظ عليها.
@@ -997,3 +1001,10 @@ kubectl rollout undo deployment/my-app
 
   </InfoCard>
 </CardGrid>
+
+<ReadNext>
+
+- [Commands and Arguments in Kubernetes Pods](/docs/container-orchestration/kubernetes/application-lifecycle-management/pod-commands-and-arguments)
+- [Environment Variables and ConfigMaps](/docs/container-orchestration/kubernetes/application-lifecycle-management/environment-variables-and-configmaps)
+
+</ReadNext>

@@ -9,6 +9,10 @@ tags: [kubernetes, scheduling, scheduler, pods]
 language: ar
 ---
 
+<InShort>
+  الـ Taints بتمنع الـ Pods من Nodes معينة، والـ Node Affinity بتجذب الـ Pods لـ Nodes معينة. لو عايز تخصص Nodes لـ workload معين لازم تستخدم الاتنين مع بعض.
+</InShort>
+
 ## 1. Overview
 
 في Kubernetes، عندنا أكتر من طريقة للتحكم في توزيع الـ Pods على الـ Nodes. اتعلمنا طريقتين مهمين:
@@ -398,3 +402,9 @@ kubectl get events --sort-by=.metadata.creationTimestamp
 
 **الخلاصة:** لو عايز الـ Pod بتاعتك تروح للـ Node المناسبة، استخدم Node Affinity. ولو عايز تمنع الـ Pods غير المناسبة من الدخول للـ Node، استخدم Taints and Tolerations. ولما تحتاج الاتنين، اجمع بينهم.
 
+<ReadNext>
+
+- [Resource Requests & Limits](/docs/container-orchestration/kubernetes/scheduling/resource-requests-and-limits)
+- [Daemonsets](/docs/container-orchestration/kubernetes/scheduling/daemonsets)
+
+</ReadNext>

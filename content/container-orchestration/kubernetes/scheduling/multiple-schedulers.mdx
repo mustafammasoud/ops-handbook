@@ -9,6 +9,10 @@ tags: [kubernetes, scheduling, scheduler, pods]
 language: ar
 ---
 
+<InShort>
+  تقدر تشغّل أكتر من Scheduler في نفس الـ Cluster. كل Pod بيحدد الـ Scheduler بتاعه بـ `schedulerName`، ولو الاسم غلط الـ Pod هيفضل `Pending`.
+</InShort>
+
 ## 1. What Are Multiple Schedulers?
 
 الـ Kubernetes بييجي مع **Default Scheduler** اسمه `default-scheduler`، وده المسؤول عن اختيار الـ Node المناسبة للـ Pods اللي محتاجة Scheduling.
@@ -502,3 +506,8 @@ kubectl delete pod nginx-custom-scheduler
 <InfoCard variant="summary" title="Pending Pod Debugging" description="الـ Events والـ Logs والأدوات اللي شفناها في خطوات التشخيص هي أساس حل مشاكل الـ Scheduling." icon="pulse" tags={["Debugging"]} />
 </CardGrid>
 
+<ReadNext>
+
+- [Configuring Scheduler Profiles](/docs/container-orchestration/kubernetes/scheduling/configuring-scheduler-profiles)
+
+</ReadNext>

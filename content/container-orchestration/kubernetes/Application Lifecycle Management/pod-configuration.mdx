@@ -12,6 +12,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ Pod Configuration نوعين: **metadata** (الاسم والـ Labels والـ Annotations) و**spec** (الـ Containers والـ env والـ command والـ resources). الـ Labels للتصنيف والاختيار، والـ Annotations لمعلومات إضافية، والـ requests/limits بتحدد الموارد.
+</InShort>
+
 ## Overview
 
 في الجزء اللي فات فهمنا:
@@ -934,6 +938,8 @@ kubectl get events --sort-by=.metadata.creationTimestamp
 
 ## Key Takeaways
 
+<Summary>
+
 - `metadata` بتحتوي على معلومات تعريفية ووصفية عن الـ Resource.
 - `Labels` بتستخدم في التصنيف والاختيار باستخدام Selectors.
 - `Annotations` بتخزّن Metadata إضافية لا تُستخدم في Label Selectors.
@@ -942,3 +948,17 @@ kubectl get events --sort-by=.metadata.creationTimestamp
 - `requests` بتأثر على الـ Scheduling، بينما `limits` بتحدد حدود استخدام موارد معينة.
 - `ConfigMaps` مناسبة للإعدادات غير الحساسة، بينما البيانات الحساسة تحتاج معالجة مناسبة.
 - الفحص باستخدام `kubectl describe` و`kubectl exec` بيساعدك تتأكد من الإعدادات الفعلية.
+
+</Summary>
+
+<TryThis>
+  ضيف `labels` لـ `nginx-pod`، وجرّب `kubectl get pods --show-labels` وبعدين `kubectl get pods -l app=nginx`. افتح `kubectl describe pod nginx-pod` وطابق اللي ظاهر مع الـ YAML.
+</TryThis>
+
+<ReadNext>
+
+- Pod Execution & Resources: الـ requests والـ limits بعمق.
+- Environment Variables & ConfigMaps: تمرير الإعدادات للتطبيق.
+- Pod Commands & Arguments: تغيير أمر التشغيل.
+
+</ReadNext>

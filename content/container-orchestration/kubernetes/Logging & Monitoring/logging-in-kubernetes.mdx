@@ -9,6 +9,10 @@ tags: [kubernetes, logging, kubectl, troubleshooting]
 language: ar
 ---
 
+<InShort>
+  `kubectl logs` بيعرض مخرجات الـ Container من stdout وstderr. للـ Pods متعددة الـ Containers استخدم `-c`، ولو الـ Container اتعمله restart استخدم `--previous`.
+</InShort>
+
 ## Overview
 <InfoCard variant="concept" title="Logging Foundation" description="جمع وتحليل الرسائل من التطبيقات داخل Kubernetes." icon="cube" tags={["Logs", "Monitoring"]} />
 
@@ -515,6 +519,8 @@ kubectl delete namespace logging-lab
 
 ## Key Takeaways
 
+<Summary>
+
 - `kubectl logs` هو الأمر الأساسي لعرض Application Logs من الـ Containers.
 - استخدم `-f` لمتابعة الرسائل الجديدة، و`--tail` و`--since` لتقليل حجم الناتج.
 - في الـ Multi-container Pods، استخدم `-c` لتحديد الـ Container المطلوبة.
@@ -524,3 +530,11 @@ kubectl delete namespace logging-lab
 - الـ Logging والـ Monitoring بيكملوا بعض، لكن `kubectl logs` وحده مش بديلًا عن نظام مركزي لتجميع الـ Logs والبحث فيها والاحتفاظ بيها.
 
 وبكده تكون خلصت أساسيات **Logging & Monitoring** في الموديول ده، وبقي عندك أساس عملي تبدأ تطبقه في مشروع Kubernetes الكبير.
+
+</Summary>
+
+<ReadNext>
+
+- [Monitoring Kubernetes Cluster](/docs/container-orchestration/kubernetes/logging--monitoring/monitoring-kubernetes-cluster)
+
+</ReadNext>

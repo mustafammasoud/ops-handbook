@@ -12,6 +12,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  الـ Service بيدّي الـ Pods عنوان IP ثابت واسم DNS داخلي، فالتطبيقات تلاقي بعضها حتى لو الـ Pods اتغيرت. الـ EndpointSlices هي اللي بتحدد الـ Pods اللي الـ traffic هيروحلها.
+</InShort>
+
 ## Overview
 
 في Kubernetes، الـ Pods بتتعمل وبتتمسح وبتتغير عناوين الـ IP بتاعتها. وده بيخلق مشكلة: إزاي تطبيق يوصل لتطبيق تاني من غير ما يعتمد على IP ممكن يتغير في أي وقت؟
@@ -689,7 +693,7 @@ kubectl delete namespace service-discovery-lab
 </li>
 </Steps>
 
-## Summary
+<Summary>
 
 الـ Service Discovery بتسمح للتطبيقات بالوصول إلى الخدمات باستخدام أسماء مستقرة بدل الاعتماد على Pod IPs المتغيرة.
 
@@ -700,4 +704,10 @@ kubectl delete namespace service-discovery-lab
 - `Headless Service` بتسمح باكتشاف endpoints من غير ClusterIP افتراضية.
 - فشل الاتصال ممكن يكون سببه DNS أو selector أو ports أو التطبيق أو قيود الشبكة.
 
+</Summary>
 
+<ReadNext>
+
+- [Service Troubleshooting](/docs/container-orchestration/kubernetes/services--service-discovery/service-troubleshooting)
+
+</ReadNext>

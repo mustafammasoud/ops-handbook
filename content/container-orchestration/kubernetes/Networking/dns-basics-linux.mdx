@@ -1,0 +1,165 @@
+---
+title: "DNS Basics on Linux"
+description: "How a Linux host translates names into IP addresses: the /etc/hosts, /etc/resolv.conf and /etc/nsswitch.conf files, domain names and search domains, DNS record types, and the nslookup and dig tools."
+category: container-orchestration
+order: 65
+level: beginner
+draft: false
+tags: [kubernetes, networking, dns, linux]
+language: ar
+---
+
+<InShort>
+  الـ **name resolution** هو تحويل اسم host لـ IP. الـ host بيدوّر الأول في `/etc/hosts` وبعدين في الـ DNS server المكتوب في `/etc/resolv.conf` (الترتيب بيتحدد في `/etc/nsswitch.conf`). الأدوات `nslookup` و `dig` بتسأل الـ DNS server بس، ومش بتقرا `/etc/hosts`.
+</InShort>
+
+## 1. Overview
+
+عندنا جهازين A و B في نفس الـ network بعناوين `192.168.1.10` و `192.168.1.11`، وبيعملوا ping لبعض بالـ IP. B عليه database، فبدل ما نفتكر الـ IP عايزين نناديه باسم `db`. لو جربت `ping db` من A هتلاقيه مش عارف host بالاسم ده.
+
+## 2. Hosts File: `/etc/hosts`
+
+الحل إننا نقول لـ A إن `db` معناه `192.168.1.11` بإضافة entry في `/etc/hosts` على A:
+
+```bash
+# /etc/hosts on system A
+192.168.1.11    db
+```
+
+بعد كده `ping db` بيشتغل.
+
+نقطة مهمة: الـ host A **بيصدّق اللي مكتوب في `/etc/hosts` وخلاص**، ومش بيتأكد إن الاسم الحقيقي لـ B هو `db`. لو شغّلت `hostname` على B ممكن يطلع اسم تاني (`host2` مثلاً) و A مش هيهتم. حتى ممكن تخلّي A يفتكر إن B هو `www.google.com` بإضافة entry ليه، وتعمل ping لـ Google وتاخد response من B. وممكن يبقى لنفس الـ system أكتر من اسم.
+
+كل ما أي tool على الـ host (ping أو SSH أو أي application) يشير لـ host بالاسم، بيبص في `/etc/hosts` يدوّر على الـ IP. عملية تحويل hostname لـ IP اسمها **name resolution**.
+
+## 3. DNS Server
+
+في network صغيرة ممكن تكتفي بـ `/etc/hosts`. لكن لما البيئة كبرت والملفات اتملت entries بقى إدارتها صعب، ولو IP سيرفر اتغير لازم تعدّل في كل الـ hosts. عشان كده الـ entries اتنقلت لـ server واحد بيديرها مركزياً: الـ **DNS server**.
+
+ونوجّه الـ hosts تسأله عن طريق `/etc/resolv.conf`. لو الـ DNS server عنوانه `192.168.1.100`:
+
+```bash
+# /etc/resolv.conf
+nameserver 192.168.1.100
+```
+
+بعد كده أي hostname الـ host مايعرفوش بيسأل عنه الـ DNS server. ولو IP أي host اتغير تحدّث الـ DNS server بس.
+
+ده مايمنعش تستخدم `/etc/hosts`: مثلاً لو عملت test server لنفسك ومش عايز حد يوصله بالاسم، تضيفه في `/etc/hosts` عندك. ساعتها إنت بس اللي هتحله.
+
+### I. ترتيب البحث: `/etc/nsswitch.conf`
+
+لو نفس الاسم موجود في `/etc/hosts` (مثلاً `192.168.1.115`) وفي الـ DNS server (`192.168.1.116`)، الـ host بيبص الأول في `/etc/hosts` وبعدين في الـ DNS. الترتيب ده بيتحدد في السطر الخاص بـ `hosts` في الملف `/etc/nsswitch.conf`:
+
+```bash
+# /etc/nsswitch.conf
+hosts:    files dns
+```
+
+`files` يعني `/etc/hosts` و `dns` يعني الـ DNS server، ويمكن تغيير الترتيب بتعديل السطر.
+
+### II. اسم مش موجود في أي مكان
+
+لو عملت `ping www.facebook.com` وهو مش في `/etc/hosts` ولا في الـ DNS server بتاعك، الـ ping هيفشل. ممكن تضيف في `/etc/resolv.conf` nameserver تاني يعرف Facebook، مثل `8.8.8.8` (public name server معروف على الـ Internet بتاع Google):
+
+```bash
+nameserver 192.168.1.100
+nameserver 8.8.8.8
+```
+
+لو عندك DNS server داخلي متظبط على كل الـ hosts، الأحسن تظبطه هو يعمل **forward** لأي hostname مايعرفوش للـ public name server، فتقدر تعمل ping لـ `facebook.com` من غير ما تعدّل كل الـ hosts.
+
+## 4. Domain Names
+
+الاسم زي `www.facebook.com` هو **domain name**، وده الشكل اللي بتتحوّل بيه الـ IPs لأسماء نقدر نفتكرها على الـ Internet. الفواصل بتجمّع الحاجات المتشابهة مع بعض.
+
+- الجزء الأخير (`.com` و `.net` و `.edu` و `.org`...) هو الـ **top-level domain** وبيمثّل غرض الموقع: `.com` تجاري أو عام، `.net` للـ network، `.edu` للمؤسسات التعليمية، `.org` للمنظمات غير الربحية.
+- في `www.google.com`: النقطة الأخيرة (root) هي نقطة البداية، `.com` هو الـ top-level domain، `google` هو الـ domain name، و `www` هو **subdomain**.
+- الـ subdomains بتجمّع الحاجات تحت الـ domain: `maps.google.com` و `drive.google.com` و `apps.google.com` و `mail.google.com`. وممكن تقسّم كل واحد لـ subdomains أكتر، فبيتكوّن شكل شجرة.
+
+### I. إزاي الطلب بيتحل
+
+لما تطلب `apps.google.com` من جوه شركتك:
+
+1. الطلب بيروح للـ DNS server الداخلي، وهو مايعرفش Google فبيعمل forward للـ Internet.
+2. على الـ Internet الـ **root DNS server** بيشوف الطلب ويوجّهك لـ DNS server مسؤول عن `.com`.
+3. الـ `.com` DNS server يوجّهك لـ Google.
+4. الـ DNS server بتاع Google يديك الـ IP الخاص بـ apps.
+
+وعشان يسرّع الطلبات الجاية، الـ DNS server الداخلي ممكن يعمل **cache** للـ IP لفترة (ثواني لدقايق عادة).
+
+```mermaid
+flowchart LR
+    H(["Host"]) --> I(["Internal DNS"])
+    I --> R(["Root DNS"])
+    R --> T(["DNS for .com"])
+    T --> G(["Google DNS"])
+    G -. "IP of apps.google.com" .-> I
+
+    classDef client fill:#f5efe6,stroke:#b08b62,color:#3d3329,stroke-width:2px
+    classDef service fill:#f3eef4,stroke:#9a7fa0,color:#3e3342,stroke-width:2px
+    class H client
+    class I,R,T,G service
+```
+
+## 5. Search Domains
+
+الشركة ممكن يبقى ليها نفس الهيكل: `mycompany.com` وتحته `www` للموقع الخارجي، `mail` و `drive` و `pay` و `hr`... كلها متظبطة في الـ DNS الداخلي.
+
+لو الـ entries دي هي `web.mycompany.com`، فـ `ping web` مش هيشتغل لأنه مفيش record اسمه `web` بس. جوه الشركة إنت عايز تنادي السيرفر باسمه الأول `web` زي ما بتنادي أهلك بأسمائهم الأولى. الحل: سطر `search` في `/etc/resolv.conf`:
+
+```bash
+# /etc/resolv.conf
+nameserver 192.168.1.100
+search mycompany.com
+```
+
+بعد كده لما تعمل `ping web` بيجرب فعلاً `web.mycompany.com`. والـ host ذكي كفاية إنه ما بيضيفش الـ search domain لو إنت كتبت domain في الاسم. وممكن تضيف أكتر من search domain:
+
+```bash
+search mycompany.com prod.mycompany.com
+```
+
+ومعناها: لما أقول `web` أقصد `web.mycompany.com` أو `web.prod.mycompany.com`، والـ host بيجرّب كلهم.
+
+## 6. DNS Record Types
+
+| Record | بيخزّن إيه |
+| --- | --- |
+| **A** | اسم host لـ IPv4 address |
+| **AAAA** | اسم host لـ IPv6 address |
+| **CNAME** | اسم لاسم تاني (aliases). مثال: خدمة توصيل أكل ممكن توصلها بـ `eat` أو `hungry` |
+
+فيه أنواع تانية كتير، بس دول اللي اتشرحوا.
+
+## 7. Tools: `nslookup` و `dig`
+
+الـ `ping` مش دايماً الأداة المناسبة لاختبار الـ DNS. فيه أدوات تانية:
+
+```bash
+nslookup web.mycompany.com
+dig web.mycompany.com
+```
+
+<Callout type="warning" title="مهم">
+  `nslookup` بيسأل **الـ DNS server بس** ومش بيبص في `/etc/hosts` المحلي. لو ضفت entry للـ web application في `/etc/hosts` وعملت `nslookup` ليه مش هيلاقيه، لأن الـ entry لازم تكون موجودة على الـ DNS server. نفس الكلام على `dig`، وهو بيرجع تفاصيل أكتر بنفس الشكل المخزّن على الـ server.
+</Callout>
+
+## 8. Key Takeaways
+
+<Summary>
+- `/etc/hosts` هو المصدر المحلي، والـ host بيصدّق اللي فيه من غير ما يتأكد.
+- `/etc/resolv.conf` فيه الـ `nameserver` (أكتر من واحد ممكن) والـ `search` domains.
+- `/etc/nsswitch.conf` بيحدد ترتيب البحث (الافتراضي `files` ثم `dns`).
+- الـ records الأساسية: A و AAAA و CNAME.
+- `nslookup` و `dig` بيتجاهلوا `/etc/hosts`.
+</Summary>
+
+> **Remember:** لو الاسم بيتحل بـ `ping` بس مش بـ `nslookup` أو `dig` يبقى متسجل في `/etc/hosts` بس، مش في الـ DNS server.
+
+<ReadNext>
+
+- [Networking Basics: Switching, Routing and Gateways](/docs/container-orchestration/kubernetes/networking/networking-basics)
+- [Network Namespaces in Linux](/docs/container-orchestration/kubernetes/networking/network-namespaces)
+
+</ReadNext>

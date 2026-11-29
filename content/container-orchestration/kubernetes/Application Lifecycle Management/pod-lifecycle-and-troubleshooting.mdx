@@ -10,6 +10,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ Pod بيمر بمراحل (Pending ثم Running ثم Succeeded أو Failed)، وليه كمان حالات للـ Containers جواه. فهم الفرق بين الاتنين وبين الـ restart policy والـ probes هو أساس تشخيص أي مشكلة.
+</InShort>
+
 ## Introduction
 
 في المواضيع السابقة، فهمنا:
@@ -1055,3 +1059,10 @@ kubectl logs nginx-pod -n production
 </Callout>
 
 فهم الـ Lifecycle والـ Probes والـ Restart Policy بيخليك تنتقل من مجرد ملاحظة إن الـ Pod فيه مشكلة إلى تشخيص السبب الفعلي واختيار حل مناسب.
+
+<ReadNext>
+
+- [ReplicaSet Fundamentals](/docs/container-orchestration/kubernetes/application-lifecycle-management/replicaset-fundamentals)
+- [ReplicaSet Configuration](/docs/container-orchestration/kubernetes/application-lifecycle-management/replicaset-configuration)
+
+</ReadNext>

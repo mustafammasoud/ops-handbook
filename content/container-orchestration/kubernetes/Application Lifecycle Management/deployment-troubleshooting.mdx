@@ -12,6 +12,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  لما الـ Deployment يتعطل، ابدأ من السلسلة Deployment ← ReplicaSet ← Pod وبعدين `describe` والـ events والـ logs. أغلب المشاكل بتطلع من `ImagePullBackOff` أو `CrashLoopBackOff` أو فشل الـ probes أو نقص الموارد.
+</InShort>
+
 ## Overview
 
 الـ Deployment بتسهّل إدارة التطبيق، لكن وجود Deployment resource في الـ cluster مش معناه إن التطبيق شغّال بشكل سليم.
@@ -697,7 +701,7 @@ kubectl delete namespace deployment-troubleshooting-lab
   <list-item>**7. Verify recovery:** متكتفيش بنجاح الأمر؛ اتأكد إن الـ rollout اكتمل وإن الـ Pods المطلوبة أصبحت جاهزة.</list-item>
 </list>
 
-## Summary
+<Summary>
 
 تشخيص الـ Deployment بيعتمد على فهم العلاقة بين الـ Deployment والـ ReplicaSets والـ Pods.
 
@@ -709,3 +713,12 @@ kubectl delete namespace deployment-troubleshooting-lab
 - الإصلاح الصحيح بيبدأ بتحديد السبب الجذري، مش بحذف الموارد أو إعادة تشغيلها بشكل عشوائي.
 
 الخطوة التالية هي **Service Discovery and Networking**، وهنشرح إزاي التطبيقات بتوصل لبعضها داخل Kubernetes باستخدام Services وDNS، وإزاي نميّز بين مشاكل الـ Service ومشاكل الـ Pods أو الـ application نفسها.
+
+</Summary>
+
+<ReadNext>
+
+- [Application Lifecycle Management — Introduction](/docs/container-orchestration/kubernetes/application-lifecycle-management/app-lifecycle-intro)
+- [Application Rollouts and Rollbacks](/docs/container-orchestration/kubernetes/application-lifecycle-management/app-rollouts-and-rollbacks)
+
+</ReadNext>

@@ -9,6 +9,10 @@ tags: [kubernetes, scheduling, scheduler, pods]
 language: ar
 ---
 
+<InShort>
+  الـ Scheduler بيتظبط بملف configuration فيه Profiles، وكل Profile ليه اسم وplugins خاصة بيه. الـ Pod بيختار Profile بـ `schedulerName` في الـ spec.
+</InShort>
+
 ## Overview
 
 الـ **Kubernetes Scheduler** هو الـ control-plane component المسؤول عن اختيار الـ Node المناسبة لكل Pod لسه متعملهاش scheduling.
@@ -198,3 +202,8 @@ kubectl get pod <pod-name> -o jsonpath='{.spec.schedulerName}{"\n"}{.spec.nodeNa
 - Multiple Schedulers و Scheduler Profiles طريقتان مختلفتان لتخصيص سلوك الـ scheduling.
 - Scheduler Profiles موضوع أعمق من مجرد تحديد اسم Scheduler؛ لأنها بتسمح بتخصيص الـ scheduling plugins ومراحل تنفيذها.
 
+<ReadNext>
+
+- [Multiple Schedulers](/docs/container-orchestration/kubernetes/scheduling/multiple-schedulers)
+
+</ReadNext>

@@ -15,6 +15,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  صيانة الـ Cluster بتغطي صيانة الـ Nodes وترقية Kubernetes والـ Backup والـ Disaster Recovery. الهدف إن الصيانة تحصل بخطة واضحة من غير ما الـ workloads تتأثر.
+</InShort>
+
 ## Overview
 
 تُعتبر **Cluster Maintenance** من المهارات الأساسية لأي Kubernetes Administrator؛ لأن تشغيل الـ Cluster مش معناه إن الشغل خلص. لازم نعرف إزاي نحافظ على استقرار الـ Cluster، ونحدّث مكوناته بأمان، ونتعامل مع الأعطال، ونسترجع البيانات والخدمات بعد الكوارث.
@@ -239,7 +243,7 @@ flowchart TD
 
 </Callout>
 
-## Summary
+<Summary>
 
 في المقدمة دي، اتعرفنا على المجالات الرئيسية في **Cluster Maintenance**:
 
@@ -249,3 +253,12 @@ flowchart TD
 - **Disaster Recovery:** استعادة الـ Cluster والخدمات بعد حدوث فشل كبير.
 
 في الموضوع القادم، هنبدأ بأول مشكلة عملية: **إيه اللي بيحصل لما نفقد Node من الـ Cluster، وإزاي نجهزها للصيانة بطريقة آمنة؟**
+
+</Summary>
+
+<ReadNext>
+
+- [Node Maintenance — Cordon, Drain & Uncordon](/docs/container-orchestration/kubernetes/cluster-maintenance/node-maintenance-cordon-drain-uncordon)
+- [Kubernetes Releases — Versions & Compatibility](/docs/container-orchestration/kubernetes/cluster-maintenance/kubernetes-releases-and-versions)
+
+</ReadNext>

@@ -10,6 +10,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ ReplicaSet manifest فيه `replicas` و`selector` و`template`، والـ selector لازم يطابق labels الـ template. غيّر `replicas` وهو هيزوّد أو يقلل الـ Pods، وامسح Pod وهو هيعمل بدلها.
+</InShort>
+
 ## Introduction
 
 بعد ما فهمنا في **ReplicaSet Fundamentals** إن الـ ReplicaSet مسؤول عن الحفاظ على عدد معين من الـ Pods، هنا هنطبّق المفاهيم دي باستخدام Kubernetes YAML.
@@ -715,3 +719,10 @@ flowchart TD
 الـ ReplicaSet مش مجرد YAML فيه `replicas: 3`. هو Kubernetes resource بيحدد العدد المطلوب، والـ Pods المطابقة، وطريقة إنشاء Pods جديدة. والـ controller بيستخدم المعلومات دي علشان يحافظ على الـ desired state قدر الإمكان.
 
 ولما تحتاج إدارة updates وrollbacks بشكل منظم، الـ Deployment بيكون الاختيار المعتاد لأنه بيستخدم ReplicaSets كجزء من آلية الـ rollout.
+
+<ReadNext>
+
+- [Kubernetes ReplicaSet Troubleshooting](/docs/container-orchestration/kubernetes/application-lifecycle-management/replicaset-troubleshooting)
+- [Kubernetes Deployment Fundamentals](/docs/container-orchestration/kubernetes/application-lifecycle-management/deployment-fundamentals)
+
+</ReadNext>

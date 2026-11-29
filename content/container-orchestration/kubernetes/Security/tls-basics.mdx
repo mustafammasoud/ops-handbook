@@ -12,6 +12,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  الـ TLS بيعتمد على مفتاحين (Public وPrivate). الـ Certificate بيربط الـ Public Key بهوية معينة وبيتوقّع من CA موثوق، وبكده الطرف التاني يقدر يتأكد إنك إنت فعلًا.
+</InShort>
+
 ## Overview
 
 في المقال السابق عرفنا ليه TLS مهم وإزاي الشهادات الرقمية بتساعد في بناء الثقة. هنا هنركّز على العلاقة بين الـ Public Key والـ Private Key والـ Certificate، وإزاي الشهادة بتتوقّع وتتراجع قبل ما العميل يثق فيها.
@@ -261,9 +265,20 @@ flowchart TD
 
 ## Key Takeaways
 
+<Summary>
+
 - الـ CSR طلب إصدار شهادة، مش شهادة موقّعة.
 - الـ Private Key لازم يفضل سرّي.
 - توقيع الشهادة جزء من التحقق، لكنه مش كل التحقق.
 - SAN وValidity وTrust Chain عناصر مهمة في التحقق من هوية الخادم.
 - Self-signed مش معناها تلقائيًا غير آمنة؛ معناها إن الثقة محتاجة إعداد مستقل.
 - TLS client certificates وserver certificates بيخدموا أدوار مختلفة.
+
+</Summary>
+
+<ReadNext>
+
+- [ TLS in Kubernetes](/docs/container-orchestration/kubernetes/security/tls-in-kubernetes)
+- [ Certificate Fundamentals & Generation](/docs/container-orchestration/kubernetes/security/certificate-fundamentals-generation)
+
+</ReadNext>

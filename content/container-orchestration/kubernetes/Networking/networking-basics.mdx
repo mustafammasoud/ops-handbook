@@ -1,0 +1,246 @@
+---
+title: "Networking Basics: Switching, Routing and Gateways"
+description: "The networking basics you need before Kubernetes: interfaces, IP addresses, switches, routers and the default gateway, and how to set up a Linux host to work as a router."
+category: container-orchestration
+order: 64
+level: beginner
+draft: false
+tags: [kubernetes, networking, linux, routing]
+language: ar
+---
+
+<InShort>
+  الـ **Switch** بيربط الأجهزة جوه نفس الـ network، والـ **Router** بيربط network بـ network تانية. الجهاز محتاج **route** أو **default gateway** عشان يعرف الباب اللي يخرج منه لأي network مش تابعة له. ولو Linux host بيعمل دور الـ router لازم تفعّل الـ IP forwarding.
+</InShort>
+
+## 1. Overview
+
+الكورس هنا مش بيدخل في نظريات الـ OSI model ولا الـ network layers. الهدف إننا نراجع بس اللي يكفي عشان نفهم باقي الـ networking في Kubernetes، من وجهة نظر الـ system admin والـ application developer، مع أوامر Linux حقيقية نشوف بيها الإعدادات ونحل المشاكل.
+
+الصفحة دي بتغطي: إزاي جهازين يتكلموا (Switch)، وإزاي network تكلم network تانية (Router)، وإيه الـ Gateway، وإزاي نخلي Linux host يعمل دور Router.
+
+## 2. Switch: ربط الأجهزة في نفس الـ Network
+
+عندنا جهازين A و B (laptops أو desktops أو VMs على الـ cloud، مش مهم). عشان A يوصل لـ B بنوصّلهم بـ **Switch**، والـ Switch بيعمل network فيها الجهازين.
+
+عشان نوصّل أي جهاز بالـ Switch لازم يكون عنده **interface** (physical أو virtual حسب نوع الـ host).
+
+```mermaid
+flowchart TB
+    SW(["Switch<br/>Network 192.168.1.0"])
+    A(["System A<br/>192.168.1.10"])
+    B(["System B<br/>192.168.1.11"])
+
+    A --- SW
+    B --- SW
+
+    classDef client fill:#f5efe6,stroke:#b08b62,color:#3d3329,stroke-width:2px
+    classDef service fill:#f3eef4,stroke:#9a7fa0,color:#3e3342,stroke-width:2px
+    class A,B client
+    class SW service
+```
+
+### I. نشوف الـ interfaces
+
+```bash
+# List and modify interfaces on the host (here we use eth0 to reach the switch)
+ip link
+```
+
+### II. نديّ الجهاز IP address
+
+بنفترض إن الـ network عنوانها `192.168.1.0`، ونديّ الأجهزة IPs في نفس الـ network:
+
+```bash
+ip addr add 192.168.1.10/24 dev eth0
+```
+
+بعد ما الـ links تبقى up والـ IPs تتحدد، الجهازين يقدروا يتواصلوا عن طريق الـ Switch.
+
+<Callout type="note">
+  الـ Switch بيسمح بالتواصل **جوه نفس الـ network بس**. بيستقبل packets من host في الـ network ويسلمها لأي system تانية جواها. مش بيعرف يوصّل لـ network تانية.
+</Callout>
+
+الأوامر دي (`ip link` و `ip addr add`) التغييرات اللي بتعملها بيها **بتفضل لحد الـ restart بس**. لو عايز تثبّتها لازم تكتبها في ملف `/etc/network/interfaces`.
+
+## 3. Router: ربط Networks ببعض
+
+لو عندنا network تانية `192.168.2.0` فيها systems C و D (بعناوين `192.168.2.10` و `192.168.2.11`)، فإزاي B (`192.168.1.11`) يوصل لـ C (`192.168.2.10`)؟ هنا بييجي دور الـ **Router**.
+
+الـ Router جهاز ذكي، فكّر فيه زي server له أكتر من port. وعشان هو موصّل بـ network-ين، بياخد **IP لكل network**:
+
+- `192.168.1.1` في الـ network الأولى.
+- `192.168.2.1` في الـ network التانية.
+
+```mermaid
+flowchart LR
+    subgraph N1["Network 192.168.1.0"]
+        A(["A<br/>192.168.1.10"])
+        B(["B<br/>192.168.1.11"])
+    end
+    R(["Router<br/>192.168.1.1 | 192.168.2.1"])
+    subgraph N2["Network 192.168.2.0"]
+        C(["C<br/>192.168.2.10"])
+        D(["D<br/>192.168.2.11"])
+    end
+
+    N1 --- R
+    R --- N2
+
+    classDef client fill:#f5efe6,stroke:#b08b62,color:#3d3329,stroke-width:2px
+    classDef service fill:#f3eef4,stroke:#9a7fa0,color:#3e3342,stroke-width:2px
+    class A,B,C,D client
+    class R service
+```
+
+## 4. Gateway و Routes
+
+الـ Router نفسه مجرد device تاني على الـ network، وممكن يكون في devices كتير. فالـ system B لازم يتظبط عليه **gateway** أو **route** عشان يعرف الـ router فين.
+
+لو الـ network أوضة، فالـ **gateway** هو الباب اللي بيوصّلك للعالم الخارجي (networks تانية أو الـ Internet). والـ systems لازم تعرف مكان الباب ده.
+
+### I. نشوف الـ routing table
+
+```bash
+# Display the kernel routing table
+route
+```
+
+لو الـ table فاضية، الـ system B يقدر يوصل لأجهزة `192.168.1.0` بس، مش هيوصل لـ C.
+
+### II. نضيف route
+
+```bash
+# Reach network 192.168.2.0 through the router at 192.168.1.1
+ip route add 192.168.2.0/24 via 192.168.1.1
+```
+
+بعد كده `route` بتظهر الـ route الجديد.
+
+<Callout type="warning" title="Route لازم يتضاف على الطرفين">
+  الإعداد ده لازم يتعمل على **كل الـ systems**. لو C عايز يرد على B لازم تضيف على C route للـ network `192.168.1.0` عن طريق الـ router على `192.168.2.1`:
+
+  ```bash
+  ip route add 192.168.1.0/24 via 192.168.2.1
+  ```
+</Callout>
+
+<Callout type="note" title="ملاحظة على الـ subtitle">
+  في الشرح المسموع اتقال عنوان الـ gateway بشكل مش واضح (`192.168.1.11`). عنوان الـ gateway لازم يكون **IP الـ router نفسه على الـ network المحلية**، وهو `192.168.1.1` في المثال ده.
+</Callout>
+
+## 5. Default Gateway
+
+لو الـ systems محتاجة تدخل على الـ Internet، مثلاً Google على network `172.217.194.0`، توصّل الـ router بالـ Internet وتضيف route:
+
+```bash
+ip route add 172.217.194.0/24 via 192.168.1.1
+```
+
+بس في مواقع كتير على networks كتير على الـ Internet، فمش معقول تضيف route لكل واحدة. الحل: تقول "لأي network مش عارف route ليها استخدم الـ router ده" وده الـ **default gateway**:
+
+```bash
+ip route add default via 192.168.1.1
+```
+
+بدل كلمة `default` ممكن تكتب `0.0.0.0`، الاتنين نفس المعنى (أي IP destination).
+
+- قيمة `0.0.0.0` في خانة الـ Gateway معناها إنك **مش محتاج gateway**. مثلاً C ما بيحتاجش gateway عشان يوصل لأجهزة جوه `192.168.2.0` لأنها network بتاعته.
+- لو عندك أكتر من router (واحد للـ Internet وواحد للـ internal private network) لازم يبقى عندك entry منفصلة لكل network: entry للـ private network، و entry بالـ default gateway لباقي الـ networks بما فيها العامة.
+
+<Callout type="tip">
+  لو عندك مشكلة في الوصول للـ Internet من الـ systems، ابدأ بالـ routing table والـ default gateway.
+</Callout>
+
+## 6. Linux Host يشتغل كـ Router
+
+خد setup بسيط: ثلاث hosts A و B و C.
+
+- A و B على network `192.168.1.0`، و B و C على network `192.168.2.0`.
+- B موصّل بالـ networks الاتنين عن طريق interfaces اتنين.
+- A: `192.168.1.5`، C: `192.168.2.5`، و B ليه IP على الاتنين: `192.168.1.6` و `192.168.2.6`.
+
+```mermaid
+flowchart LR
+    A(["Host A<br/>192.168.1.5"])
+    B(["Host B (router)<br/>192.168.1.6 | 192.168.2.6"])
+    C(["Host C<br/>192.168.2.5"])
+
+    A --- B
+    B --- C
+
+    classDef client fill:#f5efe6,stroke:#b08b62,color:#3d3329,stroke-width:2px
+    classDef service fill:#f3eef4,stroke:#9a7fa0,color:#3e3342,stroke-width:2px
+    class A,C client
+    class B service
+```
+
+لو A عمل `ping 192.168.2.5` هيطلع `Network is Unreachable`، لأن A معندوش أي فكرة عن الـ network `192.168.2.0`.
+
+### I. Routes على A و C
+
+نقول لـ A إن الباب للـ network التانية هو B:
+
+```bash
+# On host A
+ip route add 192.168.2.0/24 via 192.168.1.6
+```
+
+ونقول لـ C إنه يوصل لـ A عن طريق B:
+
+```bash
+# On host C
+ip route add 192.168.1.0/24 via 192.168.2.6
+```
+
+بعد كده رسالة `Network is Unreachable` بتختفي، يعني الـ routes صح. بس لسه مفيش response.
+
+### II. IP Forwarding
+
+في Linux، **الـ packets مش بتتعمل لها forward من interface لـ interface تانية بشكل افتراضي**. يعني اللي يوصل على `eth0` في host B مش بيتبعت لبره عن طريق `eth1`. ده لأسباب أمنية: لو `eth0` على private network و `eth1` على public network، مش عايزين أي حد من الـ public يبعت رسائل للـ private إلا لو سمحت له صراحة.
+
+هنا إحنا عارفين إن الـ networks الاتنين private وآمنة، فنسمح بالـ forwarding. الإعداد ده في الملف `/proc/sys/net/ipv4/ip_forward`:
+
+```bash
+# Check the current value (0 = no forwarding)
+cat /proc/sys/net/ipv4/ip_forward
+
+# Enable forwarding
+echo 1 > /proc/sys/net/ipv4/ip_forward
+```
+
+بعد ما تخليها `1` الـ pings هتعدّي.
+
+<Callout type="warning" title="التغيير ده مش دايم">
+  تعديل الملف ده مش بيفضل بعد الـ reboot. عشان يبقى دايم لازم تعدّل نفس القيمة في الملف `/etc/sysctl.conf`.
+</Callout>
+
+## 7. Key Commands
+
+| الأمر | الاستخدام |
+| --- | --- |
+| `ip link` | عرض وتعديل الـ interfaces على الـ host |
+| `ip addr` | عرض الـ IP addresses المربوطة بالـ interfaces |
+| `ip addr add` | تحديد IP address على interface |
+| `ip route` أو `route` | عرض الـ routing table |
+| `ip route add` | إضافة entry للـ routing table |
+| `cat /proc/sys/net/ipv4/ip_forward` | التأكد إن الـ IP forwarding مفعّل (لو الـ host شغال كـ router) |
+
+التغييرات اللي بتتعمل بالأوامر دي بتفضل لحد الـ restart. للتثبيت: `/etc/network/interfaces`.
+
+## 8. Key Takeaways
+
+<Summary>
+- الـ **Switch** بيربط الأجهزة جوه نفس الـ network، والـ **Router** بيربط networks مختلفة.
+- الـ **gateway** هو الباب لأي network تانية، والـ **default gateway** (`default` أو `0.0.0.0`) للـ networks اللي مش ليها route محدد.
+- الـ routes لازم تتضاف على الاتجاهين.
+- Linux بيمنع الـ forwarding بين interfaces افتراضياً، وبتفعّله بـ `ip_forward` وتثبّته في `/etc/sysctl.conf`.
+</Summary>
+
+> **Remember:** لو الـ ping بيرجع `Network is Unreachable` المشكلة في الـ route، ولو الـ route صح بس مفيش response راجع شوف الـ IP forwarding.
+
+<ReadNext>
+
+- [DNS Basics on Linux](/docs/container-orchestration/kubernetes/networking/dns-basics-linux)
+
+</ReadNext>

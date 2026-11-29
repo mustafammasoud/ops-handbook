@@ -9,6 +9,10 @@ tags: [kubernetes]
 language: ar
 ---
 
+<InShort>
+  الـ Cluster فيه Nodes، والـ Nodes بتشغّل Pods، والـ Pod فيه Container أو أكتر. الـ Deployment بيدير الـ Pods، والـ Service بيدّيها عنوان ثابت يتوصل بيه.
+</InShort>
+
 ## Introduction
 
 <InfoCard variant="concept" title="Overview" icon="layers">
@@ -1138,3 +1142,10 @@ flowchart TB
 Kubernetes مش مجرد مجموعة commands منفصلة. هو نظام لإدارة الـdesired state، مبني على Resources لكل واحدة مسؤولية واضحة.
 
 لما تفهم العلاقات دي، هتقدر تنتقل بسهولة للـYAML manifests والـ`kubectl` commands، وبعدها تتعمق في Scheduling وNetworking وStorage وCluster Maintenance.
+
+<ReadNext>
+
+- [Kubernetes Cluster Architecture — Overview](/docs/container-orchestration/kubernetes/fundamentals/cluster-architecture-overview)
+- [Setting Up a Local Kubernetes Cluster](/docs/container-orchestration/kubernetes/fundamentals/setting-up-a-local-kubernetes-cluster)
+
+</ReadNext>

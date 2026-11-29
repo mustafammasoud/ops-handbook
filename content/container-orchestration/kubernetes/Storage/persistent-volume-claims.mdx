@@ -14,6 +14,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ **PVC** هو طلب التخزين اللي المستخدم بيعمله، وKubernetes بيربطه بـ PV مناسب. الربط واحد لواحد، ولو مفيش PV مطابق الـ PVC بيفضل `Pending`.
+</InShort>
+
 ## 1. What is a Persistent Volume Claim?
 
 في الدرس السابق، عرفنا إن الـ Administrator بيجهز Persistent Volumes.
@@ -459,3 +463,10 @@ kubectl describe pod app
 
 الـ Administrator بيجهز Storage، والـ User بيطلبها، وKubernetes بيربط الطلب بالـ Resource المناسبة، وبعدها الـ Pod تقدر تستخدم الـ PVC.
 </Callout>
+
+<ReadNext>
+
+- [Persistent Volumes & Claims — Practical Lab](/docs/container-orchestration/kubernetes/storage/persistent-volumes-claims-lab)
+- [Storage Classes](/docs/container-orchestration/kubernetes/storage/storage-classes)
+
+</ReadNext>

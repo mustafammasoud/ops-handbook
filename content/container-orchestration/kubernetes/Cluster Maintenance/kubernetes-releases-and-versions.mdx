@@ -13,6 +13,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  إصدارات Kubernetes بتبقى `major.minor.patch`، ولازم تحترم قواعد التوافق (Version Skew) بين مكونات الـ Cluster. الترقية بتتم minor واحدة في كل مرة.
+</InShort>
+
 ## Overview
 
 ترقية Kubernetes مش مجرد تحديث رقم الإصدار. كل إصدار بيحمل تحسينات، إصلاحات أمان، وتغييرات في الـ APIs. في هذا الموضوع، هنفهم إزاي نقرأ أرقام الإصدارات، ونختار إصدارًا متوافقًا، ونخطط للترقية بأمان.
@@ -120,9 +124,18 @@ flowchart TD
     class I complete
 ```
 
-## Summary
+<Summary>
 
 - **Releases:** فهم أرقام الإصدارات ودورة الإصدار.
 - **Compatibility:** مراجعة التوافق قبل الترقية.
 - **Planning:** التخطيط للترقية بأمان مع تقليل التأثير.
 - **Execution:** ترقية Control Plane أولًا، ثم Worker Nodes واحدة تلو الأخرى.
+
+</Summary>
+
+<ReadNext>
+
+- [Cluster Upgrade Process](/docs/container-orchestration/kubernetes/cluster-maintenance/cluster-upgrade-process)
+- [Kubernetes Backup and Restore](/docs/container-orchestration/kubernetes/cluster-maintenance/backup-and-restore)
+
+</ReadNext>

@@ -9,6 +9,10 @@ tags: [kubernetes, monitoring, metrics-server, kubectl]
 language: ar
 ---
 
+<InShort>
+  الـ Metrics Server بيجمع استهلاك الـ CPU والـ Memory من الـ Nodes والـ Pods، وتشوفه بـ `kubectl top`. ده مش نظام Monitoring كامل، هو أداة لقياس لحظي.
+</InShort>
+
 ## Overview
 <InfoCard variant="concept" title="Monitoring Foundation" description="جمع البيانات من العقد والتطبيقات لفهم حالة الكلستر." icon="cube" tags={["Monitoring", "Logs"]} />
 
@@ -517,6 +521,8 @@ kubectl top pod <pod-name> -n <namespace> --containers
 
 ## Key Takeaways
 
+<Summary>
+
 - الـ Monitoring بيخلينا نتابع استهلاك الموارد وحالة الـ Cluster بدل الاعتماد على حالة الـ Pods وحدها.
 - الـ Metrics Server بيوفر Resource Metrics الحالية من خلال `metrics.k8s.io`.
 - `kubectl top nodes` بيعرض استهلاك الموارد على مستوى الـ Nodes.
@@ -524,3 +530,11 @@ kubectl top pod <pod-name> -n <namespace> --containers
 - الـ Resource Requests والـ Limits مش نفس الحاجة زي الاستهلاك الحالي.
 - الـ Metrics Server مش بيحتفظ بتاريخ دائم للـ Metrics، ومش بديلًا كاملًا عن Prometheus.
 - تشخيص مشاكل الـ Monitoring لازم يبدأ بفحص الـ Metrics API والـ Components المسؤولة عن جمع البيانات، بدل إعادة التثبيت بشكل عشوائي.
+
+</Summary>
+
+<ReadNext>
+
+- [Logging in Kubernetes](/docs/container-orchestration/kubernetes/logging--monitoring/logging-in-kubernetes)
+
+</ReadNext>

@@ -9,6 +9,10 @@ tags: [kubernetes, scheduling, scheduler, pods]
 language: ar
 ---
 
+<InShort>
+  الـ Scheduler بيستقبل الـ Pods اللي مالهاش Node، وبيفلتر الـ Nodes المناسبة وبعدين يختار الأفضل ويربط الـ Pod بيها. الـ kubelet بعد كده هو اللي بيشغّل الـ Pod فعلًا.
+</InShort>
+
 ## Scheduling Overview
 
 في Kubernetes، إنشاء الـ Pod مش معناه إن الـ Pod هيشتغل على أي Node بشكل عشوائي.
@@ -936,3 +940,10 @@ kubectl describe node <node-name>
 <InfoCard variant="summary" title="Manual Scheduling" description="`nodeName` يسمح بعمل Manual Scheduling، لكن في الـ normal workflow الأفضل نفهم ونستخدم Kubernetes scheduling mechanisms بدل الاعتماد عليه." icon="tag" tags={["nodeName"]} />
 <InfoCard variant="summary" title="Debug Commands" description="`kubectl get pods -o wide` لمعرفة الـ Node، و`describe pod` لمراجعة الـ Events، و`get nodes --show-labels` لفحص الـ Labels." icon="terminal" tags={["kubectl"]} />
 </CardGrid>
+
+<ReadNext>
+
+- [Manual Scheduling](/docs/container-orchestration/kubernetes/scheduling/manual-scheduling)
+- [Labels and Selectors](/docs/container-orchestration/kubernetes/scheduling/labels-and-selectors)
+
+</ReadNext>

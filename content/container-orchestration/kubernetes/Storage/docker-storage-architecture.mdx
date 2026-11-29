@@ -15,6 +15,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  Docker بيبني الـ image من طبقات للقراءة فقط، والـ Container بياخد طبقة كتابة مؤقتة فوقهم. البيانات بتضيع مع الـ Container إلا لو استخدمت Volume أو Bind Mount.
+</InShort>
+
 ## 1. Introduction — Why Do We Need Storage?
 
 قبل ما نفهم Storage في Kubernetes، لازم نفهم الأول Docker بيخزن البيانات إزاي.
@@ -806,3 +810,10 @@ flowchart TD
 - Bind Mounts use paths from the Docker Host.
 - Storage Drivers manage image and container filesystem layers.
 - Volume Driver Plugins manage Docker Volumes.
+
+<ReadNext>
+
+- [Container Storage Interface (CSI)](/docs/container-orchestration/kubernetes/storage/container-storage-interface)
+- [Kubernetes Volumes](/docs/container-orchestration/kubernetes/storage/kubernetes-volumes)
+
+</ReadNext>

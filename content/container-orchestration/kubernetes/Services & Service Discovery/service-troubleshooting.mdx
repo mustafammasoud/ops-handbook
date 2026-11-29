@@ -12,6 +12,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  لو الـ Service مش شغال، افحص بالترتيب: هل الـ selector بيطابق الـ Pods؟ هل الـ EndpointSlices مش فاضية؟ هل الـ ports صح؟ وبعدين DNS والـ Network Policies.
+</InShort>
+
 ## Overview
 
 الـ `Service` في Kubernetes بيوفّر نقطة اتصال مستقرة لمجموعة من الـ Pods، لكن وجود الـ Service لوحده مش معناه إن التطبيق قابل للوصول.
@@ -608,7 +612,7 @@ flowchart TD
   </InfoCard>
 </CardGrid>
 
-## Summary
+<Summary>
 
 الـ Service troubleshooting بيعتمد على تتبّع الاتصال من الاسم لحد التطبيق:
 
@@ -620,3 +624,11 @@ flowchart TD
 6. لو المشكلة خارجية، راجع طريقة نشر الخدمة والـ firewall وتكامل الـ platform.
 
 القاعدة الأساسية: **وجود Service لا يضمن وجود endpoints، ووجود endpoints لا يضمن نجاح الاتصال بالتطبيق.** كل مرحلة محتاجة تحقق مستقل.
+
+</Summary>
+
+<ReadNext>
+
+- [Kubernetes Service Discovery and Networking](/docs/container-orchestration/kubernetes/services--service-discovery/service-discovery-and-networking)
+
+</ReadNext>

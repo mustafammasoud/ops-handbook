@@ -1,0 +1,102 @@
+---
+title: "Container Network Interface (CNI)"
+description: "Why CNI was created, the responsibilities of the container runtime and the plugin, the supported and third-party plugins, why Docker does not support CNI, and how Kubernetes works around it."
+category: container-orchestration
+order: 68
+level: beginner
+draft: false
+tags: [kubernetes, networking, cni, containers]
+language: ar
+---
+
+<InShort>
+  الـ **CNI** هو standard بيحدد إزاي تتكتب programs (اسمها **plugins**) بتظبط network الـ container، وإزاي الـ container runtime يستدعيها. أي runtime يشتغل مع أي plugin. Docker عنده standard تاني اسمه **CNM**، فـ Kubernetes بيعمل الـ containers على الـ `none` network وبعدين يستدعي الـ CNI plugin.
+</InShort>
+
+## 1. المشكلة
+
+شفنا قبل كده إزاي network namespace بتتعمل، وإزاي نوصّل namespaces بـ bridge، وإزاي نعمل veth pairs ونوصّل كل طرف، ونحط IPs، ونعمل NAT أو IP masquerade. وشفنا إن Docker بيعمل نفس الحاجة بس بأسماء مختلفة.
+
+حلول تانية زي **rkt** و **Mesos** و **Kubernetes** بتحل نفس المشاكل بنفس الطريقة تقريباً بفروق بسيطة. فليه كل واحد يكتب نفس الحل من الأول؟ الأحسن يكون فيه approach standard يتبعه الكل.
+
+## 2. الـ Bridge Plugin
+
+بنلم كل الأفكار دي ونحط كل اللي بيخص الـ networking في program واحدة. وبما إن ده للـ bridge network بنسميها **bridge**. الـ program دي بتعمل كل المهام اللازمة عشان تربط الـ container بـ bridge network. تشغّلها بالاسم وتقولها تضيف الـ container ده لـ network namespace معينة، وهي تكمّل الباقي. وبالتالي الـ container runtimes اتخلصت من الشغل ده.
+
+مثلاً لما rkt أو Kubernetes يعمل container جديد، بيستدعي الـ bridge plugin ويديله الـ container ID والـ namespace عشان يظبط الـ networking.
+
+## 3. إيه هو CNI؟
+
+لو إنت عايز تكتب program زي دي لنوع network جديد، لازم تعرف: إيه الـ arguments والـ commands اللي تدعمها؟ وإزاي تتأكد إنها هتشتغل مع الـ runtimes؟ وإزاي الـ runtimes هتستدعيها صح؟ هنا بتيجي الحاجة لـ standard.
+
+**CNI (Container Network Interface)** هو مجموعة standards بتحدد إزاي تتطور البرامج اللي بتحل مشاكل الـ networking في بيئة الـ container runtime. البرامج دي اسمها **plugins**، والـ bridge اللي كنا بنتكلم عنه هو plugin من plugins الـ CNI.
+
+### I. مسؤوليات الـ Container Runtime
+
+- يعمل **network namespace** لكل container.
+- يحدد الـ networks اللي الـ container لازم يتوصل بيها.
+- يستدعي الـ plugin بأمر **ADD** لما الـ container يتعمل، وبأمر **DEL** لما الـ container يتمسح.
+- الـ network plugin بيتظبط على الـ runtime عن طريق **JSON file**.
+
+### II. مسؤوليات الـ Plugin
+
+- يدعم command line arguments: **ADD** و **DEL** و **CHECK**، وتقبل parameters زي الـ container و الـ network namespace.
+- يهتم بتحديد **IP addresses** للـ Pods وأي **routes** لازمة عشان الـ containers توصل لبعض.
+- يرجّع النتيجة بـ format محدد.
+
+```mermaid
+flowchart LR
+    RT(["Container runtime<br/>(Kubernetes, rkt, ...)"])
+    P(["CNI plugin<br/>(bridge, calico, ...)"])
+    N(["Container network namespace"])
+
+    RT -- "ADD / DEL (container id + namespace)" --> P
+    P -- "IP + routes" --> N
+
+    classDef client fill:#f5efe6,stroke:#b08b62,color:#3d3329,stroke-width:2px
+    classDef service fill:#f3eef4,stroke:#9a7fa0,color:#3e3342,stroke-width:2px
+    class RT,N client
+    class P service
+```
+
+طالما الـ runtime والـ plugins ملتزمين بالـ standards، أي runtime يشتغل مع أي plugin.
+
+## 4. Plugins المتاحة
+
+الـ CNI جاي معاه plugins مدعومة جاهزة:
+
+- **bridge** و **VLAN** و **IPVLAN** و **MACVLAN**، وواحد للـ **Windows**.
+- **IPAM plugins**: `host-local` و `dhcp`.
+
+وفيه plugins من third party: **Weave** و **Flannel** و **Cilium** و **VMware NSX** و **Calico** و **Infoblox** وغيرهم.
+
+كل الـ container runtimes دي بتطبّق standards الـ CNI، فأي واحد منهم يشتغل مع أي plugin من دول.
+
+## 5. Docker مش بيدعم CNI
+
+<Callout type="warning" title="استثناء مهم">
+  **Docker مابيطبّقش CNI.** عنده standard خاص به اسمه **CNM (Container Network Model)** بيحاول يحل نفس مشاكل الـ container networking بس باختلافات. بسبب الاختلافات دي الـ plugins ما بتتكاملش مع Docker بشكل native: مش هتقدر تشغّل Docker container وتقول له استخدم CNI plugin معين.
+</Callout>
+
+ده مايعنيش إنك مش هتقدر تستخدم Docker مع CNI خالص، بس لازم تعمل الـ workaround بنفسك: تعمل Docker container من غير أي network configuration (`none` network) وبعدين تستدعي الـ bridge plugin يدوياً.
+
+وده بالظبط اللي **Kubernetes** بيعمله: لما بيعمل Docker containers بيعملهم على الـ `none` network، وبعدين يستدعي الـ CNI plugins المتظبطة، وهي اللي تكمّل باقي الـ configuration.
+
+## 6. Key Takeaways
+
+<Summary>
+- الـ **CNI** standard واحد يخلي أي container runtime يشتغل مع أي networking plugin.
+- الـ runtime مسؤول عن: network namespace لكل container، تحديد الـ networks، استدعاء **ADD** و **DEL**، وإعداد الـ plugin بـ JSON file.
+- الـ plugin مسؤول عن: دعم **ADD / DEL / CHECK**، تحديد IPs والـ routes، وإرجاع النتيجة بالـ format المحدد.
+- Plugins جاهزة: bridge و VLAN و IPVLAN و MACVLAN و host-local و dhcp، وthird party: Weave و Flannel و Cilium و Calico وغيرهم.
+- Docker بيستخدم **CNM**، فـ Kubernetes بيشغّل الـ containers على `none` ويستدعي الـ CNI plugin بنفسه.
+</Summary>
+
+> **Remember:** الـ CNI plugin هو نفس فكرة الـ bridge program اللي عملناها يدوي: بياخد container ID و namespace ويظبط الـ network بتاعه.
+
+<ReadNext>
+
+- [Docker Networking](/docs/container-orchestration/kubernetes/networking/docker-networking)
+- [Network Namespaces in Linux](/docs/container-orchestration/kubernetes/networking/network-namespaces)
+
+</ReadNext>

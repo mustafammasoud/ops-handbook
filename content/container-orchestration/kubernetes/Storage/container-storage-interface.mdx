@@ -13,6 +13,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ **CSI** هو معيار موحد بيخلي Kubernetes يتعامل مع أي نظام تخزين (Cloud أو SAN أو غيره) من غير ما كود Kubernetes نفسه يتغير. كل مزود بيطلّع CSI driver خاص بيه.
+</InShort>
+
 ## 1. Introduction
 
 في Kubernetes، مش منطقي إن الـ Orchestrator يكون مرتبطًا بطريقة تخزين واحدة أو Vendor معين.
@@ -177,3 +181,10 @@ flowchart TD
 <Callout type="tip">
 لما تشوف CSI Driver في Kubernetes، افتكر إنه الـ Bridge بين Kubernetes وبين الـ Storage Provider.
 </Callout>
+
+<ReadNext>
+
+- [Kubernetes Volumes](/docs/container-orchestration/kubernetes/storage/kubernetes-volumes)
+- [Persistent Volumes (PV)](/docs/container-orchestration/kubernetes/storage/persistent-volumes)
+
+</ReadNext>

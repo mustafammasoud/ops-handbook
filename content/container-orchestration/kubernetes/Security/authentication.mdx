@@ -13,6 +13,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  الـ Authentication بيجاوب على سؤال "إنت مين؟" قبل أي طلب للـ API Server. فيه مستخدمين بشر وServiceAccounts للتطبيقات، وده مختلف عن الـ Authorization اللي بيحدد "إنت مسموحلك بإيه".
+</InShort>
+
 ## Overview
 
 الـ **Authentication (AuthN)** هي أول خطوة لفهم مين بيحاول يتعامل مع الـ Kubernetes API.
@@ -627,7 +631,7 @@ A user authenticates successfully but receives a `Forbidden` response when tryin
 
 </Callout>
 
-## Summary
+<Summary>
 
 الـ Authentication هي الآلية اللي بتحدد الهوية المرتبطة بطلب الوصول إلى Kubernetes API.
 
@@ -646,3 +650,11 @@ A user authenticates successfully but receives a `Forbidden` response when tryin
 
 **Authentication identifies the caller; Authorization determines what that identity is allowed to do.**
 
+</Summary>
+
+<ReadNext>
+
+- [ TLS Introduction](/docs/container-orchestration/kubernetes/security/tls-introduction)
+- [ TLS Basics](/docs/container-orchestration/kubernetes/security/tls-basics)
+
+</ReadNext>

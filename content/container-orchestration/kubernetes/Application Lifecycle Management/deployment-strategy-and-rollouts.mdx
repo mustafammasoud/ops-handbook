@@ -12,6 +12,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  `RollingUpdate` بيحدّث التطبيق تدريجيًا من غير توقف، و`Recreate` بيوقف القديم الأول وبعدين يشغّل الجديد. تقدر تتابع الـ rollout وتوقفه وترجّعه بأوامر `kubectl rollout`.
+</InShort>
+
 ## Introduction
 
 تحديث التطبيق في Kubernetes مش مجرد تغيير الـ container image. لازم نعرف إزاي نحدّث الـ Pods تدريجيًا، نراقب نجاح الإصدار الجديد، ونتصرف لو حصلت مشكلة.
@@ -581,7 +585,7 @@ kubectl delete namespace deployment-rollout-lab
 
 لو الـ Deployment موجود في Namespace غير `default`، أضف `-n <namespace>` للأوامر اللي بتستهدفه.
 
-## Summary
+<Summary>
 
 الـ Deployment Rollout هو الآلية اللي Kubernetes بيستخدمها لنقل التطبيق من Pod template لإصدار جديد.
 
@@ -593,3 +597,12 @@ kubectl delete namespace deployment-rollout-lab
 - نجاح النشر بيعتمد على صحة التطبيق، والـ probes، والموارد، وطريقة إدارة الإعدادات.
 
 الخطوة التالية هي **ReplicaSet Troubleshooting**، علشان نربط فهمنا للـ ReplicaSets والـ Deployments بتشخيص مشاكل الـ selectors، والـ Pods غير المتوقعة، وعدم تطابق العدد الفعلي مع الـ Desired State.
+
+</Summary>
+
+<ReadNext>
+
+- [Kubernetes Deployment Troubleshooting](/docs/container-orchestration/kubernetes/application-lifecycle-management/deployment-troubleshooting)
+- [Application Lifecycle Management — Introduction](/docs/container-orchestration/kubernetes/application-lifecycle-management/app-lifecycle-intro)
+
+</ReadNext>

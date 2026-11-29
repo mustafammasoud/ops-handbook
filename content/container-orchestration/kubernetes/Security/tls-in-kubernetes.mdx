@@ -12,6 +12,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  كل اتصال بين مكونات الـ Cluster (API Server وetcd وkubelet) بيتأمن بـ TLS. فيه CA أساسي بيوقّع الشهادات، والـ TLS بيثبت الهوية لكنه مش بديل للـ RBAC.
+</InShort>
+
 ## Overview
 
 بعد ما فهمنا TLS والـ Certificates، نقدر نطبّق المفاهيم دي على Kubernetes.
@@ -300,6 +304,8 @@ openssl x509 -in /path/to/certificate.crt -noout -subject -issuer -dates
 
 ## Key Takeaways
 
+<Summary>
+
 - `kube-apiserver` نقطة محورية في اتصالات Kubernetes، وبيقدّم API عبر HTTPS.
 - `etcd` و`kubelet` وغيرهم عندهم احتياجات مختلفة للشهادات حسب الاتصال.
 - الشهادة ممكن تكون Server Certificate أو Client Certificate أو CA Certificate حسب دورها.
@@ -307,3 +313,12 @@ openssl x509 -in /path/to/certificate.crt -noout -subject -issuer -dates
 - وجود TLS مش معناه إن كل الاتصالات تستخدم mTLS، ولا إن كل العملاء بيستخدموا Client Certificates.
 - TLS وAuthentication وAuthorization طبقات مختلفة ومتكاملة.
 - ما تعدّليش شهادات الكلاستر قبل ما تفهم وظيفتها والاتصالات اللي بتعتمد عليها.
+
+</Summary>
+
+<ReadNext>
+
+- [ Certificate Fundamentals & Generation](/docs/container-orchestration/kubernetes/security/certificate-fundamentals-generation)
+- [Inspecting & Auditing Kubernetes Certificates](/docs/container-orchestration/kubernetes/security/certificate-inspection-auditing)
+
+</ReadNext>

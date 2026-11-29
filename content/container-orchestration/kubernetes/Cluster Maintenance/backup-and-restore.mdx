@@ -13,6 +13,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  اللي لازم تعمله Backup هو حالة الـ Cluster في etcd وملفات الـ manifests. لقطة etcd (`snapshot`) بتتاخد وتتأكد منها، وبعدها تقدر تسترجع الـ Cluster بيها وقت الكارثة.
+</InShort>
+
 ## Overview
 
 تخيّل إن الـ Control Plane حصل فيه عطل، أو إنك عملت Maintenance Reboot وبعد ما الـ Nodes رجعت اكتشفت إن الـ Deployments والـ Services اختفت. هل تقدر ترجع الـ Cluster لحالته السابقة؟
@@ -483,3 +487,8 @@ kubectl get services -A
 - [etcd — Disaster Recovery](https://etcd.io/docs/v3.7/op-guide/recovery/)
 - [Kubernetes — Velero ecosystem information](https://velero.io/)
 
+<ReadNext>
+
+- [Cluster Upgrade Process](/docs/container-orchestration/kubernetes/cluster-maintenance/cluster-upgrade-process)
+
+</ReadNext>

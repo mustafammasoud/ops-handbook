@@ -14,6 +14,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  الـ **Deployment** بيدير ReplicaSet، والـ ReplicaSet بيدير الـ Pods. إنت بتعرّف الحالة المطلوبة (Desired State) وKubernetes بيشتغل عشان يوصلها ويفضل محافظ عليها.
+</InShort>
+
 ## Overview
 
 في Kubernetes، تشغيل تطبيق داخل Pod واحدة مش كفاية غالبًا لو عايزينه يفضل شغال، ويتعافى من الأعطال، ويتوسع حسب احتياجاتنا.
@@ -489,7 +493,7 @@ kubectl logs <POD_NAME>
 - ما تعتمدش على الـ Deployment وحدها لتوفير network access أو persistent data.
 - اختبر التغييرات في بيئة مناسبة قبل تطبيقها على Production.
 
-## Summary
+<Summary>
 
 - الـ Deployment بتدير الحالة المطلوبة للتطبيق باستخدام ReplicaSets وPods.
 - الـ ReplicaSet بتحاول الحفاظ على العدد المطلوب من الـ Pod replicas.
@@ -497,3 +501,12 @@ kubectl logs <POD_NAME>
 - الـ Self-Healing بتساعد في تعويض الـ Pods المفقودة، لكنها مش ضمان إن التطبيق هيشتغل مهما كانت الظروف.
 - أوامر `kubectl get` و`describe` و`logs` و`events` أدوات أساسية لفهم حالة التطبيق.
 - ملفات YAML والـ Declarative Management بتساعد في إدارة التغييرات بشكل قابل للمراجعة والتكرار.
+
+</Summary>
+
+<ReadNext>
+
+- [Kubernetes Deployment Configuration](/docs/container-orchestration/kubernetes/application-lifecycle-management/deployment-configuration)
+- [Kubernetes Deployment Strategies and Rollouts](/docs/container-orchestration/kubernetes/application-lifecycle-management/deployment-strategy-and-rollouts)
+
+</ReadNext>

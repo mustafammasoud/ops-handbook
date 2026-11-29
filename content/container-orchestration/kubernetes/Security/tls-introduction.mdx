@@ -12,6 +12,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  الـ TLS بيحمي الاتصال بين طرفين بالتشفير والتحقق من الهوية. بيجمع بين التشفير المتماثل للسرعة والتشفير غير المتماثل لتبادل المفاتيح، والـ CA هو اللي بيضمن الشهادات.
+</InShort>
+
 ## Overview
 
 قبل ما نبدأ نتعامل مع Certificates داخل Kubernetes، محتاجين نفهم المشكلة اللي TLS بيحلّها، وإزاي نقدر نثق في الطرف اللي بنتواصل معاه.
@@ -214,10 +218,20 @@ sequenceDiagram
 
 ## Key Takeaways
 
+<Summary>
+
 - TLS بيحمي الاتصال بالتشفير، وبيساعد على التحقق من الهوية وسلامة البيانات.
 - Symmetric Encryption سريع، لكنه يحتاج طريقة آمنة لتأسيس مفاتيح الجلسة.
 - Public Keys ممكن مشاركتها؛ Private Keys لازم تتأمّن.
 - الشهادة بتربط هوية بـ Public Key، والـ CA بتساعد في بناء الثقة.
 - وجود HTTPS وحده مش دليل على إن الموقع جدير بالثقة من كل النواحي.
 - TLS ما بيستبدلش Authentication أو Authorization داخل التطبيق.
-  
+
+</Summary>
+
+<ReadNext>
+
+- [ TLS Basics](/docs/container-orchestration/kubernetes/security/tls-basics)
+- [ TLS in Kubernetes](/docs/container-orchestration/kubernetes/security/tls-in-kubernetes)
+
+</ReadNext>

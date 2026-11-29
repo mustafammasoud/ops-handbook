@@ -9,6 +9,10 @@ tags: [kubernetes]
 language: ar
 ---
 
+<InShort>
+  الـ Cluster بيتكوّن من Control Plane (فيه `kube-apiserver` وetcd والـ Scheduler والـ Controllers) وWorker Nodes (فيها `kubelet` وcontainer runtime). الكل بيتكلم عن طريق الـ API Server.
+</InShort>
+
 ## 1. Big Picture
 
 <InfoCard variant="concept" title="The Big Picture" icon="layers">
@@ -793,3 +797,31 @@ flowchart TB
 > **Worker Nodes run the workloads.**
 
 > **Controllers continuously work toward the desired state.**
+
+<Summary>
+
+- Big Picture
+- Kubernetes Cluster Architecture
+- Control Plane
+- kube-apiserver
+- etcd
+- kube-scheduler
+- Controllers and Reconciliation
+- Worker Nodes
+- kubelet
+- Container Runtime
+- kube-proxy
+- The Complete Architecture
+- How Everything Works Together
+- The Kubernetes Control Loop
+- The Most Important Mental Model
+- Quick Reference
+- Final Mental Model
+
+</Summary>
+
+<ReadNext>
+
+- [Setting Up a Local Kubernetes Cluster](/docs/container-orchestration/kubernetes/fundamentals/setting-up-a-local-kubernetes-cluster)
+
+</ReadNext>

@@ -12,6 +12,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  رقّي الـ Cluster بالترتيب: الـ Control Plane الأول وبعدين الـ Worker Nodes، ومن غير ما تقفز على إصدارات. استخدم `kubeadm` مع `cordon` و`drain` عشان تقلل التأثير على التطبيقات.
+</InShort>
+
 ## Overview
 
 ترقية Kubernetes Cluster مش مجرد تحديث package؛ دي عملية لازم تتخطط كويس علشان تحدّث مكونات الـ Cluster وتحافظ على استقرار الـ workloads قدر الإمكان.
@@ -561,7 +565,7 @@ kubectl get pdb -A
 - [ ] تحققت من الـ kubelet versions وحالة `Ready`.
 - [ ] تحققت من الشبكة والـ system Pods والـ workloads بعد الترقية.
 
-## Summary
+<Summary>
 
 ترقية Kubernetes Cluster عملية متدرجة لازم تتنفذ وفقًا للإصدار وطريقة نشر الـ Cluster.
 
@@ -575,3 +579,11 @@ kubectl get pdb -A
 6. تحقق من صحة الـ Cluster والتطبيقات بعد كل مرحلة.
 
 الهدف مش إنك تنهي الـ upgrade بس؛ الهدف إنك تنهيه وCluster سليم، وworkloads مستقرة، وخطة واضحة للتعامل مع أي فشل.
+
+</Summary>
+
+<ReadNext>
+
+- [Kubernetes Backup and Restore](/docs/container-orchestration/kubernetes/cluster-maintenance/backup-and-restore)
+
+</ReadNext>

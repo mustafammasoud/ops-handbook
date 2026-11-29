@@ -10,6 +10,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ **ReplicaSet** بيحافظ على عدد ثابت من الـ Pods المطابقة للـ selector. لو Pod وقع بيعمل واحد جديد، ولو العدد زاد بيشيل الزيادة. هو مش بيحدّث الـ Image ومش بيفحص سلامة التطبيق، وده شغل الـ Deployment.
+</InShort>
+
 ## Introduction
 
 بعد ما فهمنا الـ Pods والـ Pod Lifecycle، نقدر نبدأ نفهم إزاي Kubernetes بيحافظ على عدد معين من الـ Pods بدل ما نعتمد على إنشاء كل Pod وإدارتها يدويًا.
@@ -576,7 +580,7 @@ flowchart TD
   </InfoCard>
 </CardGrid>
 
-## Summary
+<Summary>
 
 الـ ReplicaSet هو Kubernetes resource بيحافظ على العدد المطلوب من الـ Pods المطابقة للـ selector. بيقارن باستمرار بين الـ Desired State والـ Current State، وبيحاول يصحح الفرق عن طريق إنشاء Pods جديدة أو تقليل العدد.
 
@@ -609,3 +613,17 @@ flowchart TB
 - **kubelet:** بيدير الـ Pods على الـ Node.
 
 الـ mental model النهائي: **Desired State + Selector + Reconciliation = ReplicaSet behavior**.
+
+</Summary>
+
+<TryThis>
+  اعمل ReplicaSet بـ 3 replicas، وافتح `kubectl get pods -w` في Terminal تاني، وامسح Pod واحد بـ `kubectl delete pod <name>`. شوف إزاي الـ ReplicaSet بيرجّع العدد لـ 3 لوحده.
+</TryThis>
+
+<ReadNext>
+
+- ReplicaSet Configuration: الـ selector والـ template بالتفصيل.
+- ReplicaSet Troubleshooting: ليه الـ Pods مش بتتعمل.
+- Deployment Fundamentals: الطبقة اللي فوق الـ ReplicaSet.
+
+</ReadNext>

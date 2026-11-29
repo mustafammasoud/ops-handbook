@@ -13,6 +13,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  `nodeSelector` هو أبسط طريقة لتحديد Node للـ Pod: بتحط Label على الـ Node وبتكتبها في الـ Pod. لو مفيش Node مطابقة الـ Pod بيفضل `Pending`، وده بيتعالج بـ Node Affinity للشروط الأعقد.
+</InShort>
+
 ## 1. What Is a Node Selector?
 
 في Kubernetes، الـ **Node Selector** هي أبسط طريقة نحدد بيها الـ Nodes اللي مسموح للـ Pod تتجدول عليها، باستخدام الـ **Labels** الموجودة على الـ Nodes.
@@ -381,3 +385,9 @@ kubectl label nodes <node-name> workload-
 - الـ Node Selector لا يدعم شروط `OR` أو الاستبعاد بشكل مباشر.
 - الـ **Node Affinity** هو الاختيار التالي لما نحتاج قواعد Scheduling أكثر مرونة.
 
+<ReadNext>
+
+- [Node Affinity](/docs/container-orchestration/kubernetes/scheduling/node-affinity)
+- [Taints and Tolerations vs Node Affinity](/docs/container-orchestration/kubernetes/scheduling/affinity-vs-taints)
+
+</ReadNext>

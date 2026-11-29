@@ -10,11 +10,21 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ **Pod** هو أصغر وحدة بتشغّلها في Kubernetes. جواه Container واحد (غالبًا) أو أكتر، وكلهم بيشاركوا نفس الـ IP ونفس الـ Volumes. إنت مش بتشغّل Container لوحده، إنت بتشغّل Pod.
+</InShort>
+
+<CardGrid>
+  <InfoCard title="Time" icon="cycle">حوالي 15 دقيقة قراءة + 5 دقايق تجربة</InfoCard>
+  <InfoCard title="You will learn" icon="layers">يعني إيه Pod، ليه موجود، إزاي تعمله وتفحصه، ودورة حياته</InfoCard>
+  <InfoCard title="You need" icon="terminal">kubectl شغال على Cluster محلي (minikube أو kind)</InfoCard>
+</CardGrid>
+
 ## Introduction
 
 لما نبدأ نتعلم Kubernetes، أول مفهوم أساسي لازم نفهمه هو الـ **Pod**.
 
-الـ Pod هو أصغر وحدة قابلة للنشر (Smallest Deployable Unit) في Kubernetes. بدل ما Kubernetes يدير الـ Containers بشكل منفصل كـ Workloads، بيستخدم الـ Pod كـ abstraction layer لتعريف وتشغيل Container واحد أو أكثر مع بعض.
+الـ Pod هو أصغر وحدة قابلة للنشر (Smallest Deployable Unit) في Kubernetes. Kubernetes مش بيدير الـ Containers لوحدها، بيدير الـ Pods، والـ Pod هو اللي بيحدد Container واحد أو أكتر وإعدادات تشغيلهم.
 
 ببساطة:
 
@@ -160,16 +170,20 @@ flowchart TB
 
 مهم جدًا نفرّق بين الـ Pod والـ Container لأن كل واحد ليه دور مختلف.
 
-| Container | Pod |
-|---|---|
-| بيشغّل Application Process | Kubernetes unit for deploying workloads |
-| بيستخدم Container Image | بيحتوي على Container definitions |
-| بيتم تشغيله بواسطة Container Runtime | بيتم إدارته كـ Kubernetes resource |
-| عنده Filesystem خاص بالـ Container | بيقدر يوفّر Volumes مشتركة بين الـ Containers |
-| بيشارك الـ Network Namespace مع Containers الأخرى داخل نفس الـ Pod | عنده Pod IP وNetwork Namespace مشتركة بين الـ Containers |
+| Aspect | Container | Pod |
+|---|---|---|
+| **بيعمل إيه** | بيشغّل Application Process | بيجمّع Container أو أكتر كوحدة واحدة |
+| **بيتعرّف بإيه** | Container Image | Pod spec (YAML) |
+| **مين بيشغّله** | Container Runtime | Kubernetes (Scheduler + Kubelet) |
+| **الـ Filesystem** | خاص بكل Container | Volumes مشتركة بين الـ Containers |
+| **الـ Network** | بيستخدم شبكة الـ Pod | عنده Pod IP واحد لكل الـ Containers |
 
 <Callout type="warning">
   وجود Containerين في نفس الـ Pod مش معناه إنهم بيشاركوا الـ Filesystem بالكامل. كل Container عنده Container filesystem خاص بيه، لكن ممكن يتشاركوا الملفات من خلال Volume مشتركة يتم Mount لها داخل كل Container.
+</Callout>
+
+<Callout type="note" title="Why not just one big Container?">
+  الـ Pod مش بديل للـ Container، هو الغلاف اللي بيخلّي Containers قريبة من بعض تشتغل كأنها جهاز واحد: نفس الـ IP ونفس الـ Volumes.
 </Callout>
 
 ## 5. Pods with Multiple Containers
@@ -290,6 +304,10 @@ flowchart LR
 
 الـ Service بتوفّر طريقة ثابتة للوصول إلى مجموعة من الـ Pods المطابقة للـ Selector الخاص بيها، بدل الاعتماد على عناوين الـ Pods اللي ممكن تتغير مع إعادة إنشائها.
 
+<Callout type="tip" title="Rule of thumb">
+  Container واحد في الـ Pod هو الوضع الطبيعي. زوّد Container تاني (Sidecar) بس لما يكون ليه سبب واضح، زي Log shipper أو Proxy.
+</Callout>
+
 ## 7. Creating the First Pod
 
 في Kubernetes، بنعرّف الـ Resources باستخدام ملفات YAML اسمها **Manifests**.
@@ -399,6 +417,15 @@ nginx-pod   1/1     Running   0          10s
 - `STATUS`: الـ Pod Phase المعروضة في الجدول.
 - `RESTARTS`: عدد مرات إعادة تشغيل الـ Containers.
 - `AGE`: عمر الـ Pod منذ إنشائه.
+
+<Callout type="example" title="Check it in 10 seconds">
+
+```bash
+kubectl get pod nginx-pod -o wide
+```
+
+  الأمر ده بيطلّعلك الـ Node والـ Pod IP والحالة في سطر واحد.
+</Callout>
 
 ## 9. Inspecting Pods
 
@@ -599,4 +626,43 @@ flowchart TB
     linkStyle default stroke:#a58a64,stroke-width:2px
 ```
 
-الـ Volume بتسمح للـ Containers بالوصول لنفس البيانات، حسب إعدادات الـ Mount والصلاحيات. لكن نوع الـ
+الـ Volume بتسمح للـ Containers بالوصول لنفس البيانات، حسب إعدادات الـ Mount والصلاحيات. نوع الـ Volume نفسه (emptyDir, PVC, ConfigMap...) هو اللي بيحدد البيانات بتعيش قد إيه.
+
+## Common Mistakes
+
+<Mistake title="Bare Pods in production">
+  لو الـ Pod مات أو الـ Node وقع، محدش بيرجّعه. استخدم Deployment بدل Pod لوحده.
+</Mistake>
+
+<Mistake title="Two apps in one Pod">
+  حط Container تاني في نفس الـ Pod بس لو الاتنين لازم يتشغلوا ويتمدّدوا مع بعض. غير كده، Pod لكل Application.
+</Mistake>
+
+<Mistake title="Same port twice">
+  الـ Containers بتشارك الـ Port Space، فمينفعش Containerين يسمعوا على نفس البورت.
+</Mistake>
+
+<Callout type="danger" title="Running does not mean healthy">
+  حالة `Running` معناها إن الـ Container اشتغل، مش إن التطبيق سليم. بص على الـ Readiness وعلى الـ logs قبل ما تقول إن كل حاجة تمام.
+</Callout>
+
+<Summary>
+
+- الـ Pod أصغر وحدة تشغيل في Kubernetes، وفيه Container واحد أو أكتر.
+- الـ Containers جوه الـ Pod بتشارك الـ IP والبورتات والـ Volumes.
+- بتعرّف الـ Pod بـ YAML وبتفحصه بـ `kubectl get` و`describe` و`logs`.
+- الـ Pod مش بيتصلّح لوحده، وده سبب وجود الـ Deployments.
+
+</Summary>
+
+<TryThis>
+  شغّل `nginx-pod`، افتح `kubectl describe pod nginx-pod` وحدد: الـ Node، الـ IP، والـ Events. بعدين امسحه وشوف إيه اللي بيحصل.
+</TryThis>
+
+<ReadNext>
+
+- ReplicaSet Fundamentals: إزاي Kubernetes يحافظ على عدد Pods ثابت.
+- Pod Configuration: env وresources وprobes.
+- Practice: Interview Questions on Pods, and the kubectl Cheat Sheet.
+
+</ReadNext>

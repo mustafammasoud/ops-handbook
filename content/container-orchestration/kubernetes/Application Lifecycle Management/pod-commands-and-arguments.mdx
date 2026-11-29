@@ -16,6 +16,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  `command` في Kubernetes بيقابل `ENTRYPOINT` في Docker، و`args` بتقابل `CMD`. لو حطيت `command` بتستبدل الـ ENTRYPOINT بتاع الـ image، ولو حطيت `args` بس بتستبدل الـ CMD.
+</InShort>
+
 ## 1. Understanding the Container Lifecycle
 
 قبل ما نتكلم عن `command` و`args` في Kubernetes، لازم نفهم حاجة أساسية عن الـ Containers.
@@ -971,3 +975,10 @@ kubectl logs <pod-name>
 
   </InfoCard>
 </CardGrid>
+
+<ReadNext>
+
+- [Environment Variables and ConfigMaps](/docs/container-orchestration/kubernetes/application-lifecycle-management/environment-variables-and-configmaps)
+- [Kubernetes Secrets](/docs/container-orchestration/kubernetes/application-lifecycle-management/secrets)
+
+</ReadNext>

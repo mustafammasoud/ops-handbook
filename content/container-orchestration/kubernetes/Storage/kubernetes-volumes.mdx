@@ -13,6 +13,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ Container filesystem بيضيع لما الـ Container يتعمله restart. الـ **Volume** بيخلي البيانات تعيش مع الـ Pod، لكن `hostPath` مرتبط بـ Node واحدة فمش مناسب للإنتاج.
+</InShort>
+
 ## 1. Introduction
 
 الـ Containers والـ Pods بطبيعتهم **Ephemeral**؛ يعني ممكن يتعملهم Delete ويتعملهم Recreate في أي وقت.
@@ -270,3 +274,10 @@ Kubernetes بيدعم أنواع مختلفة من Storage Backends.
 <Callout type="tip">
 افتكر الفرق: `volumes` بتعرّف الـ Storage للـ Pod، أما `volumeMounts` فبتحدد مكان ظهوره داخل الـ Container.
 </Callout>
+
+<ReadNext>
+
+- [Persistent Volumes (PV)](/docs/container-orchestration/kubernetes/storage/persistent-volumes)
+- [Persistent Volume Claims (PVC)](/docs/container-orchestration/kubernetes/storage/persistent-volume-claims)
+
+</ReadNext>

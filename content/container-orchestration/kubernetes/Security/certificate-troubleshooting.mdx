@@ -15,6 +15,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  مشاكل الشهادات غالبًا من مسار غلط أو CA مش مطابق أو شهادة منتهية أو SAN ناقص. اتبع workflow ثابت: اقرأ الـ logs، وتحقق من المسارات، وفحص الشهادة نفسها.
+</InShort>
+
 ## Overview
 
 مشاكل الـ TLS Certificates من المشاكل اللي ممكن تكون محيّرة في Kubernetes؛ لأن الـ component اللي بيظهر فيه الخطأ مش شرط يكون هو مصدر المشكلة.
@@ -587,6 +591,8 @@ sudo openssl x509 \
 
 ## 11. Key Takeaways
 
+<Summary>
+
 - مشاكل الشهادات مش كلها مشاكل انتهاء صلاحية؛ ممكن تكون بسبب المسارات أو الـ CA أو الـ SANs أو عدم تطابق المفاتيح.
 - افحص الـ manifests والـ logs قبل ما تغيّر أي ملف.
 - الـ API Server client certificate تختلف عن الـ API Server serving certificate.
@@ -594,3 +600,11 @@ sudo openssl x509 \
 - لو الـ API Server متوقف، استخدم أدوات الـ node والـ container runtime بدل الاعتماد على `kubectl`.
 - الـ static Pods بتدار بواسطة الـ kubelet؛ إصلاح الـ manifest هو الأساس عند وجود خطأ في تعريفها.
 - بعد الإصلاح، تحقّق من صحة الـ Control Plane والاتصالات، مش مجرد اختفاء رسالة الخطأ.
+
+</Summary>
+
+<ReadNext>
+
+- [Inspecting & Auditing Kubernetes Certificates](/docs/container-orchestration/kubernetes/security/certificate-inspection-auditing)
+
+</ReadNext>

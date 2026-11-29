@@ -13,6 +13,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ **Node Affinity** بتخليك تحدد الـ Nodes اللي الـ Pod يقدر يتجدول عليها بشروط أقوى من `nodeSelector`، زي operators ومعايير مفضلة (preferred) وإلزامية (required).
+</InShort>
+
 ## 1. What Is Node Affinity?
 
 الـ **Node Affinity** هي ميزة في Kubernetes بتسمح لنا نحدد الـ Nodes اللي الـ Pod ينفع تتجدول عليها، باستخدام شروط مبنية على الـ **Node Labels**.
@@ -479,3 +483,10 @@ kubectl get nodes --show-labels
 - `preferredDuringSchedulingIgnoredDuringExecution` تفضيل مش شرط إلزامي.
 - `IgnoredDuringExecution` معناها إن تغيّر مطابقة الـ Affinity بعد الجدولة لا يؤدي وحده إلى طرد الـ Pod.
 - ممكن نستخدم Node Affinity مع Taints and Tolerations حسب احتياجات الـ Cluster.
+
+<ReadNext>
+
+- [Taints and Tolerations vs Node Affinity](/docs/container-orchestration/kubernetes/scheduling/affinity-vs-taints)
+- [Resource Requests & Limits](/docs/container-orchestration/kubernetes/scheduling/resource-requests-and-limits)
+
+</ReadNext>

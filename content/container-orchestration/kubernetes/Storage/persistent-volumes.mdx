@@ -13,6 +13,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ **PV** هو مورد تخزين على مستوى الـ Cluster بيجهزه الـ admin أو بيتعمل ديناميكيًا. بيتحدد بالحجم والـ Access Modes، وبيعيش مستقل عن أي Pod.
+</InShort>
+
 ## 1. The Problem with Pod-Level Volume Configuration
 
 في الدرس السابق، عرفنا إننا بنقدر نعرّف Volume مباشرة داخل Pod Definition.
@@ -193,3 +197,10 @@ stateDiagram-v2
 <Callout type="tip">
 فكر في PV على إنه Storage Resource جاهز في الـ Cluster، والـ PVC هو الطلب اللي بيحاول يحجز الـ Resource ده.
 </Callout>
+
+<ReadNext>
+
+- [Persistent Volume Claims (PVC)](/docs/container-orchestration/kubernetes/storage/persistent-volume-claims)
+- [Persistent Volumes & Claims — Practical Lab](/docs/container-orchestration/kubernetes/storage/persistent-volumes-claims-lab)
+
+</ReadNext>

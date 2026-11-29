@@ -9,6 +9,10 @@ tags: [kubernetes, labels, selectors, annotations, replicasets, services]
 language: ar
 ---
 
+<InShort>
+  الـ **Labels** هي key-value على الـ object، والـ **Selectors** بتختار الـ objects حسب الـ Labels دي. الـ ReplicaSets والـ Services و`kubectl -l` كلهم بيعتمدوا عليها. الـ Annotations للمعلومات بس، ومش بتتستخدم في الاختيار.
+</InShort>
+
 ## Introduction
 
 تخيل إن عندك Kubernetes Cluster فيها مئات الـ Pods والـ Services والـ ReplicaSets.
@@ -738,4 +742,13 @@ kubectl get pods -l environment=prod
 <InfoCard variant="summary" title="Services + Annotations" description="الـ Services بتستخدم Selectors لتوجيه الـ traffic، والـ Annotations بتخزن metadata إضافية مش للاختيار." icon="network" tags={["Services", "Metadata"]} />
 </CardGrid>
 
----
+<TryThis>
+  جرّب `kubectl get pods --show-labels`، وبعدين `-l app=nginx`، وبعدها `-l 'env in (dev,test)'`. شوف الفرق في النتيجة.
+</TryThis>
+
+<ReadNext>
+
+- ReplicaSet Fundamentals: إزاي الـ selector بيربط الـ Pods.
+- Service Configuration: الـ Services بتختار الـ Pods بالـ Labels.
+
+</ReadNext>

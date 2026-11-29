@@ -1,0 +1,218 @@
+---
+title: "Network Namespaces in Linux"
+description: "How containers are isolated at the network level using Linux network namespaces: veth pairs, Linux Bridge, routing, NAT and port forwarding, with the steps and commands."
+category: container-orchestration
+order: 66
+level: intermediate
+draft: false
+tags: [kubernetes, networking, linux, containers]
+language: ar
+---
+
+<InShort>
+  الـ **network namespace** بيدّي الـ container network معزولة بالكامل (interfaces وـ routing table وـ ARP table خاصة بيه). بنوصّل الـ namespaces ببعض بـ **veth pair** (كابل virtual)، ولما يبقوا كتير بنستخدم **bridge** (virtual switch). وعشان يوصلوا للـ LAN والـ Internet بنحتاج route + **NAT**، وعشان حد من بره يوصل لهم بنستخدم **port forwarding**.
+</InShort>
+
+## 1. Overview
+
+الـ Docker بيستخدم network namespaces عشان يعمل عزل للـ network. الصفحة دي بتشوف إزاي ده بيتعمل يدوياً على Linux host، لأن نفس الأفكار هي اللي بيبنى عليها الـ container networking بعدها.
+
+## 2. ما هو الـ Namespace؟
+
+لو الـ host بيتك، فالـ **namespaces** هي الأوض اللي بتديها لكل طفل. الأوضة بتوفر privacy: كل طفل مايشوفش غير اللي جوه أوضته، وفاكر إنه الوحيد في البيت. لكن كـ parent إنت شايف كل الأوض وباقي البيت، وتقدر تعمل اتصال بين أوضتين لو حبيت.
+
+لما تعمل container، بتعمله namespace عشان يتعزل: مايشوفش processes الـ host ولا أي containers تانية. وكمان الـ host شايف كل الـ processes بما فيها اللي جوه الـ containers. تقدر تشوف ده: لو عملت list للـ processes من جوه الـ container هتلاقي process واحد بـ ID = 1، ولو عملتها كـ root من الـ host هتلاقي كل الـ processes، ونفس الـ process اللي جوه الـ container بـ ID مختلف. نفس الـ process بـ IDs مختلفة جوه وبره.
+
+## 3. Network Namespace
+
+الـ host عنده interfaces بتوصله بالـ LAN وعنده routing table و ARP table فيهم معلومات عن باقي الـ network. إحنا مش عايزين الـ container يشوف أي حاجة من دي. فلما نعمل container نعمله **network namespace**، فيبقى عنده virtual interfaces و routing table و ARP table خاصة بيه.
+
+### I. إنشاء ومعاينة الـ namespaces
+
+```bash
+# Create two network namespaces
+ip netns add red
+ip netns add blue
+
+# List them
+ip netns
+
+# Interfaces on the host (loopback and eth0)
+ip link
+
+# Run the same command inside the red namespace (two equivalent ways)
+ip netns exec red ip link
+ip -n red link
+```
+
+جوه الـ namespace هتلاقي الـ loopback interface بس، مش `eth0` بتاع الـ host. نفس الكلام على الـ ARP table والـ routing table: لو شغّلت `arp` على الـ host تشوف entries، وجوه الـ namespace مفيش.
+
+<Callout type="note">
+  الطريقة التانية (`ip -n red ...`) بتشتغل بس لو بتشغّل أمر `ip` جوه الـ namespace.
+</Callout>
+
+## 4. ربط Namespaces ببعض (veth pair)
+
+لحد دلوقتي الـ namespaces مالهاش أي connectivity: مالهاش interfaces ومش شايفة network الـ host. زي ما بنوصّل جهازين بكابل، بنوصّل namespaces بـ **virtual ethernet pair (veth)**، كابل virtual له interface على كل طرف.
+
+```bash
+# Create the virtual cable with two ends
+ip link add veth-red type veth peer name veth-blue
+
+# Attach each end to its namespace
+ip link set veth-red netns red
+ip link set veth-blue netns blue
+
+# Assign IP addresses inside each namespace
+ip -n red addr add 192.168.15.1/24 dev veth-red
+ip -n blue addr add 192.168.15.2/24 dev veth-blue
+
+# Bring the interfaces up
+ip -n red link set veth-red up
+ip -n blue link set veth-blue up
+
+# Test connectivity
+ip netns exec red ping 192.168.15.2
+```
+
+لو بصيت على الـ ARP table في namespace الـ red هتلاقي جاره الـ blue (`192.168.15.2`) مع الـ MAC address، والعكس. لكن الـ ARP table بتاعة الـ host مفيهاش أي حاجة عن الـ namespaces الجديدة.
+
+## 5. Linux Bridge: Virtual Switch
+
+الطريقة دي بتنفع مع namespaces اتنين بس. لما يبقوا أكتر محتاجين **virtual network جوه الـ host**، يعني **virtual switch**. فيه حلول كتير زي **Linux Bridge** و **Open vSwitch**، وإحنا هنا بنستخدم Linux Bridge.
+
+```mermaid
+flowchart TB
+    BR(["Bridge v-net-0<br/>192.168.15.5"])
+    R(["red<br/>192.168.15.1"])
+    B(["blue<br/>192.168.15.2"])
+    X(["ns 3<br/>192.168.15.3"])
+    Y(["ns 4<br/>192.168.15.4"])
+
+    R --- BR
+    B --- BR
+    X --- BR
+    Y --- BR
+
+    classDef client fill:#f5efe6,stroke:#b08b62,color:#3d3329,stroke-width:2px
+    classDef service fill:#f3eef4,stroke:#9a7fa0,color:#3e3342,stroke-width:2px
+    class R,B,X,Y client
+    class BR service
+```
+
+### I. إنشاء الـ bridge
+
+```bash
+ip link add v-net-0 type bridge
+ip link set dev v-net-0 up
+```
+
+بالنسبة للـ host، الـ bridge مجرد interface زي `eth0` وبتظهر في `ip link`. وبالنسبة للـ namespaces هي switch يتوصلوا بيه: interface للـ host وswitch للـ namespaces.
+
+### II. نوصّل الـ namespaces بالـ bridge
+
+الكابل القديم (بين red و blue) مابقاش له لزوم، فنمسحه. لما تمسح طرف منه الطرف التاني بيتمسح تلقائياً لأنهم pair:
+
+```bash
+ip link delete veth-red
+```
+
+نعمل كابلات جديدة، الطرف التاني بيتسمى `-br` عشان يتعرف إنه الطرف الموصّل بالـ bridge:
+
+```bash
+# red
+ip link add veth-red type veth peer name veth-red-br
+ip link set veth-red netns red
+ip link set veth-red-br master v-net-0
+
+# blue
+ip link add veth-blue type veth peer name veth-blue-br
+ip link set veth-blue netns blue
+ip link set veth-blue-br master v-net-0
+
+# IPs and up
+ip -n red addr add 192.168.15.1/24 dev veth-red
+ip -n blue addr add 192.168.15.2/24 dev veth-blue
+ip -n red link set veth-red up
+ip -n blue link set veth-blue up
+```
+
+وبنفس الطريقة نوصّل الـ namespaces الباقية، فتبقى الأربعة بعناوين `192.168.15.1` و `.2` و `.3` و `.4` وكلهم يتواصلوا.
+
+## 6. الوصول من الـ Host للـ Namespaces
+
+الـ host على network `192.168.1.0` (عنوانه `192.168.1.2`) والـ namespaces على `192.168.15.0`، فمش هيوصل لهم. بما إن الـ bridge هو interface للـ host، نديه IP على network الـ namespaces:
+
+```bash
+ip addr add 192.168.15.5/24 dev v-net-0
+```
+
+بعدها الـ host يقدر يعمل ping للـ namespace الـ red.
+
+لكن الـ network دي لسه **private جوه الـ host**: الـ namespaces مش بتوصل لبره ولا حد من بره بيوصل لها. الباب الوحيد للعالم الخارجي هو الـ ethernet port بتاع الـ host.
+
+## 7. الخروج للـ LAN والـ Internet
+
+لو في host تاني على الـ LAN بعنوان `192.168.1.3` وعملنا ping له من namespace الـ blue، الـ blue يلاقي إن الـ network دي (`192.168.1`) غير network بتاعه (`192.168.15`)، يبص في routing table ومالقاش حاجة، فيرجع **Network is unreachable**.
+
+### I. Gateway عن طريق الـ host
+
+الـ host هو الـ gateway لأنه عنده interface على الـ network المحلية للـ namespace (`192.168.15.5`) وكمان interface على الـ LAN. نضيف route في الـ blue:
+
+```bash
+ip netns exec blue ip route add 192.168.1.0/24 via 192.168.15.5
+```
+
+مهم: الـ gateway لازم يكون reachable من الـ namespace، يعني `192.168.15.5` مش `192.168.1.2` (الـ blue مايقدرش يوصل إلا للـ gateway اللي في network بتاعه).
+
+### II. NAT
+
+لسه مفيش response، لأن الـ IPs الـ private بتاعة الـ namespaces مجهولة للـ network اللي بره فمش قادرة ترد عليها. محتاجين **NAT** على الـ host اللي شغال كـ gateway، عشان يبعت الرسايل للـ LAN باسمه وبعنوانه هو. بنعمل ده بـ iptables: rule في الـ NAT table وفي chain الـ postrouting تعمل **masquerade** وتستبدل الـ source address لأي packet جاي من `192.168.15.0` بعنوان الـ host:
+
+```bash
+iptables -t nat -A POSTROUTING -s 192.168.15.0/24 -j MASQUERADE
+```
+
+وبكده أي حد بره بيفتكر إن الـ packets جاية من الـ host مش من الـ namespaces، والـ ping بيشتغل.
+
+### III. الـ Internet
+
+لو الـ LAN موصّل بالـ Internet وجربنا `ping 8.8.8.8` من الـ blue هنلاقي نفس رسالة الـ unreachable، لأن الـ routing table فيها route لـ `192.168.1` بس. بما إن الـ namespaces تقدر توصل لأي network الـ host يوصل لها، نضيف **default gateway** يشاور على الـ host:
+
+```bash
+ip netns exec blue ip route add default via 192.168.15.5
+```
+
+## 8. الوصول من بره للـ Namespaces (Port Forwarding)
+
+افرض إن الـ blue بيشغّل web application على port 80. دلوقتي الـ namespaces على private network ومحدش بره يعرف عنها، فتقدر توصلها من الـ host بس. لو عملت ping من host على network تانية مش هتوصل، لأنه مايعرفش الـ network دي.
+
+عندك اختيارين:
+
+1. تعرّف الـ host التاني بالـ network الخاصة: تضيف عنده route إن `192.168.15.0` ممكن توصل لها عن طريق الـ host `192.168.1.2`. **مش بنحب نعمل كده.**
+2. تضيف **port forwarding rule** بـ iptables: أي traffic جاي على port 80 على الـ host يتبعت لـ port 80 على الـ IP بتاع namespace الـ blue:
+
+```bash
+iptables -t nat -A PREROUTING -p tcp --dport 80 -j DNAT --to-destination 192.168.15.2:80
+```
+
+<Callout type="note" title="ملاحظة على الأوامر">
+  المحاضرة وصفت الـ rules بالكلام (masquerade في الـ postrouting chain، و port forwarding من 80 لـ 80). صيغة الأمرين الأخيرين هي الصيغة القياسية لـ iptables للوصف ده.
+</Callout>
+
+## 9. Key Takeaways
+
+<Summary>
+- الـ network namespace بيعزل interfaces و routing table و ARP table الخاصة بالـ container.
+- `ip netns add` لإنشاء، و `ip netns exec <ns>` أو `ip -n <ns>` لتشغيل أمر جواه.
+- **veth pair** = كابل virtual بين namespaces، والـ **bridge** (Linux Bridge) = virtual switch لما يبقوا أكتر من اتنين.
+- للخروج: route (default gateway) + **NAT (MASQUERADE)**. للدخول: **port forwarding (DNAT)**.
+</Summary>
+
+> **Remember:** الـ bridge بالنسبة للـ host interface، وبالنسبة للـ namespaces switch. وده بالظبط اللي الـ Docker بيعمله ورا الستار.
+
+<ReadNext>
+
+- [Docker Networking](/docs/container-orchestration/kubernetes/networking/docker-networking)
+
+</ReadNext>

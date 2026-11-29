@@ -16,6 +16,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  قبل صيانة Node: `cordon` بيمنع Pods جديدة، و`drain` بيخلي الـ Pods الموجودة تتنقل لـ Nodes تانية، و`uncordon` بيرجّع الـ Node للخدمة بعد ما تخلص.
+</InShort>
+
 ## Overview
 
 أثناء إدارة Kubernetes Cluster، ممكن نحتاج نخرج Node مؤقتًا من الخدمة علشان ننفذ أعمال صيانة، زي:
@@ -541,7 +545,7 @@ kubectl get events -A --sort-by=.metadata.creationTimestamp
 
 </CardGrid>
 
-## Summary
+<Summary>
 
 صيانة الـ Node بشكل آمن بتعتمد على فهم الفرق بين الأوامر الثلاثة:
 
@@ -550,3 +554,12 @@ kubectl get events -A --sort-by=.metadata.creationTimestamp
 - **Uncordon:** يعيد السماح بجدولة Pods جديدة، لكنه لا يعيد الـ Pods القديمة إلى مكانها تلقائيًا.
 
 وأهم قاعدة عملية: **نجاح أمر الصيانة مش كفاية لوحده؛ لازم تتحقق من حالة الـ Node والـ Workloads قبل العملية وبعدها.**
+
+</Summary>
+
+<ReadNext>
+
+- [Kubernetes Releases — Versions & Compatibility](/docs/container-orchestration/kubernetes/cluster-maintenance/kubernetes-releases-and-versions)
+- [Cluster Upgrade Process](/docs/container-orchestration/kubernetes/cluster-maintenance/cluster-upgrade-process)
+
+</ReadNext>

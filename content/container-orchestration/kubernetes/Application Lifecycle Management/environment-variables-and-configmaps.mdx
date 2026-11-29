@@ -12,6 +12,10 @@ draft: false
 language: ar
 ---
 
+<InShort>
+  تقدر تمرر إعدادات التطبيق عن طريق `env` مباشرة، أو تفصلها في **ConfigMap** وتستخدمها في أكتر من Pod. الـ ConfigMap للإعدادات العادية بس، والبيانات الحساسة مكانها الـ Secrets.
+</InShort>
+
 ## 1. Overview
 
 أي Application بيحتاج Configuration عشان يشتغل بالشكل المطلوب. ممكن يحتاج اسم الـ Database، أو الـ API endpoint، أو الـ Application mode، أو قيمة تحدد طريقة عرض البيانات.
@@ -844,3 +848,10 @@ ConfigMaps مخصصة للبيانات غير الحساسة، أما البيا
 
   </InfoCard>
 </CardGrid>
+
+<ReadNext>
+
+- [Kubernetes Secrets](/docs/container-orchestration/kubernetes/application-lifecycle-management/secrets)
+- [Encrypting Secret Data at Rest](/docs/container-orchestration/kubernetes/application-lifecycle-management/encrypting-secret-data-at-rest)
+
+</ReadNext>
