@@ -7,3 +7,9 @@
 /manifest.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
   Cache-Control: no-cache, must-revalidate
+
+/note-extras.js
+  Cache-Control: no-cache, must-revalidate
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

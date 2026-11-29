@@ -14,7 +14,7 @@
  * - Serialized FIFO (First-In, First-Out) eviction based on Cache Storage insertion order.
  */
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v3';
 const SHELL_CACHE = `ops-handbook-shell-${CACHE_VERSION}`;
 const PAGES_CACHE = `ops-handbook-pages-${CACHE_VERSION}`;
 const ASSETS_CACHE = `ops-handbook-assets-${CACHE_VERSION}`;
@@ -24,6 +24,8 @@ const CURRENT_CACHES = [SHELL_CACHE, PAGES_CACHE, ASSETS_CACHE];
 const PRECACHE_SHELL = [
   '/offline.html',
   '/manifest.webmanifest',
+  '/fonts/gaegu-latin-400.woff2',
+  '/fonts/gaegu-latin-700.woff2',
   '/logo/mark-light.svg',
   '/logo/mark-dark.svg',
   '/icons/icon-192.png',
@@ -95,7 +97,7 @@ self.addEventListener('fetch', (event) => {
   // 1. Navigation requests (HTML pages) — Network-First with Cache Fallback
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((networkResponse) => {
           // Never cache failed responses, error pages, or non-HTML responses
           if (
@@ -218,13 +220,14 @@ self.addEventListener('fetch', (event) => {
   // Prefers fresh assets online so brand/image updates reflect immediately on deployment.
   if (
     url.pathname.startsWith('/icons/') ||
+    url.pathname.startsWith('/fonts/') ||
     url.pathname.startsWith('/logo/') ||
     url.pathname.startsWith('/images/') ||
     url.pathname.startsWith('/og/') ||
     url.pathname.endsWith('.woff2')
   ) {
     event.respondWith(
-      fetch(request)
+      fetch(request, /\.(js|css)$/.test(url.pathname) ? { cache: 'no-cache' } : undefined)
         .then(async (networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
@@ -261,5 +264,5 @@ self.addEventListener('fetch', (event) => {
   }
 
   // All other requests (e.g. /pdf/*, /rss.xml, /sitemap.xml) pass through directly to network
-  event.respondWith(fetch(request));
+  event.respondWith(fetch(request, /\.(js|css)$/.test(url.pathname) ? { cache: 'no-cache' } : undefined));
 });
