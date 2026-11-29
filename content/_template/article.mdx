@@ -72,7 +72,12 @@ echo "example"
 {/*
   COMPONENT CHEATSHEET (MDX components need NO import — only assets do):
 
-  <Callout type="note|tip|warning|lab" title="Optional custom title">Text</Callout>
+  <Callout type="note|tip|warning|danger|example|lab" title="Optional custom title">Text</Callout>
+  <InShort>2-3 sentences: the whole page in 30 seconds (put it first).</InShort>
+  <Mistake title="Optional">One common mistake and the fix.</Mistake>
+  <Summary>- takeaway one{'\n'}- takeaway two (use a markdown list)</Summary>
+  <TryThis>A small hands-on exercise.</TryThis>
+  <ReadNext>- Link or topic to read after this page</ReadNext>
   <Steps><li>Step one</li><li>Step two</li></Steps>
   <Figure src={importedImage} alt="Description" caption="Optional caption" />
   <PdfCard href={importedPdf} title="Optional title" />
