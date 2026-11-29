@@ -1,0 +1,270 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+---
+
+<BaseLayout title="Settings | Ops Handbook" description="Back up, restore or clear everything you saved in this browser.">
+  <Header />
+  <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-6">
+    <div class="sg" data-sg>
+      <section class="sg-head">
+        <a class="sg-back" href="/study">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          My Study
+        </a>
+        <span class="sg-eyebrow">Your data</span>
+        <h1>Settings</h1>
+        <p>Everything you save here (pen drawings, sticky notes, bookmarks, interview marks and notebooks) stays in this browser. Export a backup file so nothing is lost if browser data is cleared, and import it on any device.</p>
+      </section>
+
+      <section class="sg-card">
+        <header>
+          <h2>What is saved</h2>
+          <span class="sg-backup" data-backup></span>
+        </header>
+        <ul class="sg-rows" data-rows></ul>
+      </section>
+
+      <div class="sg-two">
+        <section class="sg-card">
+          <h2>Export</h2>
+          <p>Download one file with all of the data above. Keep it somewhere safe, like your cloud drive.</p>
+          <div class="sg-act">
+            <button type="button" class="sg-btn" data-export>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+              Export backup
+            </button>
+            <button type="button" class="sg-btn sg-btn--ghost" data-copy>Copy as text</button>
+          </div>
+          <p class="sg-msg" data-msg-ex aria-live="polite"></p>
+        </section>
+
+        <section class="sg-card">
+          <h2>Import</h2>
+          <p>Pick a backup file you exported before. You will see what is inside before anything changes.</p>
+          <label class="sg-drop" data-drop>
+            <input type="file" accept="application/json,.json" data-file hidden />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/></svg>
+            <b>Choose a backup file</b>
+            <small>or drop it here</small>
+          </label>
+          <div class="sg-prev" data-prev hidden>
+            <h3 data-prev-t></h3>
+            <ul data-prev-l></ul>
+            <div class="sg-mode" role="radiogroup" aria-label="How to import">
+              <label><input type="radio" name="mode" value="merge" checked /><span><b>Merge</b><small>Keep what is here and add what is in the file. For the same page or notebook, the newer one wins.</small></span></label>
+              <label><input type="radio" name="mode" value="replace" /><span><b>Replace</b><small>Remove everything here first, then load the file.</small></span></label>
+            </div>
+            <div class="sg-act">
+              <button type="button" class="sg-btn" data-apply>Import now</button>
+              <button type="button" class="sg-btn sg-btn--ghost" data-cancel>Cancel</button>
+            </div>
+          </div>
+          <p class="sg-msg" data-msg-im aria-live="polite"></p>
+        </section>
+      </div>
+
+      <section class="sg-card sg-danger">
+        <div>
+          <h2>Clear all my data</h2>
+          <p>Removes everything listed above from this browser. Export a backup first if you might want it back.</p>
+        </div>
+        <button type="button" class="sg-btn sg-btn--danger" data-clear>Clear everything</button>
+      </section>
+
+      <div class="sg-dlg" data-dlg hidden>
+        <div class="box" role="dialog" aria-modal="true" aria-labelledby="sg-dt">
+          <h2 id="sg-dt" data-dt></h2>
+          <p data-dp></p>
+          <div class="ac"><button type="button" data-no>Cancel</button><button type="button" class="del" data-yes></button></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  import { KEYS, LABELS, snapshot } from '../scripts/study-store';
+
+  const root = document.querySelector<HTMLElement>('[data-sg]')!;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const LAST = 'ops-handbook:lastexport';
+  const byKey: Record<string, string> = Object.fromEntries(Object.entries(KEYS).map(([n, k]) => [k, n]));
+
+  const countOf = (name: string, v: any): string => {
+    if (v == null) return 'empty';
+    const n = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`;
+    if (name === 'bookmarks') return n(Object.keys(v).length, 'page', 'pages');
+    if (name === 'iq') return n(Object.keys(v).length, 'question', 'questions');
+    if (name === 'notes') return n(Object.values(v).reduce((a: number, l: any) => a + (l?.length || 0), 0) as number, 'note', 'notes');
+    if (name === 'pen') return n(Object.keys(v).length, 'page', 'pages');
+    if (name === 'study') return n(v.pages?.length || 0, 'notebook', 'notebooks');
+    return 'saved';
+  };
+  const SHOW = ['bookmarks', 'iq', 'notes', 'pen', 'study'];
+
+  function render() {
+    const snap = snapshot().data;
+    const rows = q('[data-rows]'); rows.innerHTML = '';
+    let total = 0;
+    SHOW.forEach((name) => {
+      const k = (KEYS as any)[name]; const v = snap[k];
+      const bytes = localStorage.getItem(k)?.length || 0; total += bytes;
+      const li = document.createElement('li');
+      li.innerHTML = '<b></b><span></span>';
+      li.querySelector('b')!.textContent = LABELS[name];
+      li.querySelector('span')!.textContent = v == null ? 'Nothing yet' : countOf(name, v);
+      if (v == null) li.classList.add('none');
+      rows.appendChild(li);
+    });
+    const last = Number(localStorage.getItem(LAST) || 0);
+    const bk = q('[data-backup]');
+    if (!total) { bk.textContent = ''; bk.className = 'sg-backup'; }
+    else if (!last) { bk.textContent = 'Never backed up'; bk.className = 'sg-backup warn'; }
+    else {
+      const d = Math.floor((Date.now() - last) / 86400000);
+      bk.textContent = d < 1 ? 'Backed up today' : `Last backup ${d} d ago`;
+      bk.className = 'sg-backup' + (d > 14 ? ' warn' : ' ok');
+    }
+  }
+
+  const say = (sel: string, t: string, bad = false) => { const e = q(sel); e.textContent = t; e.classList.toggle('bad', bad); };
+
+  // Export
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  q('[data-export]').addEventListener('click', () => {
+    const snap = snapshot();
+    if (!Object.keys(snap.data).length) return say('[data-msg-ex]', 'There is nothing to export yet.', true);
+    const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ops-handbook-backup-${stamp()}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    localStorage.setItem(LAST, String(Date.now()));
+    say('[data-msg-ex]', `Downloaded ops-handbook-backup-${stamp()}.json`); render();
+  });
+  q('[data-copy]').addEventListener('click', async () => {
+    const snap = snapshot();
+    if (!Object.keys(snap.data).length) return say('[data-msg-ex]', 'There is nothing to copy yet.', true);
+    try { await navigator.clipboard.writeText(JSON.stringify(snap)); localStorage.setItem(LAST, String(Date.now())); say('[data-msg-ex]', 'Copied. Paste it into a note or a file to keep it.'); render(); }
+    catch { say('[data-msg-ex]', 'Copy was blocked by the browser. Use Export backup instead.', true); }
+  });
+
+  // Import
+  let pending: Record<string, any> | null = null;
+  const prev = q('[data-prev]');
+  const reset = () => { pending = null; prev.hidden = true; q<HTMLInputElement>('[data-file]').value = ''; };
+  const parse = (text: string) => {
+    let j: any;
+    try { j = JSON.parse(text); } catch { return say('[data-msg-im]', 'That file is not a valid backup (it is not JSON).', true); }
+    if (!j || j.app !== 'ops-handbook' || typeof j.data !== 'object' || !j.data) return say('[data-msg-im]', 'That file is not an Ops Handbook backup.', true);
+    const data: Record<string, any> = {};
+    Object.entries(j.data).forEach(([k, v]) => { if (byKey[k]) data[k] = v; });
+    if (!Object.keys(data).length) return say('[data-msg-im]', 'The backup has no data this site can use.', true);
+    pending = data; say('[data-msg-im]', '');
+    q('[data-prev-t]').textContent = `Backup from ${j.exportedAt ? new Date(j.exportedAt).toLocaleString() : 'unknown date'}`;
+    const l = q('[data-prev-l]'); l.innerHTML = '';
+    SHOW.forEach((name) => {
+      const k = (KEYS as any)[name]; if (!(k in data)) return;
+      const li = document.createElement('li'); li.textContent = `${LABELS[name]}: ${countOf(name, data[k])}`; l.appendChild(li);
+    });
+    prev.hidden = false;
+  };
+  const fileEl = q<HTMLInputElement>('[data-file]');
+  fileEl.addEventListener('change', async () => { const f = fileEl.files?.[0]; if (f) parse(await f.text()); });
+  const drop = q('[data-drop]');
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', async (e) => { const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) parse(await f.text()); });
+  q('[data-cancel]').addEventListener('click', () => { reset(); say('[data-msg-im]', ''); });
+
+  const merge = (k: string, cur: any, inc: any): any => {
+    if (cur == null) return inc;
+    if (k === KEYS.study) {
+      const m = new Map<string, any>((cur.pages || []).map((p: any) => [p.id, p]));
+      (inc.pages || []).forEach((p: any) => { const o = m.get(p.id); if (!o || (p.t || 0) >= (o.t || 0)) m.set(p.id, p); });
+      return { pages: [...m.values()] };
+    }
+    if (k === KEYS.bookmarks || k === KEYS.iq) {
+      const out = { ...cur };
+      Object.entries(inc).forEach(([p, v]: [string, any]) => { if (!out[p] || (v.t || 0) >= (out[p].t || 0)) out[p] = v; });
+      return out;
+    }
+    if (k === KEYS.notes || k === KEYS.pen) return { ...cur, ...inc };
+    return cur; // settings-like keys: keep what is here
+  };
+
+  // Confirm dialog
+  const dlg = q('[data-dlg]'); let onYes: (() => void) | null = null;
+  const ask = (t: string, p: string, yes: string, fn: () => void) => { q('[data-dt]').textContent = t; q('[data-dp]').textContent = p; q('[data-yes]').textContent = yes; onYes = fn; dlg.hidden = false; q<HTMLButtonElement>('[data-no]').focus(); };
+  q('[data-no]').addEventListener('click', () => { dlg.hidden = true; });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') dlg.hidden = true; });
+  q('[data-yes]').addEventListener('click', () => { dlg.hidden = true; onYes?.(); });
+
+  q('[data-apply]').addEventListener('click', () => {
+    if (!pending) return;
+    const mode = (root.querySelector<HTMLInputElement>('input[name=mode]:checked')?.value) || 'merge';
+    const doIt = () => {
+      const data = pending!;
+      if (mode === 'replace') Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
+      Object.entries(data).forEach(([k, v]) => {
+        let cur: any = null; try { cur = JSON.parse(localStorage.getItem(k) || 'null'); } catch { cur = null; }
+        localStorage.setItem(k, JSON.stringify(mode === 'replace' ? v : merge(k, cur, v)));
+      });
+      reset(); render(); say('[data-msg-im]', mode === 'replace' ? 'Done. Your data was replaced with the backup.' : 'Done. The backup was merged into your data.');
+    };
+    if (mode === 'replace') ask('Replace everything?', 'All data currently saved in this browser will be removed and replaced with the backup file.', 'Replace', doIt); else doIt();
+  });
+
+  q('[data-clear]').addEventListener('click', () => {
+    ask('Clear all your data?', 'Pen drawings, sticky notes, bookmarks, interview marks and notebooks will be removed from this browser. This cannot be undone.', 'Clear everything', () => {
+      Object.values(KEYS).forEach((k) => localStorage.removeItem(k)); render(); say('[data-msg-im]', ''); say('[data-msg-ex]', 'All data was cleared.');
+    });
+  });
+  render();
+</script>
+
+<style is:global>
+  .sg { max-width: 980px; margin: 0 auto; padding: 8px 0 56px; color: var(--c-text); display: flex; flex-direction: column; gap: 16px; }
+  .sg-head { padding: 18px 0 6px; }
+  .sg-back { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font-weight: 700; font-size: 14px; text-decoration: none; margin-bottom: 14px; transition: border-color .15s, transform .15s; }
+  .sg-back:hover { border-color: var(--c-accent); transform: translateX(-2px); } .sg-back svg { width: 16px; height: 16px; }
+  .sg-eyebrow { display: block; font-family: var(--font-hand, inherit); font-size: 1.15rem; color: var(--c-accent-ink); transform: rotate(-1deg); width: max-content; }
+  .sg-head h1 { margin: 2px 0 8px; font-size: clamp(2.1rem, 5vw, 3.2rem); line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
+  .sg-head p { margin: 0; color: var(--c-muted); max-width: 680px; line-height: 1.6; }
+  .sg-card { padding: 22px; border-radius: 24px; border: 1.5px solid var(--c-border); background: var(--c-surface); box-shadow: var(--c-shadow-card); }
+  .sg-card h2 { margin: 0 0 6px; font-size: 1.15rem; font-weight: 800; } .sg-card p { margin: 0 0 14px; color: var(--c-muted); font-size: 14px; line-height: 1.55; }
+  .sg-card > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; } .sg-card > header h2 { margin: 0; }
+  .sg-backup { padding: 3px 12px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--c-accent-soft); color: var(--c-accent-ink); }
+  .sg-backup:empty { display: none; } .sg-backup.warn { background: #f6dcb0; color: #7a4a05; } .sg-backup.ok { background: #d6ebd9; color: #1f6b3d; }
+  .dark .sg-backup.warn { background: #4a3514; color: #f0c070; } .dark .sg-backup.ok { background: #173a26; color: #7fd1a0; }
+  .sg-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; }
+  .sg-rows li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--c-border-light); background: var(--c-surface-alt); font-size: 14px; }
+  .sg-rows li span { color: var(--c-accent-ink); font-weight: 700; } .sg-rows li.none span { color: var(--c-muted); font-weight: 500; }
+  .sg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .sg-act { display: flex; flex-wrap: wrap; gap: 10px; }
+  .sg-btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--c-accent-fill); color: #fff; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--c-accent-fill) 70%, #000); transition: transform .15s, box-shadow .15s; }
+  .dark .sg-btn { color: #111; } .sg-btn svg { width: 18px; height: 18px; }
+  .sg-btn:hover { transform: translateY(-1px); } .sg-btn:active { transform: translateY(2px); box-shadow: none; }
+  .sg-btn--ghost { background: var(--c-surface); color: var(--c-text) !important; border: 1.5px solid var(--c-border); box-shadow: none; }
+  .sg-btn--danger { background: transparent; color: #c62828 !important; border: 1.5px solid #c62828; box-shadow: none; }
+  .sg-btn--danger:hover { background: #c62828; color: #fff !important; }
+  .sg-msg { margin: 12px 0 0 !important; font-size: 13px !important; font-weight: 600; color: #2e8b57 !important; min-height: 1em; } .sg-msg.bad { color: #c62828 !important; }
+  .sg-drop { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 22px 14px; border-radius: 18px; border: 2px dashed var(--c-border); color: var(--c-muted); cursor: pointer; text-align: center; transition: border-color .15s, background .15s; }
+  .sg-drop:hover, .sg-drop.over { border-color: var(--c-accent); background: var(--c-accent-soft); }
+  .sg-drop svg { width: 26px; height: 26px; color: var(--c-accent-ink); } .sg-drop b { color: var(--c-text); } .sg-drop small { font-size: 12px; }
+  .sg-prev { margin-top: 14px; padding: 14px; border-radius: 16px; background: var(--c-surface-alt); border: 1px solid var(--c-border-light); }
+  .sg-prev[hidden] { display: none; }
+  .sg-prev h3 { margin: 0 0 6px; font-size: 14px; font-weight: 800; } .sg-prev ul { margin: 0 0 12px; padding-inline-start: 18px; font-size: 13px; color: var(--c-muted); }
+  .sg-mode { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .sg-mode label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--c-border); cursor: pointer; }
+  .sg-mode label:has(input:checked) { border-color: var(--c-accent); background: var(--c-accent-soft); }
+  .sg-mode b { display: block; font-size: 14px; } .sg-mode small { color: var(--c-muted); font-size: 12px; line-height: 1.45; } .sg-mode input { margin-top: 4px; accent-color: var(--c-accent); }
+  .sg-danger { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; border-color: color-mix(in srgb, #c62828 45%, var(--c-border)); } .sg-danger p { margin: 0; }
+  .sg-dlg { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .5); padding: 20px; } .sg-dlg[hidden] { display: none; }
+  .sg-dlg .box { max-width: 380px; padding: 22px 24px; border-radius: 20px; background: var(--c-surface); border: 1px solid var(--c-border); box-shadow: 0 20px 50px rgba(0, 0, 0, .4); }
+  .sg-dlg h2 { margin: 0 0 6px; font-size: 1.15rem; font-weight: 800; } .sg-dlg p { margin: 0 0 18px; font-size: 14px; color: var(--c-muted); line-height: 1.5; }
+  .sg-dlg .ac { display: flex; justify-content: flex-end; gap: 10px; }
+  .sg-dlg button { font: inherit; font-weight: 700; padding: 8px 18px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface-alt); color: var(--c-text); cursor: pointer; }
+  .sg-dlg .del { background: #c62828; border-color: #c62828; color: #fff; }
+  @media (max-width: 760px) { .sg-two { grid-template-columns: 1fr; } .sg-danger .sg-btn { width: 100%; justify-content: center; } }
+  @media (prefers-reduced-motion: reduce) { .sg * { transition: none !important; } }
+</style>

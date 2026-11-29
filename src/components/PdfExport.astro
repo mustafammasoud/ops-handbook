@@ -1,0 +1,193 @@
+---
+/**
+ * PdfExport.astro: "Save as PDF" for one docs page, with full control.
+ * Free and client-side: it builds a clean copy of the article (only the
+ * chosen sections and content types), applies the chosen paper, margins,
+ * text size and theme, then opens the browser print dialog where
+ * "Save as PDF" writes the file. This keeps Arabic and code correct.
+ */
+---
+<button type="button" class="article-action" data-pdf-open title="Save this page as a PDF">
+  <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+  Save as PDF
+</button>
+
+<dialog class="pdfx card notebook-card" data-pdf-dialog aria-labelledby="pdfx-h">
+  <form method="dialog" class="pdfx-in" data-pdf-form>
+    <div class="pdfx-head">
+      <h2 id="pdfx-h">Save as PDF</h2>
+      <button type="button" class="pdfx-x" data-pdf-close aria-label="Close">✕</button>
+    </div>
+    <div class="pdfx-body">
+      <fieldset>
+        <legend>Sections</legend>
+        <div class="pdfx-mini"><button type="button" data-pdf-all>All</button><button type="button" data-pdf-none>None</button></div>
+        <div class="pdfx-list" data-pdf-sections></div>
+      </fieldset>
+      <fieldset>
+        <legend>Include</legend>
+        <label><input type="checkbox" name="cover" checked /> Title block</label>
+        <label><input type="checkbox" name="code" checked /> Code blocks</label>
+        <label><input type="checkbox" name="cards" checked /> Callouts and cards</label>
+        <label><input type="checkbox" name="tables" checked /> Tables</label>
+        <label><input type="checkbox" name="media" checked /> Images and diagrams</label>
+        <label><input type="checkbox" name="breaks" /> Each section on a new page</label>
+      </fieldset>
+      <fieldset>
+        <legend>Page</legend>
+        <div class="pdfx-row"><span>Paper</span><div class="pdfx-seg" data-seg="paper"><button type="button" data-v="A4">A4</button><button type="button" data-v="Letter">Letter</button></div></div>
+        <div class="pdfx-row"><span>Orientation</span><div class="pdfx-seg" data-seg="orient"><button type="button" data-v="portrait">Portrait</button><button type="button" data-v="landscape">Landscape</button></div></div>
+        <div class="pdfx-row"><span>Margins</span><div class="pdfx-seg" data-seg="margin"><button type="button" data-v="8mm">Narrow</button><button type="button" data-v="15mm">Normal</button><button type="button" data-v="25mm">Wide</button></div></div>
+        <div class="pdfx-row"><span>Text size</span><div class="pdfx-seg" data-seg="size"><button type="button" data-v="0.9">Small</button><button type="button" data-v="1">Normal</button><button type="button" data-v="1.15">Large</button></div></div>
+        <div class="pdfx-row"><span>Theme</span><div class="pdfx-seg" data-seg="theme"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
+      </fieldset>
+    </div>
+    <div class="pdfx-foot">
+      <span class="pdfx-hint">In the print window, choose "Save as PDF".</span>
+      <button type="button" class="pdfx-go" data-pdf-go>Create PDF</button>
+    </div>
+  </form>
+</dialog>
+
+<style is:global>
+  /* ---- print: only the generated copy ---- */
+  #pdf-root { display: none; }
+  @media print {
+    body.pdf-printing > *:not(#pdf-root) { display: none !important; }
+    body.pdf-printing #pdf-root { display: block; }
+    body.pdf-printing { background: var(--c-bg) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body.pdf-printing::after { display: none !important; }
+    body.pdf-printing { background-image: none !important; }
+    #pdf-root { font-size: calc(16px * var(--pdf-size, 1)); line-height: 1.7; color: var(--c-text-body); }
+    #pdf-root .pdf-cover { border-bottom: 1px solid var(--c-border); padding-bottom: 14px; margin-bottom: 22px; }
+    #pdf-root .pdf-cover h1 { font-size: 2.2em; margin: 4px 0 8px; }
+    #pdf-root .pdf-meta { font-size: .85em; color: var(--c-muted); }
+    #pdf-root article { max-width: none !important; width: 100%; }
+    #pdf-root .pdf-brk { break-before: page; }
+    #pdf-root pre, #pdf-root table, #pdf-root .card, #pdf-root .notebook-card, #pdf-root figure { break-inside: avoid; }
+    #pdf-root pre { white-space: pre-wrap; word-break: break-word; }
+    #pdf-root .card:hover, #pdf-root .notebook-card:hover { transform: none; }
+    #pdf-root .pdf-off { display: none !important; }
+    #pdf-root .docs-notebook, #pdf-root .prose { background-image: none !important; }
+    html:has(body.pdf-printing) { background: var(--c-bg) !important; }
+  }
+</style>
+
+<script>
+  type Opts = { paper: string; orient: string; margin: string; size: string; theme: string; cover: boolean; code: boolean; cards: boolean; tables: boolean; media: boolean; breaks: boolean };
+  const DEF: Opts = { paper: 'A4', orient: 'portrait', margin: '15mm', size: '1', theme: 'light', cover: true, code: true, cards: true, tables: true, media: true, breaks: false };
+  const KEY = 'hb-pdf-opts';
+  const dlg = document.querySelector<HTMLDialogElement>('[data-pdf-dialog]');
+  const openBtn = document.querySelector<HTMLElement>('[data-pdf-open]');
+  const article = document.querySelector<HTMLElement>('article.prose');
+  if (dlg && openBtn && article) {
+    let opts: Opts = { ...DEF };
+    try { opts = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+    const form = dlg.querySelector<HTMLFormElement>('[data-pdf-form]')!;
+    const secBox = dlg.querySelector<HTMLElement>('[data-pdf-sections]')!;
+    const kids = () => Array.from(article.children) as HTMLElement[];
+    const h2s = () => kids().filter((k) => k.tagName === 'H2');
+    const txt = (h: HTMLElement) => { const c = h.cloneNode(true) as HTMLElement; c.querySelectorAll('a[href^="#"], .anchor, svg').forEach((n) => n.remove()); return (c.textContent || '').replace(/#\s*$/, '').trim(); };
+
+    function syncSeg() {
+      dlg!.querySelectorAll<HTMLElement>('[data-seg]').forEach((seg) => {
+        const k = seg.dataset.seg as keyof Opts;
+        seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(String(opts[k]) === b.dataset.v)));
+      });
+      (['cover', 'code', 'cards', 'tables', 'media', 'breaks'] as const).forEach((n) => {
+        const el = form.elements.namedItem(n) as HTMLInputElement | null;
+        if (el) el.checked = !!opts[n];
+      });
+    }
+    function buildSections() {
+      secBox.innerHTML = '';
+      const list = h2s();
+      const pre = document.createElement('label');
+      pre.innerHTML = '<input type="checkbox" data-sec="intro" checked /> <span>Introduction (before the first heading)</span>';
+      secBox.appendChild(pre);
+      list.forEach((h, i) => {
+        const l = document.createElement('label');
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true; cb.dataset.sec = String(i);
+        const sp = document.createElement('span'); sp.textContent = txt(h); sp.dir = 'auto';
+        l.append(cb, sp); secBox.appendChild(l);
+      });
+    }
+    openBtn.addEventListener('click', () => { buildSections(); syncSeg(); dlg.showModal(); });
+    dlg.querySelector('[data-pdf-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.querySelectorAll<HTMLElement>('[data-seg] button').forEach((b) => b.addEventListener('click', () => {
+      const k = (b.closest('[data-seg]') as HTMLElement).dataset.seg as keyof Opts;
+      (opts as any)[k] = b.dataset.v; syncSeg();
+    }));
+    dlg.querySelector('[data-pdf-all]')!.addEventListener('click', () => secBox.querySelectorAll<HTMLInputElement>('input').forEach((c) => (c.checked = true)));
+    dlg.querySelector('[data-pdf-none]')!.addEventListener('click', () => secBox.querySelectorAll<HTMLInputElement>('input').forEach((c) => (c.checked = false)));
+
+    dlg.querySelector('[data-pdf-go]')!.addEventListener('click', () => {
+      (['cover', 'code', 'cards', 'tables', 'media', 'breaks'] as const).forEach((n) => { opts[n] = (form.elements.namedItem(n) as HTMLInputElement).checked; });
+      try { localStorage.setItem(KEY, JSON.stringify(opts)); } catch {}
+      const picks = Array.from(secBox.querySelectorAll<HTMLInputElement>('input')).map((c) => c.checked);
+      const [introOn, ...secOn] = picks;
+      dlg.close();
+      makePdf(introOn, secOn);
+    });
+
+    function makePdf(introOn: boolean, secOn: boolean[]) {
+      const root = document.createElement('div');
+      root.id = 'pdf-root';
+      root.dir = article!.getAttribute('dir') || 'ltr';
+      if (opts.cover) {
+        const head = document.querySelector('main header');
+        const cover = document.createElement('div');
+        cover.className = 'pdf-cover';
+        const h1 = document.querySelector('main h1');
+        const d = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        cover.innerHTML = '<div class="pdf-meta" dir="ltr"></div><h1 dir="auto"></h1>';
+        (cover.querySelector('h1') as HTMLElement).textContent = h1?.textContent || document.title;
+        (cover.querySelector('.pdf-meta') as HTMLElement).textContent = 'Ops Handbook · ' + d;
+        const p = head?.querySelector('p.mt-3');
+        if (p) { const pe = document.createElement('p'); pe.dir = 'auto'; pe.textContent = p.textContent; cover.appendChild(pe); }
+        root.appendChild(cover);
+      }
+      const art = article!.cloneNode(true) as HTMLElement;
+      art.querySelectorAll('[id^="nlayer"], .snote').forEach((n) => n.remove());
+      let sec = -1; // -1 = intro
+      Array.from(art.children).forEach((el) => {
+        const e = el as HTMLElement;
+        if (e.tagName === 'H2') { sec++; if (opts.breaks && sec > 0) e.classList.add('pdf-brk'); }
+        const on = sec < 0 ? introOn : secOn[sec];
+        let off = !on;
+        if (!off) {
+          const isCard = e.classList.contains('notebook-card') || e.classList.contains('card');
+          const hasCode = e.tagName === 'PRE' || !!e.querySelector('pre');
+          const hasTable = e.tagName === 'TABLE' || !!e.querySelector('table');
+          const hasMedia = ['FIGURE', 'IMG', 'SVG'].includes(e.tagName.toUpperCase()) || !!e.querySelector('figure, img, svg.mermaid, [data-mermaid], .mermaid');
+          if (hasCode && !opts.code) off = true;
+          else if (hasTable && !opts.tables) off = true;
+          else if (hasMedia && !hasCode && !opts.media && !e.classList.contains('hb-callout')) off = true;
+          else if (isCard && !hasCode && !hasTable && !opts.cards) off = true;
+        }
+        if (off) e.classList.add('pdf-off');
+      });
+      root.appendChild(art);
+      root.style.setProperty('--pdf-size', opts.size);
+      const st = document.createElement('style');
+      st.id = 'pdf-page';
+      st.textContent = `@page { size: ${opts.paper} ${opts.orient}; margin: ${opts.margin}; }`;
+      const html = document.documentElement;
+      const wasDark = html.classList.contains('dark');
+      const wantDark = opts.theme === 'dark';
+      document.head.appendChild(st);
+      document.body.appendChild(root);
+      document.body.classList.add('pdf-printing');
+      html.classList.toggle('dark', wantDark);
+      const done = () => {
+        window.removeEventListener('afterprint', done);
+        root.remove(); st.remove();
+        document.body.classList.remove('pdf-printing');
+        html.classList.toggle('dark', wasDark);
+      };
+      window.addEventListener('afterprint', done);
+      setTimeout(() => window.print(), 150);
+    }
+  }
+</script>
