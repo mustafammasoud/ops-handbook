@@ -1,0 +1,56 @@
+---
+/**
+ * IntroB.astro: Ops Radar style intro. A framed card with the new mark
+ * drawing itself, the title in Anton and loading dots. Shown on each home
+ * visit (not for reduced-motion users). The original Intro.astro is kept
+ * unchanged in the repo and is no longer used.
+ */
+import LogoMark from './LogoMark.astro';
+---
+<div class="hb-i2" aria-hidden="true" data-hb-intro>
+  <div class="hb-i2-card" dir="ltr">
+    <div class="hb-i2-mark"><LogoMark /></div>
+    <div class="hb-i2-t">Ops Handbook<i>.</i></div>
+    <div class="hb-i2-s">DevOps field notes</div>
+    <div class="hb-i2-dots"><i></i><i></i><i></i></div>
+  </div>
+</div>
+<style is:global>
+  .hb-i2 { display: none; pointer-events: none; }
+  html.hb-intro-pending .hb-i2 { display: flex; position: fixed; inset: 0; z-index: 9999; align-items: center; justify-content: center; background: var(--c-bg); transition: opacity .5s ease; }
+  html.hb-intro-pending.hb-intro-open .hb-i2 { opacity: 0; }
+  html.hb-intro-pending body { overflow: hidden; }
+  .hb-i2-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 28px; padding: clamp(24px, 4vw, 44px) clamp(28px, 6vw, 72px); box-shadow: var(--c-shadow-card, 0 14px 40px rgba(0,0,0,.35)); animation: hbi2-in .6s cubic-bezier(.2,.8,.2,1) both; }
+  .hb-i2-card::before { content: ''; position: absolute; top: -17px; left: 50%; margin-left: -58px; width: 116px; height: 32px; background: var(--tape-sage); transform: rotate(-2deg); opacity: .94; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); clip-path: polygon(0 0,100% 0,97% 12%,100% 25%,97% 37%,100% 50%,97% 62%,100% 75%,97% 88%,100% 100%,0 100%,3% 88%,0 75%,3% 62%,0 50%,3% 37%,0 25%,3% 12%); }
+  .hb-i2-mark { width: min(24vw, 96px); aspect-ratio: 1; animation: hbi2-pop 1s cubic-bezier(.3,1.4,.5,1) .15s both; }
+  .hb-i2-mark svg { width: 100%; height: 100%; display: block; }
+  .hb-i2-t { font: 400 clamp(40px, 8vw, 96px)/1 var(--font-disp); text-transform: uppercase; color: var(--c-text); letter-spacing: .01em; }
+  .hb-i2-t i { color: var(--c-accent); font-style: normal; }
+  .hb-i2-s { font: 600 15px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); }
+  .hb-i2-dots { display: inline-flex; gap: 7px; margin-top: 4px; }
+  .hb-i2-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--c-border); animation: hbi2-dot 1.2s ease infinite; }
+  .hb-i2-dots i:nth-child(2) { animation-delay: .2s; }
+  .hb-i2-dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes hbi2-in { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes hbi2-pop { 0% { transform: scale(.3) rotate(-25deg); opacity: 0; } 70% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+  @keyframes hbi2-dot { 0%, 100% { background: var(--c-border); } 50% { background: var(--c-accent); } }
+  @media (prefers-reduced-motion: reduce) { html.hb-intro-pending .hb-i2 { display: none; } }
+</style>
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    if (!root.classList.contains('hb-intro-pending')) return;
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      root.classList.remove('hb-intro-pending', 'hb-intro-open');
+    }
+    function open() { root.classList.add('hb-intro-open'); setTimeout(finish, 600); }
+    var started = false;
+    function start() { if (started) return; started = true; setTimeout(open, 1900); }
+    var cap = setTimeout(start, 900);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { clearTimeout(cap); start(); });
+    setTimeout(finish, 5000);
+  })();
+</script>
