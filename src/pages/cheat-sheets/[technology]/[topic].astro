@@ -2,6 +2,11 @@
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import CheatSheetLayout from '../../../layouts/CheatSheetLayout.astro';
 import Callout from '../../../components/Callout.astro';
+import InShort from '../../../components/InShort.astro';
+import Summary from '../../../components/Summary.astro';
+import TryThis from '../../../components/TryThis.astro';
+import ReadNext from '../../../components/ReadNext.astro';
+import Mistake from '../../../components/Mistake.astro';
 import CheatSheet from '../../../components/CheatSheet.astro';
 import Steps from '../../../components/Steps.astro';
 import Figure from '../../../components/Figure.astro';
@@ -13,6 +18,11 @@ import { getTechnology, type Technology } from '../../../data/technologies';
 
 const mdxComponents = {
   Callout,
+  InShort,
+  Summary,
+  TryThis,
+  ReadNext,
+  Mistake,
   CheatSheet,
   Steps,
   Figure,

@@ -3,10 +3,8 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import ArrowButton from '../components/ArrowButton.astro';
-import CategoryCard from '../components/CategoryCard.astro';
 import CategoryIcon from '../components/CategoryIcon.astro';
 import SocialIcon from '../components/SocialIcon.astro';
-import AnimatedTerminal from '../components/AnimatedTerminal.astro';
 import {
   categories,
   type CategoryStatus,
@@ -23,17 +21,6 @@ import { aggregateTechQuestions } from '../utils/interview';
  * The homepage acts as the central Knowledge Hub landing page, introducing
  * the three independent pillars: Docs, Cheat Sheets, and Interview Questions.
  */
-const HOMEPAGE_AREA_IDS = [
-  'container-orchestration',
-  'networking',
-  'version-control',
-  'operating-systems',
-];
-const homepageAreas = HOMEPAGE_AREA_IDS.flatMap((id) => {
-  const category = categories.find((item) => item.id === id);
-  return category ? [category] : [];
-});
-
 // Dynamic build-time collection aggregation
 const docs = sortedDocs(await getCollection('docs', ({ data }) => !data.draft));
 const totalArticles = docs.length;
@@ -45,18 +32,6 @@ const interviewQuestions = await getCollection('interviewQuestions', ({ data }) 
 const interviewStats = aggregateTechQuestions(interviewQuestions);
 const totalInterviewQuestions = interviewStats.total;
 
-const counts = new Map<string, number>();
-for (const doc of docs) {
-  const cat = docCategory(doc);
-  counts.set(cat, (counts.get(cat) ?? 0) + 1);
-}
-
-// Fundamentals learning sequence: 9 articles in canonical order
-const fundamentalsDocs = docs.filter(
-  (doc) => docCategory(doc) === 'devops-fundamentals',
-);
-
-// Start Here: 3 curated fundamentals articles, selected by id (not index).
 const START_HERE_IDS = [
   'devops-fundamentals/overview/what-is-devops',
   'devops-fundamentals/overview/why-devops',
@@ -66,6 +41,12 @@ const startHereDocs = START_HERE_IDS.flatMap((id) => {
   const doc = docs.find((d) => d.id === id);
   return doc ? [doc] : [];
 });
+
+const counts = new Map<string, number>();
+for (const doc of docs) {
+  const cat = docCategory(doc);
+  counts.set(cat, (counts.get(cat) ?? 0) + 1);
+}
 
 // Coverage & Roadmap: per-area status.
 const areaRows = categories.map((category) => {
@@ -86,7 +67,11 @@ const groupedAreas = [...areaRows].sort(
     a.category.order - b.category.order,
 );
 
+const maxCount = Math.max(1, ...areaRows.map((row) => row.count));
+const inProgressAreaCount = areaRows.filter((row) => row.status === 'in-progress').length;
+const totalAreas = areaRows.length;
 const publishedAreaCount = areaRows.filter((row) => row.count > 0).length;
+const coveragePct = Math.round((publishedAreaCount / totalAreas) * 100);
 const plannedAreaCount = areaRows.filter((row) => row.count === 0).length;
 
 const STATUS_BADGES: Record<CategoryStatus, { label: string; cls: string }> = {
@@ -104,15 +89,6 @@ const STATUS_BADGES: Record<CategoryStatus, { label: string; cls: string }> = {
   },
 };
 
-// Ecosystem strip: communicates the infrastructure toolchain
-const ecosystem = [
-  { icon: 'terminal' as const, label: 'Linux' },
-  { icon: 'cube' as const, label: 'Docker' },
-  { icon: 'wheel' as const, label: 'Kubernetes' },
-  { icon: 'modules' as const, label: 'Terraform' },
-  { icon: 'cloud' as const, label: 'Cloud' },
-  { icon: 'cycle' as const, label: 'CI/CD' },
-];
 ---
 
 <BaseLayout
@@ -124,439 +100,217 @@ const ecosystem = [
   <Header />
 
   <main id="main" class="mx-auto w-full max-w-screen-2xl px-4">
-    <!-- Knowledge Hub Hero -->
-    <section class="pt-12 pb-10 sm:pt-16 sm:pb-14">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-        <!-- Left: Hero Text, Metrics & Ecosystem (6 cols on lg) -->
-        <div class="lg:col-span-6 max-w-xl">
-          <div class="hb-reveal hand-note mb-2 inline-flex -rotate-1 items-center gap-2" style="--i:0">
-            <span>DevOps field notes, Arabic-first</span>
-          </div>
-
-          <h1 class="hb-reveal text-4xl font-bold leading-tight tracking-tight sm:text-6xl text-text" style="--i:1">
-            Ops Handbook
-          </h1>
-          <svg class="scribble hb-reveal" style="--i:2" viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9 C 60 2, 110 13, 170 6 S 260 4, 297 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg>
-
-          <p class="hb-reveal mt-5 text-xl font-medium leading-snug text-text text-balance sm:text-2xl">
+    <section class="hp-hero">
+      <div class="hp-hero-grid">
+        <div class="hp-hero-copy">
+          <p class="hb-reveal hp-eyebrow" style="--i:0">DevOps field notes</p>
+          <h1 class="hb-reveal hp-title" style="--i:1">Ops Handbook<i>.</i></h1>
+          <p class="hb-reveal hp-lead" style="--i:2">
             An engineering knowledge base for DevOps, systems, and cloud infrastructure.
           </p>
-
-          <p class="hb-reveal mt-3 text-base leading-relaxed text-muted max-w-xl" style="--i:3">
-            Organized into three independent pillars: deep technical documentation, fast command cheat sheets, and structured technical interview preparation.
-          </p>
-
-          <!-- Dynamic Knowledge Hub Metrics (Calculated at build time) -->
-          <div class="hb-reveal hb-stats mt-6 flex flex-wrap items-center gap-2.5" style="--i:4">
-            <span class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-text shadow-2xs">
-              <span class="h-2 w-2 rounded-full bg-accent"></span>
-              <strong class="font-bold text-accent-ink">{totalArticles}</strong> Published Articles
-            </span>
-            <span class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-text shadow-2xs">
-              <span class="h-2 w-2 rounded-full bg-accent"></span>
-              <strong class="font-bold text-accent-ink">{totalCheatTopics}</strong> Cheat Sheet Topics
-            </span>
-            <span class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-text shadow-2xs">
-              <span class="h-2 w-2 rounded-full bg-accent"></span>
-              <strong class="font-bold text-accent-ink">{totalInterviewQuestions}</strong> Interview Questions
-            </span>
+          <div class="hb-reveal hp-cta" style="--i:3">
+            <a href="/docs" class="hp-btn hp-btn--primary">Start reading</a>
+            <a href="/study" class="hp-btn">My Study</a>
           </div>
-
-          <!-- Technical ecosystem visual: a route drawn on the page, one stop per tool -->
-          <ul class="flow-strip hb-reveal" style="--i:5" dir="ltr" aria-label="Platform technologies">
-            {
-              ecosystem.map((item) => (
-                <li class="flow-stop">
-                  <span class="flow-chip">
-                    <CategoryIcon name={item.icon} class="h-6 w-6" />
-                  </span>
-                  <span class="flow-label" lang="en">{item.label}</span>
-                </li>
-              ))
-            }
-          </ul>
+          <dl class="hb-reveal hp-stats" style="--i:4">
+            <div><dt>Articles</dt><dd>{totalArticles}</dd></div>
+            <div><dt>Cheat sheets</dt><dd>{totalCheatTopics}</dd></div>
+            <div><dt>Questions</dt><dd>{totalInterviewQuestions}</dd></div>
+          </dl>
         </div>
-
-        <!-- Right: Animated Terminal (6 cols on lg) -->
-        <div class="hb-reveal relative lg:col-span-6 flex justify-center lg:justify-end w-full" style="--i:3">
-          <div class="relative w-full lg:-rotate-1">
-            <span class="tape tape--amber tape--top" style="width:120px" data-terminal-tape></span>
-            <AnimatedTerminal />
-            <p class="hand-note mt-3 text-end" dir="ltr">try it: this is how the notes read</p>
-          </div>
+        <div class="hb-reveal hp-path" style="--i:3">
+          <p class="hp-path-h">Start here</p>
+          {startHereDocs.map((doc, i) => (
+            <a href={docPath(doc.id)} class="card notebook-card hp-step">
+              <span class="hp-step-n">{String(i + 1).padStart(2, '0')}</span>
+              <span class="hp-step-b">
+                <b>{doc.data.title}</b>
+                <span class="line-clamp-2">{doc.data.description}</span>
+              </span>
+            </a>
+          ))}
         </div>
       </div>
     </section>
 
-    <!-- Three Independent Pillars -->
-    <section class="border-t border-border py-12" aria-labelledby="pillars-heading">
-      <div class="mb-8">
-        <h2 id="pillars-heading" class="hb-hand-label">
-          Three Independent Pillars
-        </h2>
-        <p class="hb-underline mt-1 text-xl font-bold tracking-tight text-text sm:text-2xl">
-          Choose the format that fits your immediate objective
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <!-- Pillar A: Docs -->
-        <div class="group paper-note relative flex flex-col justify-between p-6">
-          <span class="tape tape--tl"></span>
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-4">
-              <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-accent-ink">
-                <CategoryIcon name="modules" class="h-6 w-6" />
-              </div>
-              <span class="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-mono font-semibold text-accent-ink">
-                {totalArticles} Articles
-              </span>
-            </div>
-
-            <h3 class="text-lg font-bold text-text group-hover:text-accent-ink transition-colors">
-              Docs
-            </h3>
-            <p class="mt-2 text-sm text-text-body font-medium leading-relaxed">
-              Deep learning, technical explanations, and structured documentation.
-            </p>
-            <p class="mt-2 text-xs text-muted leading-relaxed">
-              Comprehensive architectural guides, core fundamentals, production setup, and operational best practices.
-            </p>
-
-            <div class="mt-4 flex flex-wrap gap-1.5 text-[11px] font-mono text-muted">
-              <span class="rounded bg-surface-2 px-1.5 py-0.5">Architecture</span>
-              <span class="rounded bg-surface-2 px-1.5 py-0.5">Kubernetes</span>
-              <span class="rounded bg-surface-2 px-1.5 py-0.5">Linux</span>
-              <span class="rounded bg-surface-2 px-1.5 py-0.5">Networking</span>
-            </div>
-          </div>
-
-          <div class="mt-6 pt-4 border-t border-border/70">
-            <a
-              href="/docs"
-              class="inline-flex w-full items-center justify-between rounded-xl border border-accent/30 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent hover:text-white dark:hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <span>Explore Documentation</span>
-              <svg aria-hidden="true" class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </a>
-          </div>
-        </div>
-
-        <!-- Pillar B: Cheat Sheets -->
-        <div class="group paper-note relative flex flex-col justify-between p-6">
-          <span class="tape tape--sage tape--tl"></span>
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-4">
-              <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-accent-ink">
-                <CategoryIcon name="terminal" class="h-6 w-6" />
-              </div>
-              <span class="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-mono font-semibold text-accent-ink">
-                {totalCheatTopics} Topics
-              </span>
-            </div>
-
-            <h3 class="text-lg font-bold text-text group-hover:text-accent-ink transition-colors">
-              Cheat Sheets
-            </h3>
-            <p class="mt-2 text-sm text-text-body font-medium leading-relaxed">
-              Quick lookup, commands, configurations, and practical references.
-            </p>
-            <p class="mt-2 text-xs text-muted leading-relaxed">
-              Scannable command tables with one-click copy, real-world examples, and when-to-use guidance for fast troubleshooting.
-            </p>
-
-            <div class="mt-4 flex flex-wrap gap-1.5 text-[11px] font-mono text-muted">
-              <span class="rounded bg-surface-2 px-1.5 py-0.5">Kubernetes CLI</span>
-              <span class="rounded bg-surface-2 px-1.5 py-0.5">Git Workflows</span>
-              <span class="rounded bg-surface-2 px-1.5 py-0.5">GitHub CLI</span>
-            </div>
-          </div>
-
-          <div class="mt-6 pt-4 border-t border-border/70">
-            <a
-              href="/cheat-sheets"
-              class="inline-flex w-full items-center justify-between rounded-xl border border-accent/30 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent hover:text-white dark:hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <span>Explore Cheat Sheets</span>
-              <svg aria-hidden="true" class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </a>
-          </div>
-        </div>
-
-        <!-- Pillar C: Interview Questions -->
-        <div class="group paper-note relative flex flex-col justify-between p-6">
-          <span class="tape tape--clay tape--tl"></span>
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-4">
-              <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-accent-ink">
-                <CategoryIcon name="wheel" class="h-6 w-6" />
-              </div>
-              <span class="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-mono font-semibold text-accent-ink">
-                {totalInterviewQuestions} Questions
-              </span>
-            </div>
-
-            <h3 class="text-lg font-bold text-text group-hover:text-accent-ink transition-colors">
-              Interview Questions
-            </h3>
-            <p class="mt-2 text-sm text-text-body font-medium leading-relaxed">
-              Technical interview preparation, understanding concepts, and testing knowledge.
-            </p>
-            <p class="mt-2 text-xs text-muted leading-relaxed">
-              Two-stage answer reveal, concise summaries for rapid recall, deep mechanics, candidate pitfalls, and follow-up questions.
-            </p>
-
-            <div class="mt-4 flex flex-wrap gap-1.5 text-[11px] font-mono text-muted">
-              <span class="rounded bg-surface-2 px-1.5 py-0.5">Control Plane</span>
-              <span class="rounded bg-surface-2 px-1.5 py-0.5">Linux Inodes</span>
-              <span class="rounded bg-surface-2 px-1.5 py-0.5">Git Internals</span>
-            </div>
-          </div>
-
-          <div class="mt-6 pt-4 border-t border-border/70">
-            <a
-              href="/interview-questions"
-              class="inline-flex w-full items-center justify-between rounded-xl border border-accent/30 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent hover:text-white dark:hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <span>Explore Interview Questions</span>
-              <svg aria-hidden="true" class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </a>
-          </div>
-        </div>
-      </div>
+    <section class="hp-pillars" aria-label="Sections">
+      <a href="/docs" class="card notebook-card hp-card">
+        <span class="hp-ico"><CategoryIcon name="modules" class="h-6 w-6" /></span>
+        <h2>Docs</h2>
+        <p>Deep technical articles, from fundamentals to production.</p>
+        <span class="hp-n">{totalArticles} articles</span>
+      </a>
+      <a href="/cheat-sheets" class="card notebook-card hp-card">
+        <span class="hp-ico"><CategoryIcon name="terminal" class="h-6 w-6" /></span>
+        <h2>Cheat Sheets</h2>
+        <p>Fast command references you can scan in seconds.</p>
+        <span class="hp-n">{totalCheatTopics} topics</span>
+      </a>
+      <a href="/interview-questions" class="card notebook-card hp-card">
+        <span class="hp-ico"><CategoryIcon name="cycle" class="h-6 w-6" /></span>
+        <h2>Interview Questions</h2>
+        <p>Structured technical questions with clear answers.</p>
+        <span class="hp-n">{totalInterviewQuestions} questions</span>
+      </a>
     </section>
 
-    <!-- Start Here: Fundamentals Learning Sequence -->
-    {
-      startHereDocs.length > 0 && (
-        <section
-          class="border-t border-border py-12"
-          aria-labelledby="start-here-heading"
-        >
-          <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2
-                id="start-here-heading"
-                class="hb-hand-label"
-              >
-                Start Here
-              </h2>
-              <p class="hb-underline mt-1 text-lg font-semibold tracking-tight text-text sm:text-xl">
-                New to DevOps? Start with the Fundamentals
-              </p>
-            </div>
-            <ArrowButton
-              href="/docs/devops-fundamentals"
-              label={`View all ${fundamentalsDocs.length} fundamentals`}
-            />
-          </div>
-
-          <ol class="grid gap-x-8 border-b border-border lg:grid-cols-3">
-            {startHereDocs.map((doc, index) => (
-              <li class="border-t border-border">
-                <a
-                  href={docPath(doc.id)}
-                  class="group flex items-baseline gap-3.5 py-4 transition-colors hover:text-accent-ink"
-                >
-                  <span class="shrink-0 font-mono text-xs font-semibold text-muted tabular-nums group-hover:text-accent-ink">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <span class="block text-sm font-semibold tracking-tight text-text group-hover:text-accent-ink">
-                      {doc.data.title}
-                    </span>
-                    {doc.data.description && (
-                      <span class="mt-1 block text-xs leading-relaxed text-muted line-clamp-2">
-                        {doc.data.description}
-                      </span>
-                    )}
-                  </div>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )
-    }
-
-    <!-- Documentation areas: editorial index rows -->
-    <section class="border-t border-border py-12" aria-labelledby="areas-heading">
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h2 id="areas-heading" class="hb-underline text-xl font-semibold">
-          Documentation areas
-        </h2>
-        <ArrowButton href="/docs" label="View all" />
-      </div>
-
-      <ul class="grid border-b border-border sm:grid-cols-2 sm:gap-x-12">
-        {
-          homepageAreas.map((category) => (
-            <CategoryCard category={category} count={counts.get(category.id) ?? 0} />
-          ))
-        }
-      </ul>
+    <section class="hp-study-wrap" aria-label="My Study">
+      <a href="/study" class="card notebook-card hp-card hp-study">
+        <div>
+          <h2>My Study</h2>
+          <p>Bookmarks, sticky notes on any page, and notebooks. Everything stays in this browser.</p>
+        </div>
+        <span class="hp-btn hp-btn--primary">Open My Study</span>
+      </a>
     </section>
-
     <!-- Coverage & Roadmap -->
-    <section
-      class="border-t border-border py-12"
-      aria-labelledby="coverage-heading"
-    >
-      <div class="mb-6">
-        <h2 id="coverage-heading" class="hb-underline text-xl font-semibold">
-          Coverage &amp; Roadmap
-        </h2>
-        <p class="mt-1 text-sm text-muted">
-          The handbook is growing — here is where every documentation area stands.
+    <section class="border-t border-border py-12" aria-labelledby="coverage-heading">
+      <div class="mb-8">
+        <h2 id="coverage-heading" class="hb-hand-label">Coverage &amp; Roadmap</h2>
+        <p class="hb-underline mt-1 text-xl font-bold tracking-tight text-text sm:text-2xl">
+          Where every documentation area stands
         </p>
       </div>
 
-      <!-- Compact stats row (all derived from the content collection) -->
-      <dl class="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div class="rounded-lg border border-border bg-surface px-4 py-3">
-          <dt class="hb-hand-stat text-muted">Total articles</dt>
-          <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-text">
-            {totalArticles}
-          </dd>
+      <!-- Overview: coverage ring + stats -->
+      <div class="cov-overview">
+        <div class="cov-ring-card">
+          <div class="cov-ring" style={`--p:${coveragePct}`} role="img" aria-label={`${coveragePct}% of areas have published content`}>
+            <div class="cov-ring-in">
+              <strong>{coveragePct}%</strong>
+              <span>of areas live</span>
+            </div>
+          </div>
         </div>
-        <div class="rounded-lg border border-border bg-surface px-4 py-3">
-          <dt class="hb-hand-stat text-muted">Published areas</dt>
-          <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-text">
-            {publishedAreaCount}
-          </dd>
-        </div>
-        <div class="rounded-lg border border-border bg-surface px-4 py-3">
-          <dt class="hb-hand-stat text-muted">Planned areas</dt>
-          <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-text">
-            {plannedAreaCount}
-          </dd>
-        </div>
-      </dl>
+        <dl class="cov-stats">
+          <div class="cov-stat">
+            <dt>Articles</dt>
+            <dd>{totalArticles}</dd>
+          </div>
+          <div class="cov-stat">
+            <dt>Live areas</dt>
+            <dd>{publishedAreaCount}<small>/{totalAreas}</small></dd>
+          </div>
+          <div class="cov-stat">
+            <dt>In progress</dt>
+            <dd>{inProgressAreaCount}</dd>
+          </div>
+          <div class="cov-stat">
+            <dt>Planned</dt>
+            <dd>{plannedAreaCount}</dd>
+          </div>
+        </dl>
+      </div>
 
-      <!-- All 14 areas, grouped Published → In progress → Planned -->
-      <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <!-- Roadmap lanes -->
+      <div class:list={['cov-lanes', groupedAreas.some((r) => r.status === 'in-progress') ? '' : 'cov-lanes--2']}>
         {
-          groupedAreas.map(({ category, count, status }) => {
-            const badge = STATUS_BADGES[status];
-            const quiet = status === 'planned';
+          (['published', 'in-progress', 'planned'] as CategoryStatus[]).map((st) => {
+            const rows = groupedAreas.filter((r) => r.status === st);
+            if (!rows.length) return null;
+            const badge = STATUS_BADGES[st];
             return (
-              <li
-                class:list={[
-                  'flex items-start gap-3 rounded-lg border px-4 py-3',
-                  quiet
-                    ? 'border-border-light bg-transparent'
-                    : 'border-border bg-surface',
-                ]}
-              >
-                <CategoryIcon
-                  name={category.icon}
-                  class:list={[
-                    'mt-0.5 h-5 w-5 shrink-0',
-                    quiet ? 'text-muted/70' : 'text-muted',
-                  ]}
-                />
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span
-                      class:list={[
-                        'text-sm font-semibold tracking-tight',
-                        quiet ? 'text-muted' : 'text-text',
-                      ]}
-                      lang="en"
-                    >
-                      {category.label}
-                    </span>
-                    <span
-                      class:list={[
-                        'rounded-full border px-2 py-0.5 text-[0.65rem] font-medium',
-                        badge.cls,
-                      ]}
-                    >
-                      {badge.label}
-                    </span>
-                  </div>
-                  {!quiet && count > 0 && (
-                    <span class="mt-1 block text-xs text-muted tabular-nums">
-                      {articleCount(count)}
-                    </span>
-                  )}
+              <div class={`cov-lane cov-lane--${st}`}>
+                <div class="cov-lane-head">
+                  <span class="cov-dot"></span>
+                  <h3>{badge.label}</h3>
+                  <span class="cov-lane-n">{rows.length}</span>
                 </div>
-              </li>
+                <ul class="cov-list">
+                  {rows.map(({ category, count }) => (
+                    <li class="cov-item">
+                      <span class="cov-ico"><CategoryIcon name={category.icon} class="h-5 w-5" /></span>
+                      <div class="cov-body">
+                        <span class="cov-name" lang="en">{category.label}</span>
+                        <span class="cov-bar"><i style={`width:${count > 0 ? Math.max(8, Math.round((count / maxCount) * 100)) : 0}%`}></i></span>
+                      </div>
+                      <span class="cov-count">{count > 0 ? count : '·'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             );
           })
         }
-      </ul>
+      </div>
     </section>
-
   </main>
 
-  <!-- Author attribution footer -->
-  <footer
-    class="border-t border-border py-8"
-    aria-label="Site footer"
-    style="padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));"
-  >
-    <div class="mx-auto flex w-full max-w-screen-2xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4">
-      <p
-        class="max-w-2xl text-sm leading-relaxed text-muted"
-      >
-        Built and maintained by Mustafa Masoud, learning DevOps in public.
-      </p>
+  <style is:global>
+  @property --pv { syntax: '<number>'; inherits: true; initial-value: 0; }
+  .cov-overview { display: grid; gap: 16px; grid-template-columns: 1fr; margin-bottom: 20px; }
+  @media (min-width: 768px) { .cov-overview { grid-template-columns: 220px 1fr; } }
+  .cov-ring-card, .cov-stat, .cov-lane { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 18px; box-shadow: var(--c-shadow-card); }
+  .cov-ring-card { display: flex; align-items: center; justify-content: center; padding: 22px; }
+  .cov-ring { --p: 0; width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--c-accent-fill) calc(var(--pv, var(--p)) * 1%), var(--c-border-light) 0); --pv: var(--p); }
+  .cov-ring-in { width: 114px; height: 114px; border-radius: 50%; background: var(--c-surface); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .cov-ring-in strong { font-size: 30px; line-height: 1; color: var(--c-text); font-weight: 800; }
+  .cov-ring-in span { font-size: 12px; color: var(--c-muted); margin-top: 4px; }
+  .cov-stats { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin: 0; }
+  @media (min-width: 640px) { .cov-stats { grid-template-columns: repeat(4, 1fr); } }
+  .cov-stat { padding: 18px 18px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; position: relative; overflow: hidden; }
+  .cov-stat::after { content: ""; position: absolute; left: 0; top: 0; height: 4px; width: 100%; background: var(--c-accent-fill); opacity: .55; }
+  .cov-stat dt { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--c-muted); font-weight: 600; }
+  .cov-stat dd { margin: 0; font-size: 38px; line-height: 1; font-weight: 800; color: var(--c-text); font-variant-numeric: tabular-nums; }
+  .cov-stat dd small { font-size: 18px; color: var(--c-muted); font-weight: 600; }
+  .cov-lanes { display: grid; gap: 16px; grid-template-columns: 1fr; align-items: start; }
+  @media (min-width: 1024px) { .cov-lanes { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 1024px) { .cov-lanes--2 { grid-template-columns: 1fr 1.9fr; } .cov-lanes--2 .cov-lane--planned .cov-list { display: grid; grid-template-columns: 1fr 1fr; } }
+  .cov-lane { padding: 16px; --lc: var(--c-accent-fill); }
+  .cov-lane--in-progress { --lc: #d08a2e; }
+  .cov-lane--planned { --lc: var(--c-muted); }
+  .cov-lane-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .cov-lane-head h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--c-text); }
+  .cov-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--lc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lc) 22%, transparent); }
+  .cov-lane-n { margin-left: auto; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--lc) 18%, transparent); color: var(--c-text); }
+  .cov-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .cov-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--c-surface-alt); border: 1px solid var(--c-border-light); }
+  .cov-lane--planned .cov-item { background: transparent; border-style: dashed; }
+  .cov-ico { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--lc) 16%, transparent); color: var(--c-accent-ink); }
+  .cov-lane--planned .cov-ico { color: var(--c-muted); }
+  .cov-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .cov-name { font-size: 14px; font-weight: 600; color: var(--c-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cov-lane--planned .cov-name { color: var(--c-muted); }
+  .cov-bar { height: 6px; border-radius: 99px; background: var(--c-border-light); overflow: hidden; }
+  .cov-bar i { display: block; height: 100%; border-radius: 99px; background: var(--lc); }
+  .cov-count { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--c-text); min-width: 22px; text-align: right; }
+  .cov-lane--planned .cov-count { color: var(--c-muted); }
+    .hp-hero { padding-block: clamp(36px, 8vh, 80px) 30px; }
+    .hp-hero-grid { display: grid; gap: 40px; align-items: center; grid-template-columns: 1fr; }
+    @media (min-width: 900px) { .hp-hero-grid { grid-template-columns: 1fr 1.05fr; gap: 56px; } }
+    .hp-eyebrow { font-weight: 700; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--c-accent-ink); margin-bottom: 14px; }
+    .hp-title { font-size: clamp(3rem, 6.4vw, 5.6rem) !important; margin-bottom: 16px; color: var(--c-text); }
+    .hp-title i { color: var(--c-accent); font-style: normal; }
+    .hp-lead { font-size: clamp(1.1rem, 1.5vw, 1.35rem); color: var(--c-text-body); max-width: 34ch; line-height: 1.5; }
+    .hp-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .hp-btn { display: inline-flex; align-items: center; gap: 9px; padding: 13px 26px; border-radius: 999px; font-weight: 700; font-size: 16px; border: 1.5px solid var(--c-border); color: var(--c-text); background: transparent; text-decoration: none; transition: transform .2s ease, border-color .2s, color .2s, background .2s; }
+    .hp-btn:hover { transform: translateY(-2px); border-color: var(--c-accent); color: var(--c-accent-ink); }
+    .hp-btn--primary { background: var(--c-accent-fill); border-color: var(--c-accent-fill); color: #fffdf8; }
+    .dark .hp-btn--primary { color: #161513; }
+    .hp-btn--primary:hover { background: var(--c-text); border-color: var(--c-text); color: var(--c-bg); }
+    .hp-stats { display: flex; gap: 34px; margin: 34px 0 0; flex-wrap: wrap; }
+    .hp-stats dt { font-size: 14px; color: var(--c-muted); }
+    .hp-stats dd { margin: 0; font-family: var(--font-disp); font-size: 38px; line-height: 1.05; color: var(--c-text); }
+    .hp-path { display: grid; gap: 22px; width: 100%; }
+    .hp-path-h { font-family: var(--font-disp); text-transform: uppercase; font-size: 26px; color: var(--c-text); margin: 0 0 -4px; letter-spacing: .01em; }
+    .hp-step { display: flex; align-items: center; gap: 20px; padding: 20px 26px; text-decoration: none; color: inherit; }
+    .hp-step-n { font-family: var(--font-disp); font-size: 44px; line-height: 1; color: var(--c-accent); flex: none; }
+    .hp-step-b { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .hp-step-b b { font-size: 18px; color: var(--c-text); line-height: 1.3; }
+    .hp-step-b span { font-size: 14.5px; color: var(--c-muted); line-height: 1.5; }
+    .hp-pillars { display: grid; gap: 26px; grid-template-columns: 1fr; padding-block: 34px 10px; }
+    @media (min-width: 800px) { .hp-pillars { grid-template-columns: repeat(3, 1fr); } }
+    .hp-card { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; }
+    .hp-card h2 { font-size: 22px; font-weight: 700; color: var(--c-text); margin: 6px 0 0; text-transform: none; font-family: var(--font-sans); }
+    .hp-card h2::after { display: none !important; }
+    .hp-card p { color: var(--c-text-body); font-size: 16px; line-height: 1.55; margin: 0; }
+    .hp-ico { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: var(--c-accent-soft); color: var(--c-accent-ink); }
+    .hp-n { margin-top: 10px; font-weight: 700; font-size: 14px; color: var(--c-accent-ink); }
+    .hp-study-wrap { padding-block: 26px 70px; }
+    .hp-study { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding: 30px 34px; }
+    .hp-study p { max-width: 56ch; margin-top: 6px; }
+    .hp-card.hp-study:hover .hp-btn--primary { background: var(--c-text); color: var(--c-bg); }
+    @media (prefers-reduced-motion: reduce) { .hp-card, .hp-btn { transition: none; } .hp-card:hover, .hp-btn:hover { transform: none; } }
+  </style>
 
-      <ul class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <li>
-          <a
-            href="https://github.com/mustafammasoud"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="hb-social focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none"
-            lang="en"
-          >
-            <span class="hb-social-icon"><SocialIcon name="github" class="h-[1.1rem] w-[1.1rem]" /></span>
-            <span>GitHub</span>
-            <svg class="hb-social-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
-          </a>
-        </li>
-        <li>
-          <a
-            href="https://www.linkedin.com/in/mustafammasoud/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="hb-social focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none"
-            lang="en"
-          >
-            <span class="hb-social-icon"><SocialIcon name="linkedin" class="h-[1.1rem] w-[1.1rem]" /></span>
-            <span>LinkedIn</span>
-            <svg class="hb-social-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
-          </a>
-        </li>
-        <li>
-          <a
-            href="mailto:masoudmustafa90@gmail.com"
-            class="hb-social focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none"
-            lang="en"
-          >
-            <span class="hb-social-icon"><SocialIcon name="mail" class="h-[1.1rem] w-[1.1rem]" /></span>
-            <span>Email</span>
-            <svg class="hb-social-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
-          </a>
-        </li>
-      </ul>
-    </div>
-  </footer>
-
-<script>
-  // Terminal washi tape color rotates on each page load; never repeats the previous one.
-  const tapeEl = document.querySelector('[data-terminal-tape]');
-  if (tapeEl) {
-    const colors = ['tape--amber', 'tape--sage', 'tape--clay'];
-    let last = null;
-    try { last = sessionStorage.getItem('terminal-tape'); } catch (e) {}
-    const pool = colors.filter((c) => c !== last);
-    const next = pool[Math.floor(Math.random() * pool.length)];
-    try { sessionStorage.setItem('terminal-tape', next); } catch (e) {}
-    tapeEl.classList.remove(...colors);
-    tapeEl.classList.add(next);
-  }
-</script>
 </BaseLayout>

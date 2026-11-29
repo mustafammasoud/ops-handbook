@@ -12,6 +12,11 @@ import TableCard from '../../components/TableCard.astro';
 import ChecklistCard from '../../components/ChecklistCard.astro';
 import CheatSheet from '../../components/CheatSheet.astro';
 import Card from '../../components/Card.astro';
+import InShort from '../../components/InShort.astro';
+import Summary from '../../components/Summary.astro';
+import TryThis from '../../components/TryThis.astro';
+import ReadNext from '../../components/ReadNext.astro';
+import Mistake from '../../components/Mistake.astro';
 import { docSlug } from '../../utils/docs';
 
 /**
@@ -31,6 +36,11 @@ const mdxComponents = {
   ChecklistCard,
   CheatSheet,
   Card,
+  InShort,
+  Summary,
+  TryThis,
+  ReadNext,
+  Mistake,
 };
 
 export async function getStaticPaths() {

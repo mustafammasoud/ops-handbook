@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Header from '../../components/Header.astro';
 import CategoryIcon from '../../components/CategoryIcon.astro';
+import DocsAreaStyles from '../../components/DocsAreaStyles.astro';
 import TopicList from '../../components/TopicList.astro';
 import PlannedState from '../../components/PlannedState.astro';
 import {
@@ -46,15 +47,6 @@ const countText = topicCount(count);
 
 // Difficulty range from the levels actually present (metadata only).
 const LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
-const presentLevels = LEVELS.filter((level) => docs.some((doc) => doc.data.level === level));
-const firstLevel = presentLevels[0];
-const lastLevel = presentLevels[presentLevels.length - 1];
-const levelRangeEn =
-  presentLevels.length === 0
-    ? null
-    : presentLevels.length === 1
-      ? `Level: ${levelLabel(firstLevel)}`
-      : `Level: ${levelLabel(firstLevel)} → ${levelLabel(lastLevel)}`;
 
 // Documentation is grouped by technology / tool (Area → Tool → Articles).
 // Articles written directly under the area (no tool segment) are listed first.
@@ -75,6 +67,9 @@ const toolGroups = [...byTool.entries()].map(([toolId, entries]) => ({
   entries,
 }));
 
+const HUES = [28, 200, 160, 262, 340, 45, 120, 310, 15, 185, 85, 230, 355, 140, 60];
+const hue = HUES[Math.max(0, categories.findIndex((c) => c.id === categoryId)) % HUES.length];
+const lvCount = (l: string) => docs.filter((d) => d.data.level === l).length;
 const pageTitle = `${label} | Ops Handbook`;
 ---
 
@@ -85,153 +80,67 @@ const pageTitle = `${label} | Ops Handbook`;
   <Header />
 
   <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-8">
-    <!-- Breadcrumbs -->
-    <nav
-      aria-label="Breadcrumb"
-      class="mb-6 text-sm text-muted"
-    >
-      <ol class="flex flex-wrap items-center gap-1.5">
-        <li>
-          <a href="/" class="hover:text-accent-ink">Home</a>
-        </li>
-        <li aria-hidden="true">/</li>
-        <li>
-          <a href="/docs" class="hover:text-accent-ink">Docs</a>
-        </li>
-        <li aria-hidden="true">/</li>
-        <li aria-current="page" class="font-medium text-text" lang="en">{label}</li>
-      </ol>
-    </nav>
+    <DocsAreaStyles />
+    <div class="dx dx-hue" style={`--h:${hue}`}>
+      <nav aria-label="Breadcrumb" class="dx-crumbs">
+        <ol>
+          <li><a href="/">Home</a></li><li aria-hidden="true">/</li>
+          <li><a href="/docs">Docs</a></li><li aria-hidden="true">/</li>
+          <li aria-current="page" lang="en">{label}</li>
+        </ol>
+      </nav>
 
-    <!-- Category header -->
-    <header class="border-b border-border pb-8">
-      <div class="flex items-start gap-4">
-        <span
-          class="grid h-12 w-12 shrink-0 place-items-center rounded-md border border-border bg-surface text-muted"
-        >
-          {
-            category ? (
-              <CategoryIcon name={category.icon} class="h-7 w-7" />
-            ) : (
-              <CategoryIcon name="layers" class="h-7 w-7" />
-            )
-          }
-        </span>
+      <header class="dx-head">
+        <span class="dx-ico"><CategoryIcon name={category ? category.icon : 'layers'} class="h-7 w-7" /></span>
         <div class="min-w-0">
-          <h1
-            class="text-2xl font-semibold leading-snug tracking-tight sm:text-3xl"
-            lang="en"
-          >
-            {label}
-          </h1>
+          <h1 lang="en">{label}</h1>
+          <p>{descriptionEn}</p>
+          <div class="dx-meta">
+            <span class="dx-chip">{count === 0 ? 'No topics yet' : countText}</span>
+            {toolGroups.length > 0 && <span class="dx-chip">{toolGroups.length} {toolGroups.length === 1 ? 'technology' : 'technologies'}</span>}
+            {lvCount('beginner') > 0 && <span class="dx-chip"><i class="e"></i>{lvCount('beginner')} Beginner</span>}
+            {lvCount('intermediate') > 0 && <span class="dx-chip"><i class="m"></i>{lvCount('intermediate')} Intermediate</span>}
+            {lvCount('advanced') > 0 && <span class="dx-chip"><i class="h"></i>{lvCount('advanced')} Advanced</span>}
+          </div>
         </div>
-      </div>
+      </header>
 
-      <p class="mt-4 max-w-3xl leading-relaxed text-muted">
-        {descriptionEn}
-      </p>
-
-      <p class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
-        {
-          count === 0 ? (
-            <span>No topics yet</span>
-          ) : (
-            <span class="tabular-nums">
-              {countText}
-            </span>
-          )
-        }
-        {
-          levelRangeEn && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{levelRangeEn}</span>
-            </>
-          )
-        }
-      </p>
-    </header>
-
-    {
-      count === 0 ? (
+      {count === 0 ? (
         <PlannedState name={label} />
       ) : (
         <>
-          {
-            toolGroups.length > 0 && (
-              <section class="mt-10" aria-labelledby="tools-heading">
-                <h2
-                  id="tools-heading"
-                  class="mb-4 text-lg font-semibold"
-                >
-                  Technologies &amp; Tools
-                </h2>
-                <ul class="flex flex-wrap gap-2">
-                  {toolGroups.map((group) => (
-                    <li>
-                      <a
-                        href={group.href}
-                        class="flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm transition-colors hover:border-accent/50 hover:text-accent-ink"
-                        lang="en"
-                      >
-                        {group.label}
-                        <span class="ltr text-xs text-muted tabular-nums">
-                          {group.count}
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )
-          }
+          {toolGroups.length > 1 && (
+            <section class="dx-sec" aria-labelledby="tools-heading">
+              <div class="dx-sec-h"><h2 id="tools-heading">Technologies &amp; tools</h2></div>
+              <div class="dx-tools">
+                {toolGroups.map((group) => (
+                  <a href={group.href} class="dx-tool">
+                    <div class="top"><h3 lang="en">{group.label}</h3><span class="dx-pill">{group.count}</span></div>
+                    <ul>
+                      {group.entries.slice(0, 3).map((e) => <li>{e.data.title}</li>)}
+                    </ul>
+                    {group.count > 3 && <span class="more">+ {group.count - 3} more</span>}
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
 
-          <section
-            class="mt-10"
-            aria-labelledby="documentation-heading"
-          >
-            <h2
-              id="documentation-heading"
-              class="mb-4 text-lg font-semibold"
-            >
-              Documentation
-            </h2>
-
-            {
-              directEntries.length > 0 && (
-                <TopicList docs={directEntries} />
-              )
-            }
-
-            {
-              toolGroups.map((group, index) => (
-                <div
-                  class={
-                    index === 0 && directEntries.length === 0 ? '' : 'mt-6'
-                  }
-                >
-                  <div class="mb-2.5 flex items-baseline justify-between gap-3">
-                    <h3 class="text-sm font-semibold" lang="en">
-                      <a
-                        href={group.href}
-                        class="transition-colors hover:text-accent-ink"
-                      >
-                        {group.label}
-                      </a>
-                    </h3>
-                    <span
-                      class="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-normal text-muted tabular-nums"
-                    >
-                      {group.count}
-                    </span>
-                  </div>
-                  <TopicList docs={group.entries} />
+          <section class="dx-sec" aria-labelledby="documentation-heading">
+            <div class="dx-sec-h"><h2 id="documentation-heading">All documentation</h2></div>
+            {directEntries.length > 0 && <TopicList docs={directEntries} />}
+            {toolGroups.map((group, index) => (
+              <div class={index === 0 && directEntries.length === 0 ? '' : 'dx-sec'}>
+                <div class="dx-sec-h">
+                  <h3 lang="en"><a href={group.href}>{group.label}</a></h3>
+                  <span class="dx-pill">{group.count}</span>
                 </div>
-              ))
-            }
+                <TopicList docs={group.entries} />
+              </div>
+            ))}
           </section>
         </>
-      )
-    }
+      )}
+    </div>
   </main>
 </BaseLayout>

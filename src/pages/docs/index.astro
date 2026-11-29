@@ -2,17 +2,26 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Header from '../../components/Header.astro';
-import CategoryCard from '../../components/CategoryCard.astro';
+import CategoryIcon from '../../components/CategoryIcon.astro';
+import DocsAreaStyles from '../../components/DocsAreaStyles.astro';
 import { categories } from '../../data/categories';
-import { docCategory, sortedDocs } from '../../utils/docs';
+import { docCategory, docTool, sortedDocs, articleCount } from '../../utils/docs';
 
 const docs = sortedDocs(await getCollection('docs', ({ data }) => !data.draft));
 
+const lv = new Map<string, { e: number; m: number; h: number }>();
+const toolSet = new Set<string>();
 const counts = new Map<string, number>();
 for (const doc of docs) {
   const cat = docCategory(doc);
   counts.set(cat, (counts.get(cat) ?? 0) + 1);
+  const l = lv.get(cat) ?? { e: 0, m: 0, h: 0 };
+  if (doc.data.level === 'beginner') l.e++; else if (doc.data.level === 'advanced') l.h++; else l.m++;
+  lv.set(cat, l);
+  const t = docTool(doc); if (t) toolSet.add(cat + '/' + t);
 }
+const liveAreas = categories.filter((c) => (counts.get(c.id) ?? 0) > 0).length;
+const HUES = [28, 200, 160, 262, 340, 45, 120, 310, 15, 185, 85, 230, 355, 140, 60];
 ---
 
 <BaseLayout
@@ -21,39 +30,41 @@ for (const doc of docs) {
 >
   <Header />
 
-  <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-10">
-    <section class="max-w-2xl">
-      <h1
-        class="text-2xl font-semibold tracking-tight sm:text-3xl"
-      >
-        Documentation
-      </h1>
-      <p class="mt-3 text-lg leading-relaxed text-muted">
-        Explore the Ops Handbook knowledge base.
-      </p>
-    </section>
+  <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-8">
+    <DocsAreaStyles />
+    <div class="dx">
+      <section class="dx-hero">
+        <span class="dx-eyebrow">Knowledge base</span>
+        <h1>Documentation</h1>
+        <p class="lead">Explore the Ops Handbook: every area from DevOps fundamentals to production operations, written to be read, practiced and revisited.</p>
+        <div class="dx-stats">
+          <div class="dx-stat"><b>{liveAreas}</b><span>Areas live</span></div>
+          <div class="dx-stat"><b>{docs.length}</b><span>Articles</span></div>
+          <div class="dx-stat"><b>{toolSet.size}</b><span>Technologies</span></div>
+          <div class="dx-stat"><b>{categories.length - liveAreas}</b><span>Planned</span></div>
+        </div>
+      </section>
 
-    <section
-      class="mt-10 border-t border-border pt-8"
-      aria-labelledby="areas-heading"
-    >
-      <h2
-        id="areas-heading"
-        class="mb-4 text-lg font-semibold"
-      >
-        Documentation Areas
-      </h2>
-
-      <ul class="grid border-b border-border sm:grid-cols-2 sm:gap-x-12">
-        {
-          categories.map((category) => (
-            <CategoryCard
-              category={category}
-              count={counts.get(category.id) ?? 0}
-            />
-          ))
-        }
-      </ul>
-    </section>
+      <h2 class="dx-h2" id="areas-heading">Documentation areas</h2>
+      <div class="dx-grid">
+        {categories.map((c, i) => {
+          const n = counts.get(c.id) ?? 0;
+          const l = lv.get(c.id) ?? { e: 0, m: 0, h: 0 };
+          const pc = (x: number) => Math.round((x / Math.max(1, n)) * 100);
+          return (
+            <a href={`/docs/${c.id}`} class:list={['dx-card', 'dx-hue', n === 0 && 'soon']} style={`--h:${HUES[i % HUES.length]}`}>
+              <div class="top">
+                <span class="dx-ico"><CategoryIcon name={c.icon} class="h-6 w-6" /></span>
+                <h3 lang="en">{c.label}</h3>
+                <span class="dx-pill">{n === 0 ? 'Planned' : articleCount(n)}</span>
+              </div>
+              <p>{c.descriptionEn}</p>
+              {n > 0 && <div class="dx-lv" title="Beginner / Intermediate / Advanced"><i class="e" style={`width:${pc(l.e)}%`}></i><i class="m" style={`width:${pc(l.m)}%`}></i><i class="h" style={`width:${pc(l.h)}%`}></i></div>}
+              {n > 0 && <span class="dx-go">Open area <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg></span>}
+            </a>
+          );
+        })}
+      </div>
+    </div>
   </main>
 </BaseLayout>

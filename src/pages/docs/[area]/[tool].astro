@@ -2,14 +2,19 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Header from '../../../components/Header.astro';
+import DocsAreaStyles from '../../../components/DocsAreaStyles.astro';
+import CategoryIcon from '../../../components/CategoryIcon.astro';
 import TopicList from '../../../components/TopicList.astro';
 import PlannedState from '../../../components/PlannedState.astro';
 import {
+  categories,
+  getCategory,
   categoryLabel,
   canonicalCategoryId,
 } from '../../../data/categories';
 import { toolLabel } from '../../../utils/tools';
 import { docCategory, docTool, sortedDocs, topicCount } from '../../../utils/docs';
+import { subfolderLabel, compareSubfolders } from '../../../utils/subfolders';
 
 /**
  * Tool landing page: `/docs/<area>/<tool>` — one per (area, tool) pair that
@@ -56,6 +61,24 @@ const descriptionEn = planned
   ? `The ${toolName} section of the Ops Handbook is planned for a future release.`
   : `Documentation for ${toolName} in ${areaName} — concepts, guides, and practical references from the Ops Handbook.`;
 
+const HUES = [28, 200, 160, 262, 340, 45, 120, 310, 15, 185, 85, 230, 355, 140, 60];
+const hue = HUES[Math.max(0, categories.findIndex((c) => c.id === areaId)) % HUES.length];
+const areaIcon = getCategory(areaId)?.icon ?? 'layers';
+// Every folder inside the tool becomes its own group here (same as the sidebar),
+// automatically, in the order set by each folder's _meta.json (or by name).
+const direct = docs.filter((d) => d.id.split('/').length <= 3);
+const bySub = new Map<string, typeof docs>();
+for (const d of docs) {
+  const parts = d.id.split('/');
+  if (parts.length >= 4) bySub.set(parts[2], [...(bySub.get(parts[2]) ?? []), d]);
+}
+const sections = [
+  ...(direct.length ? [{ key: '_', label: bySub.size ? 'General' : 'Topics', docs: direct }] : []),
+  ...[...bySub.keys()]
+    .sort((a, b) => compareSubfolders(areaId, tool!, a, b))
+    .map((sub) => ({ key: sub, label: subfolderLabel(areaId, tool!, sub), docs: bySub.get(sub)! })),
+];
+const lvCount = (l: string) => docs.filter((d) => d.data.level === l).length;
 const pageTitle = `${toolName} | Ops Handbook`;
 ---
 
@@ -66,74 +89,45 @@ const pageTitle = `${toolName} | Ops Handbook`;
   <Header />
 
   <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-8">
-    <!-- Breadcrumbs: Home / Docs / Area / Tool -->
-    <nav
-      aria-label="Breadcrumb"
-      class="mb-6 text-sm text-muted"
-    >
-      <ol class="flex flex-wrap items-center gap-1.5">
-        <li>
-          <a href="/" class="hover:text-accent-ink">Home</a>
-        </li>
-        <li aria-hidden="true">/</li>
-        <li>
-          <a href="/docs" class="hover:text-accent-ink">Docs</a>
-        </li>
-        <li aria-hidden="true">/</li>
-        <li>
-          <a href={`/docs/${areaId}`} class="hover:text-accent-ink">{areaName}</a>
-        </li>
-        <li aria-hidden="true">/</li>
-        <li aria-current="page" class="font-medium text-text" lang="en">
-          {toolName}
-        </li>
-      </ol>
-    </nav>
+    <DocsAreaStyles />
+    <div class="dx dx-hue" style={`--h:${hue}`}>
+      <nav aria-label="Breadcrumb" class="dx-crumbs">
+        <ol>
+          <li><a href="/">Home</a></li><li aria-hidden="true">/</li>
+          <li><a href="/docs">Docs</a></li><li aria-hidden="true">/</li>
+          <li><a href={`/docs/${areaId}`}>{areaName}</a></li><li aria-hidden="true">/</li>
+          <li aria-current="page" lang="en">{toolName}</li>
+        </ol>
+      </nav>
 
-    <header class="border-b border-border pb-8">
-      <h1
-        class="text-2xl font-semibold leading-snug tracking-tight sm:text-3xl"
-        lang="en"
-      >
-        {toolName}
-      </h1>
+      <header class="dx-head">
+        <span class="dx-ico"><CategoryIcon name={areaIcon} class="h-7 w-7" /></span>
+        <div class="min-w-0">
+          <h1 lang="en">{toolName}</h1>
+          <p>{descriptionEn}</p>
+          <div class="dx-meta">
+            <span class="dx-chip">{planned ? 'Planned' : count}</span>
+            <span class="dx-chip" lang="en">{areaName}</span>
+            {lvCount('beginner') > 0 && <span class="dx-chip"><i class="e"></i>{lvCount('beginner')} Beginner</span>}
+            {lvCount('intermediate') > 0 && <span class="dx-chip"><i class="m"></i>{lvCount('intermediate')} Intermediate</span>}
+            {lvCount('advanced') > 0 && <span class="dx-chip"><i class="h"></i>{lvCount('advanced')} Advanced</span>}
+          </div>
+        </div>
+      </header>
 
-      <p class="mt-4 max-w-3xl leading-relaxed text-muted">
-        {descriptionEn}
-      </p>
-
-      <p class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
-        {
-          planned ? (
-            <span
-              class="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs text-muted"
-              lang="en"
-            >
-              Planned
-            </span>
-          ) : (
-            <span class="tabular-nums">{count}</span>
-          )
-        }
-        <span aria-hidden="true">·</span>
-        <span lang="en">{areaName}</span>
-      </p>
-    </header>
-
-    {
-      planned ? (
+      {planned ? (
         <PlannedState name={toolName} />
       ) : (
-        <section class="mt-10" aria-labelledby="topics-heading">
-          <h2
-            id="topics-heading"
-            class="mb-4 text-lg font-semibold"
-          >
-            Topics
-          </h2>
-          <TopicList docs={docs} />
-        </section>
-      )
-    }
+        sections.map((sec) => (
+          <section class="dx-sec" aria-labelledby={`sec-${sec.key}`}>
+            <div class="dx-sec-h">
+              <h2 id={`sec-${sec.key}`} lang="en">{sec.label}</h2>
+              {bySub.size > 0 && <span class="dx-chip">{sec.docs.length}</span>}
+            </div>
+            <TopicList docs={sec.docs} />
+          </section>
+        ))
+      )}
+    </div>
   </main>
 </BaseLayout>
