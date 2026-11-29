@@ -11,7 +11,7 @@
   <button
     type="button"
     id="theme-toggle"
-    class="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none"
+    class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg motion-reduce:transition-none"
     aria-haspopup="menu"
     aria-expanded="false"
     aria-controls="theme-menu"
@@ -226,7 +226,7 @@
       const dark = mode === 'dark' || (mode === 'system' && systemQuery.matches);
       document.documentElement.classList.toggle('dark', dark);
 
-      const themeColor = dark ? '#1a1816' : '#f3ead8';
+      const themeColor = dark ? '#161513' : '#f3ead8';
       document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
         meta.setAttribute('content', themeColor);
       });

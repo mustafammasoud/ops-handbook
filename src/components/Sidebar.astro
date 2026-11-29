@@ -79,11 +79,20 @@ const groups = orderedIds
           open: containsCurrent,
         };
       });
+      // Every folder is its own standalone, collapsible section, at the same level
+      // (Networking style), whether it is a tool folder or a subfolder inside one.
+      const sections = [
+        ...(directEntries.length > 0 || subfolderGroups.length === 0
+          ? [{ key: toolId, label: toolLabel(toolId, id), entries: directEntries, open: directEntries.some((d) => d.id === currentId) }]
+          : []),
+        ...subfolderGroups.map((sg) => ({ key: `${toolId}/${sg.subfolderId}`, label: sg.label, entries: sg.entries, open: sg.open })),
+      ];
       return {
         id: toolId,
         label: toolLabel(toolId, id),
         directEntries,
         subfolderGroups,
+        sections,
       };
     });
 
@@ -133,157 +142,42 @@ const groups = orderedIds
               </ul>
             )}
 
-            {group.toolGroups.map((toolGroup) => (
+            {group.toolGroups.flatMap((toolGroup) => toolGroup.sections).map((section) => (
               <div class="space-y-1">
-                {toolGroup.subfolderGroups.length === 0 ? (
-                  /* Section with only one level of folders (e.g. Networking,
-                     Version Control, Linux) — make the group itself collapsible. */
-                  (() => {
-                    const allEntries = [
-                      ...toolGroup.directEntries,
-                      ...toolGroup.subfolderGroups.flatMap((sg) => sg.entries),
-                    ];
-                    const containsCurrent = allEntries.some(
-                      (d) => d.id === currentId,
-                    );
-                    return (
-                      <details
-                        class="group/sub"
-                        open={containsCurrent ? true : undefined}
-                      >
-                        <summary
-                          class="flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-surface hover:text-text select-none list-none"
-                          lang="en"
-                        >
-                          <span class="inline-block transition-transform duration-150 group-open/sub:rotate-90">
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              stroke-width="2.5"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              class="h-3.5 w-3.5 shrink-0 text-muted/70"
-                              aria-hidden="true"
-                            >
-                              <path d="M9 18l6-6-6-6" />
-                            </svg>
-                          </span>
-                          <span class="flex-1">{toolGroup.label}</span>
-                          <span class="sb-count" aria-hidden="true">{allEntries.length}</span>
-                        </summary>
-                        <ul class="mt-0.5 space-y-0.5 border-s border-border/60 ps-2 ms-1">
-                          {allEntries.map((entry) => {
-                            const active = entry.id === currentId;
-                            return (
-                              <li>
-                                <a
-                                  href={docPath(entry.id)}
-                                  aria-current={
-                                    active ? 'page' : undefined
-                                  }
-                                  class={
-                                    active
-                                      ? 'sb-active sb-active-nested block rounded-md px-2 py-1.5 font-medium'
-                                      : 'block rounded-md px-2 py-1.5 text-text/80 transition-colors hover:bg-surface hover:text-text'
-                                  }
-                                >
-                                  {entry.data.title}
-                                </a>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </details>
-                    );
-                  })()
-                ) : (
-                  /* Deep nesting (e.g. Kubernetes) — keep header + collapsible sub-subfolders. */
-                  <>
-                    <span
-                      class="block px-2 text-xs font-medium text-muted"
-                      lang="en"
-                    >
-                      {toolGroup.label}
+                <details class="group/sub" open={section.open ? true : undefined}>
+                  <summary
+                    class="flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-surface hover:text-text select-none list-none"
+                    lang="en"
+                  >
+                    <span class="inline-block transition-transform duration-150 group-open/sub:rotate-90">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0 text-muted/70" aria-hidden="true">
+                        <path d="M9 18l6-6-6-6" />
+                      </svg>
                     </span>
-                    {/* Direct pages under the tool */}
-                    {toolGroup.directEntries.length > 0 && (
-                      <ul class="space-y-0.5 border-s border-border/60 ps-2 ms-1">
-                        {toolGroup.directEntries.map((entry) => {
-                          const active = entry.id === currentId;
-                          return (
-                            <li>
-                              <a
-                                href={docPath(entry.id)}
-                                aria-current={
-                                  active ? 'page' : undefined
-                                }
-                                class={
-                                  active
-                                    ? 'sb-active sb-active-nested block rounded-md px-2 py-1.5 font-medium'
-                                    : 'block rounded-md px-2 py-1.5 text-text/80 transition-colors hover:bg-surface hover:text-text'
-                                }
-                              >
-                                {entry.data.title}
-                              </a>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                    {/* Collapsible subfolder groups */}
-                    {toolGroup.subfolderGroups.map((subGroup) => (
-                      <details
-                        class="group/sub"
-                        open={subGroup.open ? true : undefined}
-                      >
-                        <summary
-                          class="flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-surface hover:text-text select-none list-none"
-                          lang="en"
-                        >
-                          <span class="inline-block transition-transform duration-150 group-open/sub:rotate-90">
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              stroke-width="2.5"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              class="h-3.5 w-3.5 shrink-0 text-muted/70"
-                              aria-hidden="true"
-                            >
-                              <path d="M9 18l6-6-6-6" />
-                            </svg>
-                          </span>
-                          <span class="flex-1">{subGroup.label}</span>
-                          <span class="sb-count" aria-hidden="true">{subGroup.entries.length}</span>
-                        </summary>
-                        <ul class="mt-0.5 space-y-0.5 border-s border-border/60 ps-2 ms-1">
-                          {subGroup.entries.map((entry) => {
-                            const active = entry.id === currentId;
-                            return (
-                              <li>
-                                <a
-                                  href={docPath(entry.id)}
-                                  aria-current={
-                                    active ? 'page' : undefined
-                                  }
-                                  class={
-                                    active
-                                      ? 'sb-active sb-active-nested block rounded-md px-2 py-1.5 font-medium'
-                                      : 'block rounded-md px-2 py-1.5 text-text/80 transition-colors hover:bg-surface hover:text-text'
-                                  }
-                                >
-                                  {entry.data.title}
-                                </a>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </details>
-                    ))}
-                  </>
-                )}
+                    <span class="flex-1">{section.label}</span>
+                    <span class="sb-count" aria-hidden="true">{section.entries.length}</span>
+                  </summary>
+                  <ul class="mt-0.5 space-y-0.5 border-s border-border/60 ps-2 ms-1">
+                    {section.entries.map((entry) => {
+                      const active = entry.id === currentId;
+                      return (
+                        <li>
+                          <a
+                            href={docPath(entry.id)}
+                            aria-current={active ? 'page' : undefined}
+                            class={
+                              active
+                                ? 'sb-active sb-active-nested block rounded-md px-2 py-1.5 font-medium'
+                                : 'block rounded-md px-2 py-1.5 text-text/80 transition-colors hover:bg-surface hover:text-text'
+                            }
+                          >
+                            {entry.data.title}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
               </div>
             ))}
           </div>

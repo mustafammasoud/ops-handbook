@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css';
-import Intro from '../components/Intro.astro';
+import '../styles/handwriting.css';
+import Intro from '../components/IntroB.astro';
+import SocialIcon from '../components/SocialIcon.astro';
 import PwaOfflineIndicator from '../components/PwaOfflineIndicator.astro';
 
 const DEFAULT_DESCRIPTION =
@@ -85,8 +87,6 @@ const structuredData = {
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
     <!-- Web App Manifest & Mobile Web App -->
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -95,7 +95,7 @@ const structuredData = {
     <meta name="apple-mobile-web-app-title" content={siteName} />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="theme-color" content="#f3ead8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1a1816" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)" />
 
     <!-- Open Graph -->
     <meta property="og:type" content={ogType} />
@@ -153,7 +153,7 @@ const structuredData = {
               window.matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.classList.toggle('dark', dark);
 
-          var themeColor = dark ? '#1a1816' : '#f3ead8';
+          var themeColor = dark ? '#161513' : '#f3ead8';
           var metas = document.querySelectorAll('meta[name="theme-color"]');
           for (var i = 0; i < metas.length; i++) {
             metas[i].setAttribute('content', themeColor);
@@ -163,8 +163,26 @@ const structuredData = {
         }
       })();
     </script>
+    <script is:inline>
+      // Shared washi-tape picker: one shuffled bag for the whole page load, so no two
+      // taped things share a color until all 8 are used. Pass a key to keep a stable pick.
+      window.hbTape = (function () {
+        var cols = ['amber', 'sage', 'clay', 'sky', 'rose', 'lilac', 'teal', 'sand'].map(function (n) { return 'var(--tape-' + n + ')'; });
+        var bag = [], last = '', memo = {};
+        function draw() {
+          if (!bag.length) {
+            bag = cols.slice();
+            for (var j = bag.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = bag[j]; bag[j] = bag[k]; bag[k] = t; }
+            if (bag[bag.length - 1] === last) { var f = bag.shift(); bag.push(f); }
+          }
+          last = bag.pop();
+          return last;
+        }
+        return function (key) { if (key == null) return draw(); return memo[key] || (memo[key] = draw()); };
+      })();
+    </script>
   </head>
-  <body class="min-h-screen">
+  <body class="min-h-screen" data-tape={(Astro.url.pathname === '/' || Astro.url.pathname.startsWith('/study')) ? 'on' : 'off'}>
     <a class="skip-link" href="#main">Skip to content</a>
     {intro && <Intro />}
     <slot />
@@ -173,11 +191,20 @@ const structuredData = {
       <footer class="border-t border-border py-6 text-center text-xs text-muted" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));">
         <div class="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-4 px-4">
           <p>Ops Handbook — Arabic-first DevOps knowledge base</p>
-          <p class="flex items-center gap-3">
-            <a href="/docs" class="transition-colors hover:text-accent-ink">Docs</a>
-            <span aria-hidden="true">·</span>
-            <a href="https://github.com/mustafammasoud/ops-handbook" target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-accent-ink">GitHub</a>
-          </p>
+          <ul class="flex flex-wrap items-center gap-3 text-sm">
+            <li>
+              <a href="/docs" class="hb-social hb-social--sm">
+                <span class="hb-social-icon"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 1.5Z"/><path d="M4 19.5A2 2 0 0 0 6 21h13v-3"/><path d="M9 7h6"/></svg></span>
+                <span>Docs</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/mustafammasoud/ops-handbook" target="_blank" rel="noopener noreferrer" class="hb-social hb-social--sm">
+                <span class="hb-social-icon"><SocialIcon name="github" class="h-4 w-4" /></span>
+                <span>GitHub</span>
+              </a>
+            </li>
+          </ul>
         </div>
       </footer>
     )}
@@ -205,6 +232,8 @@ const structuredData = {
     <!-- Service Worker Registration -->
     <script is:inline>
       if ('serviceWorker' in navigator) {
+        var hadSW = !!navigator.serviceWorker.controller, reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
         window.addEventListener('load', function () {
           navigator.serviceWorker
             .register('/sw.js', { scope: '/' })
@@ -213,6 +242,17 @@ const structuredData = {
             });
         });
       }
+    </script>
+    <script is:inline>
+      // Washi tape on the paper cards: a random color and tilt on every page load.
+      (function () {
+        var cards = document.querySelectorAll('.notebook-card:not(.no-tape)');
+        var draw = function () { return window.hbTape(); };
+        for (var i = 0; i < cards.length; i++) {
+          cards[i].style.setProperty('--tape-pick', draw());
+          cards[i].style.setProperty('--tape-rot', (-1.2 - Math.random() * 1.8).toFixed(1) + 'deg');
+        }
+      })();
     </script>
   </body>
 </html>

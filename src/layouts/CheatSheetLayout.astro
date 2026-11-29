@@ -2,6 +2,9 @@
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import Header from '../components/Header.astro';
+import BookmarksTool from '../components/BookmarksTool.astro';
+import PenTool from '../components/PenTool.astro';
+import NotesTool from '../components/NotesTool.astro';
 import DocEnhancements from '../components/DocEnhancements.astro';
 import CategoryIcon from '../components/CategoryIcon.astro';
 import type { Technology } from '../data/technologies';
@@ -69,7 +72,7 @@ const pageTitle = `${title} — ${technology.name} Cheat Sheet | Ops Handbook`;
                 <span class="truncate">{topicItem.data.title}</span>
                 <span
                   class:list={[
-                    'text-xs font-mono ml-2 shrink-0',
+                    'text-xs ml-2 shrink-0',
                     isActive ? 'text-accent-ink' : 'text-muted/60 group-hover:text-muted',
                   ]}
                 >
@@ -94,6 +97,9 @@ const pageTitle = `${title} — ${technology.name} Cheat Sheet | Ops Handbook`;
     </aside>
 
     <!-- Main Content -->
+    <BookmarksTool />
+    <PenTool />
+    <NotesTool />
     <main id="main" class="min-w-0 flex-1">
       <!-- Mobile Topics Accordion -->
       <details class="mb-6 rounded-xl border border-border bg-surface lg:hidden">
@@ -119,7 +125,7 @@ const pageTitle = `${title} — ${technology.name} Cheat Sheet | Ops Handbook`;
                 aria-current={isActive ? 'page' : undefined}
               >
                 <span class="truncate">{topicItem.data.title}</span>
-                <span class="text-xs font-mono text-muted/60">#{topicItem.data.order}</span>
+                <span class="text-xs text-muted/60">#{topicItem.data.order}</span>
               </a>
             );
           })}
@@ -164,7 +170,7 @@ const pageTitle = `${title} — ${technology.name} Cheat Sheet | Ops Handbook`;
           <span class="text-xs text-muted">·</span>
           <span class="text-xs text-muted">{categoryLabel(technology.category)}</span>
           <span class="text-xs text-muted">·</span>
-          <span class="text-xs font-mono text-muted">Topic {entry.data.order} of {sortedTopics.length}</span>
+          <span class="text-xs text-muted">Topic {entry.data.order} of {sortedTopics.length}</span>
         </div>
 
         <h1 class="text-2xl font-bold leading-snug tracking-tight text-text sm:text-3xl">{title}</h1>

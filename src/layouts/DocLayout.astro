@@ -12,6 +12,9 @@ import PlannedState from '../components/PlannedState.astro';
 import CategoryIcon from '../components/CategoryIcon.astro';
 import ArticleActions from '../components/ArticleActions.astro';
 import ArticleFeedback from '../components/ArticleFeedback.astro';
+import PenTool from '../components/PenTool.astro';
+import NotesTool from '../components/NotesTool.astro';
+import BookmarksTool from '../components/BookmarksTool.astro';
 import { categoryLabel, getCategory, levelLabel } from '../data/categories';
 import { toolLabel } from '../utils/tools';
 import { docCategory, docPath, docTool, sortedDocs, hasPublishedContent } from '../utils/docs';
@@ -102,6 +105,9 @@ const issueUrl = githubFeedbackIssueUrl(title, canonicalUrl);
 <BaseLayout title={pageTitle} description={description} ogType="article" lang={language} notebook={isNotebook}>
   <Header />
   <ReadingProgress />
+  <PenTool />
+  <NotesTool />
+  <BookmarksTool />
 
   <!-- Restore sidebar state before first paint (no flicker). -->
   <script is:inline>
@@ -295,62 +301,62 @@ const issueUrl = githubFeedbackIssueUrl(title, canonicalUrl);
       <!-- Prev / next. Every page gets the learning-path variant
            (step context + progress) integrated into this same navigation,
            scoped to the article's own group. -->
-      <nav
-        class="mt-12 max-w-3xl border-t border-border pt-6"
-        aria-label={inGroup ? `${groupLabel} learning path` : 'Page navigation'}
-      >
+      <nav class="dn mt-12 max-w-3xl" aria-label={inGroup ? `${groupLabel} learning path` : 'Page navigation'}>
         {
           inGroup && (
-            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-              <p class="eyebrow eyebrow-accent" lang="en">
-                {`${groupLabel} · Step ${step} of ${groupDocs.length}`}
-              </p>
+            <div class="dn-path">
+              <div class="dn-meta">
+                <p class="dn-eyebrow" lang="en">
+                  {`${groupLabel} · Step ${step} of ${groupDocs.length}`}
+                </p>
+                <div class="dn-bar" aria-hidden="true"><i></i></div>
+                <span class="fp-count" data-fp-count aria-live="polite"></span>
+              </div>
               <div
-                class="fp-controls text-sm"
+                class="fp-controls"
                 data-fp
                 data-fp-current={docPath(entry.id)}
                 data-fp-path={pathRoutes.join(',')}
                 data-fp-store={progressKey}
                 hidden
               >
-                <span class="fp-count text-muted" data-fp-count aria-live="polite"></span>
-                <a class="font-medium text-accent-ink hover:underline" data-fp-continue hidden>
-                  Continue →
-                </a>
-                <span class="font-medium text-accent-ink" data-fp-done hidden></span>
-                <button
-                  type="button"
-                  class="fp-toggle"
-                  data-fp-toggle
-                  aria-pressed="false"
-                >
-                  ✓ Mark as complete
+                <span class="dn-done" data-fp-done hidden></span>
+                <button type="button" class="fp-toggle" data-fp-toggle aria-pressed="false">
+                  Mark as complete
                 </button>
+                <a class="dn-continue" data-fp-continue hidden>
+                  Continue
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                </a>
               </div>
             </div>
           )
         }
         {
           (prevDoc || nextDoc) && (
-            <div class={`grid gap-4 sm:grid-cols-2${inGroup ? ' mt-4' : ''}`}>
+            <div class="dn-pn">
               {prevDoc ? (
-                <a
-                  href={docPath(prevDoc.id)}
-                  class="rounded-md border border-border p-4 transition-colors hover:border-accent/50 hover:bg-surface"
-                >
-                  <span class="text-xs text-muted">Previous</span>
-                  <span class="mt-1 block font-medium">{prevDoc.data.title}</span>
+                <a href={docPath(prevDoc.id)} class="dn-card dn-prev" rel="prev">
+                  <span class="dn-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
+                  </span>
+                  <span class="dn-txt">
+                    <span class="dn-lab">Previous</span>
+                    <span class="dn-title">{prevDoc.data.title}</span>
+                  </span>
                 </a>
               ) : (
                 <span />
               )}
               {nextDoc ? (
-                <a
-                  href={docPath(nextDoc.id)}
-                  class="rounded-md border border-border p-4 text-end transition-colors hover:border-accent/50 hover:bg-surface sm:col-start-2"
-                >
-                  <span class="text-xs text-muted">Next</span>
-                  <span class="mt-1 block font-medium">{nextDoc.data.title}</span>
+                <a href={docPath(nextDoc.id)} class="dn-card dn-next" rel="next">
+                  <span class="dn-txt">
+                    <span class="dn-lab">Next</span>
+                    <span class="dn-title">{nextDoc.data.title}</span>
+                  </span>
+                  <span class="dn-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                  </span>
                 </a>
               ) : (
                 <span />
@@ -409,10 +415,11 @@ const issueUrl = githubFeedbackIssueUrl(title, canonicalUrl);
               const doneCount = path.filter(isDone).length;
               const allDone = doneCount === path.length;
               if (countEl) countEl.textContent = `${doneCount} / ${path.length} completed`;
+              (controls.closest('.dn') as HTMLElement | null)?.style.setProperty('--fp', `${Math.round((doneCount / path.length) * 100)}%`);
               if (toggleEl) {
                 const done = isDone(current);
                 toggleEl.setAttribute('aria-pressed', String(done));
-                toggleEl.textContent = done ? '✓ Completed' : '✓ Mark as complete';
+                toggleEl.textContent = done ? 'Completed' : 'Mark as complete';
               }
               if (continueEl && doneEl) {
                 doneEl.hidden = !allDone;
@@ -460,7 +467,7 @@ const issueUrl = githubFeedbackIssueUrl(title, canonicalUrl);
             // scroll first (never on load) plus a short dwell.
             const endMarker = document.querySelector('[data-fp-end]');
             let scrolled = false;
-            let dwell: ReturnType<typeof setTimeout> | undefined;
+            let dwell: number | undefined;
             const onScroll = (): void => {
               scrolled = true;
               window.removeEventListener('scroll', onScroll);
@@ -472,7 +479,7 @@ const issueUrl = githubFeedbackIssueUrl(title, canonicalUrl);
                   if (entry.isIntersecting && scrolled) {
                     dwell = window.setTimeout(() => setDone(current, true), 800);
                   } else if (dwell !== undefined) {
-                    clearTimeout(dwell);
+                    window.clearTimeout(dwell);
                     dwell = undefined;
                   }
                 }

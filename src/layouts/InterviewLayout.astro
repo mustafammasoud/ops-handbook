@@ -2,7 +2,11 @@
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import Header from '../components/Header.astro';
+import BookmarksTool from '../components/BookmarksTool.astro';
+import PenTool from '../components/PenTool.astro';
+import NotesTool from '../components/NotesTool.astro';
 import DocEnhancements from '../components/DocEnhancements.astro';
+import InterviewMarks from '../components/InterviewMarks.astro';
 import CategoryIcon from '../components/CategoryIcon.astro';
 import type { Technology } from '../data/technologies';
 import { categoryLabel } from '../data/categories';
@@ -32,6 +36,7 @@ const pageTitle = `${title} — ${technology.name} Interview Questions | Ops Han
 
 <BaseLayout title={pageTitle} description={description} ogType="article" lang={language}>
   <Header />
+  <InterviewMarks />
 
   <div class="mx-auto flex w-full max-w-screen-2xl gap-8 px-4 py-6 lg:py-10">
     <!-- Desktop Sidebar: Topics Rail -->
@@ -74,7 +79,7 @@ const pageTitle = `${title} — ${technology.name} Interview Questions | Ops Han
                 <span class="truncate">{topicItem.data.title}</span>
                 <span
                   class:list={[
-                    'text-xs font-mono ml-2 shrink-0 rounded-full px-1.5 py-0.2',
+                    'text-xs ml-2 shrink-0 rounded-full px-1.5 py-0.2',
                     isActive ? 'bg-accent/20 text-accent-ink' : 'bg-surface-2 text-muted/70 group-hover:text-muted',
                   ]}
                 >
@@ -99,6 +104,9 @@ const pageTitle = `${title} — ${technology.name} Interview Questions | Ops Han
     </aside>
 
     <!-- Main Content -->
+    <BookmarksTool />
+    <PenTool />
+    <NotesTool />
     <main id="main" class="min-w-0 flex-1">
       <!-- Mobile Topics Accordion -->
       <details class="mb-6 rounded-xl border border-border bg-surface lg:hidden">
@@ -125,7 +133,7 @@ const pageTitle = `${title} — ${technology.name} Interview Questions | Ops Han
                 aria-current={isActive ? 'page' : undefined}
               >
                 <span class="truncate">{topicItem.data.title}</span>
-                <span class="text-xs font-mono text-muted/60">{topicQCounts.total}Q</span>
+                <span class="text-xs text-muted/60">{topicQCounts.total}Q</span>
               </a>
             );
           })}
@@ -170,7 +178,7 @@ const pageTitle = `${title} — ${technology.name} Interview Questions | Ops Han
           <span class="text-xs text-muted">·</span>
           <span class="text-xs text-muted">{categoryLabel(technology.category)}</span>
           <span class="text-xs text-muted">·</span>
-          <span class="text-xs font-mono text-muted">Topic {entry.data.order} of {sortedTopics.length}</span>
+          <span class="text-xs text-muted">Topic {entry.data.order} of {sortedTopics.length}</span>
         </div>
 
         <h1 class="text-2xl font-bold leading-snug tracking-tight text-text sm:text-3xl">{title}</h1>
