@@ -1,0 +1,6 @@
+---
+/** <TryThis>…</TryThis> — shortcut for <Callout type="try">. Optional title prop. */
+import Callout from './Callout.astro';
+const { title } = Astro.props;
+---
+<Callout type="try" title={title}><slot /></Callout>

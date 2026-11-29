@@ -40,234 +40,107 @@ function toRowId(cmd: string, index: number): string {
     .replace(/(^-|-$)/g, '');
   return base || `cmd-${index + 1}`;
 }
+
+/** Goal groups, derived from each command so every topic gets sensible cards. */
+const GOALS = [
+  { key: 'inspect', title: 'Check & inspect' },
+  { key: 'create', title: 'Create & change' },
+  { key: 'sync', title: 'Sync & share' },
+  { key: 'undo', title: 'Undo & clean up' },
+  { key: 'debug', title: 'Debug & run' },
+];
+function goalOf(cmd: string): string {
+  const c = cmd.toLowerCase();
+  if (/\b(reset|revert|restore|rollback|undo|reflog|clean|discard|amend|rm|delete|prune|abort|drop)\b|checkout\s+--/.test(c)) return 'undo';
+  if (/\b(push|pull|fetch|remote|clone|upstream|fork|sync|ssh|ssh-keygen|auth|login|token|submodule)\b/.test(c)) return 'sync';
+  if (/\b(logs|exec|debug|port-forward|top|events|cordon|uncordon|drain|taint|attach|cp|bisect)\b/.test(c)) return 'debug';
+  if (/\b(status|diff|log|show|get|describe|list|ls|view|blame|shortlog|grep|version|whoami|cat-file|explain|api-resources)\b/.test(c)) return 'inspect';
+  return 'create';
+}
+const rowsWithIndex = rows.map((row, index) => ({ row, index }));
+let groups = GOALS.map((g) => ({
+  ...g,
+  items: rowsWithIndex.filter((r) => goalOf(r.row.command) === g.key),
+})).filter((g) => g.items.length > 0);
+// Fallback: a single group reads better as one card of all commands.
+if (groups.length < 2) {
+  const only = groups[0];
+  groups = rows.length ? [{ key: only?.key ?? 'all', title: only?.title ?? 'All commands', items: rowsWithIndex }] : [];
+}
 ---
 
-<div class="cheat-card" data-cheat="" data-cheat-empty={isEmpty ? '' : undefined}>
+<div class="cheat-board" data-cheat="" data-cheat-empty={isEmpty ? '' : undefined}>
   {
-    !isEmpty && (
-      <ol class="cheat-list">
-        {rows.map((row, index) => {
-          const rowId = row.id ?? toRowId(row.command, index);
-          return (
-            <li id={rowId} data-cheat-row="" class="cheat-item scroll-mt-24">
-              <div class="cheat-command-row">
-                <span class="cheat-number" aria-hidden="true">{index + 1}</span>
-                <code class="cheat-command">{row.command}</code>
-                <button
-                  type="button"
-                  class="cheat-copy"
-                  data-cheat-copy=""
-                  data-copy={row.command}
-                  aria-label="Copy command"
-                  title="Copy command"
-                >
-                      <svg
-                        class="cheat-icon cheat-icon-copy"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.75"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <rect x="9" y="9" width="11" height="11" rx="2" />
-                        <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-                      </svg>
-                      <svg
-                        class="cheat-icon cheat-icon-check"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.75"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M4 12.5l5 5 11-11" />
-                      </svg>
-                </button>
-              </div>
-              <div class="cheat-details">
-                <p><strong>What it does</strong><span>{row.does}</span></p>
-                <p><strong>When to use it</strong><span>{row.when}</span></p>
-                {row.example && <p><strong>Example</strong><code>{row.example}</code></p>}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    )
+    groups.map((g) => (
+      <section class="rcard cheat-group" data-cheat-group="" data-group={g.key} data-title={g.title}>
+                <h3 class="cheat-gt">{g.title}<span>{g.items.length}</span></h3>
+        <ol class="cheat-list">
+          {g.items.map(({ row, index }) => {
+            const rowId = row.id ?? toRowId(row.command, index);
+            return (
+              <li id={rowId} data-cheat-row="" class="cheat-item scroll-mt-24">
+                <details>
+                  <summary>
+                    <span class="cheat-line">
+                      <code class="cheat-command">{row.command}</code>
+                      <span class="cheat-does">{row.does}</span>
+                    </span>
+                    <button type="button" class="cheat-copy" data-cheat-copy="" data-copy={row.command} aria-label="Copy command" title="Copy command">
+                      <svg class="cheat-icon cheat-icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                      <svg class="cheat-icon cheat-icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5 11-11" /></svg>
+                    </button>
+                    <svg class="cheat-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                  </summary>
+                  <div class="cheat-details">
+                    <p><strong>When to use it</strong><span>{row.when}</span></p>
+                    {row.example && <p><strong>Example</strong><code>{row.example}</code></p>}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    ))
   }
   {isEmpty && <p class="cheat-empty">{emptyNote}</p>}
 </div>
 
 <style>
-  .cheat-card {
-    margin-block: 1.5rem;
-    width: 100%;
-    overflow: hidden;
-    border: 1px solid var(--c-border);
-    border-radius: 0.5rem;
-    background-color: var(--c-surface);
-    box-shadow: var(--c-shadow-card);
-    padding: 1rem;
-  }
-
-  .cheat-list {
-    display: grid;
-    gap: 0.875rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: cheat-command;
-  }
-
-  .cheat-item {
-    overflow: hidden;
-    border: 1px solid var(--c-border);
-    border-radius: 0.625rem;
-    background: var(--c-surface-2);
-    transition: border-color 140ms ease, box-shadow 140ms ease;
-  }
-
-  .cheat-item:hover {
-    border-color: color-mix(in srgb, var(--c-accent) 48%, var(--c-border));
-    box-shadow: var(--c-shadow-card);
-  }
-
-  .cheat-command-row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.875rem 1rem;
-    background: var(--c-surface);
-    border-bottom: 1px solid var(--c-border);
-  }
-
-  .cheat-number {
-    display: grid;
-    width: 1.65rem;
-    height: 1.65rem;
-    flex: 0 0 auto;
-    place-items: center;
-    border-radius: 999px;
-    background: var(--c-accent-soft);
-    color: var(--c-accent-ink);
-    font-size: 0.75rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .cheat-command {
-    min-width: 0;
-    flex: 1;
-    overflow-wrap: anywhere;
-    color: var(--c-text);
-    font-weight: 650;
-  }
-
-  .cheat-details {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 0.875rem 1rem 1rem;
-  }
-
-  .cheat-details p {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    margin: 0;
-    color: var(--c-muted);
-    font-size: 0.875rem;
-    line-height: 1.65;
-  }
-
-  .cheat-details strong {
-    color: var(--c-text);
-    font-size: 0.75rem;
-    letter-spacing: 0.035em;
-    text-transform: uppercase;
-  }
-
-  .cheat-details span,
-  .cheat-details code {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .cheat-empty {
-    margin: 0;
-    border: 1px dashed var(--c-border);
-    border-radius: 0.375rem;
-    background-color: var(--c-surface-2);
-    padding: 0.5rem 0.75rem;
-    color: var(--c-muted);
-    font-size: 0.875rem;
-    line-height: 1.6;
-  }
-
-  /* Copy button — icon swaps to a check (or an error tint) with brief
-     feedback; the tooltip text rides on the native title attribute. */
-  .cheat-copy {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    flex-shrink: 0;
-    padding: 0;
-    border: 1px solid var(--c-border);
-    border-radius: 0.375rem;
-    background-color: var(--c-surface-2);
-    color: var(--c-muted);
-    cursor: pointer;
-    transition:
-      border-color 140ms ease,
-      color 140ms ease,
-      background-color 140ms ease;
-  }
-
-  .cheat-copy:hover {
-    border-color: color-mix(in srgb, var(--c-accent) 55%, var(--c-border));
-    color: var(--c-text);
-  }
-
-  .cheat-icon {
-    display: block;
-    width: 0.9rem;
-    height: 0.9rem;
-  }
-
-  .cheat-icon-check {
-    display: none;
-  }
-
-  .cheat-copy.is-copied {
-    border-color: color-mix(in srgb, var(--c-accent) 55%, var(--c-border));
-    background-color: color-mix(in srgb, var(--c-accent) 12%, transparent);
-    color: var(--c-accent-ink);
-  }
-
-  .cheat-copy.is-copied .cheat-icon-copy {
-    display: none;
-  }
-
-  .cheat-copy.is-copied .cheat-icon-check {
-    display: block;
-  }
-
-  .cheat-copy.is-error {
-    border-color: var(--c-warning-border);
-    color: var(--c-warning-fg);
-  }
-
-  .cheat-item:target {
-    outline: 2px solid var(--c-accent);
-    outline-offset: 2px;
-  }
+  .cheat-board { margin-block: 1.75rem; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); align-items: start; }
+  .cheat-group { position: relative; padding: 1.5rem 1.25rem 0.75rem; border: 1px solid var(--c-border); border-radius: 0.875rem; background: var(--c-surface); box-shadow: var(--c-shadow-card); }
+  .cheat-tape { position: absolute; top: -11px; inset-inline-start: 22px; width: 76px; height: 22px; background: rgba(224, 170, 60, 0.65); transform: rotate(-4deg); }
+  .cheat-group:nth-child(3n + 2) .cheat-tape { transform: rotate(3deg); inset-inline-start: 40px; background: rgba(200, 120, 90, 0.55); }
+  .cheat-group:nth-child(3n) .cheat-tape { transform: rotate(-2deg); inset-inline-start: 60px; background: rgba(120, 170, 120, 0.55); }
+  .cheat-gt { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem !important; padding: 0 !important; border: 0 !important; font-size: 1.1rem; font-weight: 700; }
+  .cheat-gt span { margin-inline-start: auto; font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.55rem; border-radius: 99px; background: var(--c-accent-soft); color: var(--c-accent-ink); }
+  .cheat-list { margin: 0; padding: 0; list-style: none; }
+  .cheat-group:only-child { grid-column: 1 / -1; }
+  .cheat-group:only-child .cheat-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); column-gap: 2rem; align-items: start; }
+  .cheat-item { border-top: 1px dashed var(--c-border); }
+  .cheat-item summary { list-style: none; display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 0; cursor: pointer; }
+  .cheat-item summary::-webkit-details-marker { display: none; }
+  .cheat-line { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+  .cheat-command { font-family: var(--font-sans); overflow-wrap: anywhere; color: var(--c-accent-ink); font-weight: 700; font-size: 0.9rem; background: none; padding: 0; border: 0; }
+  .cheat-does { font-size: 0.8125rem; line-height: 1.45; color: var(--c-muted); }
+  .cheat-chev { flex: none; color: var(--c-muted); transition: transform 140ms ease; }
+  .cheat-item details[open] .cheat-chev { transform: rotate(180deg); }
+  .cheat-item summary:hover .cheat-command { text-decoration: underline; }
+  .cheat-details { display: flex; flex-direction: column; gap: 0.6rem; padding: 0 0 0.9rem; }
+  .cheat-details p { display: flex; flex-direction: column; gap: 0.2rem; margin: 0; font-size: 0.8125rem; line-height: 1.55; color: var(--c-muted); }
+  .cheat-details strong { color: var(--c-text); font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; }
+  .cheat-details code { font-family: var(--font-sans); font-size: 0.8125rem; display: block; padding: 0.45rem 0.6rem; border-radius: 0.4rem; background: var(--c-surface-2); border: 1px solid var(--c-border); }
+  .cheat-details span, .cheat-details code { min-width: 0; overflow-wrap: anywhere; }
+  .cheat-empty { margin: 0; border: 1px dashed var(--c-border); border-radius: 0.375rem; background-color: var(--c-surface-2); padding: 0.5rem 0.75rem; color: var(--c-muted); font-size: 0.875rem; line-height: 1.6; }
+  .cheat-copy { display: inline-flex; align-items: center; justify-content: center; width: 1.8rem; height: 1.8rem; flex-shrink: 0; padding: 0; border: 1px solid var(--c-border); border-radius: 0.4rem; background-color: var(--c-surface-2); color: var(--c-muted); cursor: pointer; transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease; }
+  .cheat-copy:hover { border-color: color-mix(in srgb, var(--c-accent) 55%, var(--c-border)); color: var(--c-text); }
+  .cheat-icon { display: block; width: 0.9rem; height: 0.9rem; }
+  .cheat-icon-check { display: none; }
+  .cheat-copy.is-copied { border-color: color-mix(in srgb, var(--c-accent) 55%, var(--c-border)); background-color: color-mix(in srgb, var(--c-accent) 12%, transparent); color: var(--c-accent-ink); }
+  .cheat-copy.is-copied .cheat-icon-copy { display: none; }
+  .cheat-copy.is-copied .cheat-icon-check { display: block; }
+  .cheat-copy.is-error { border-color: var(--c-warning-border); color: var(--c-warning-fg); }
+  .cheat-item:target { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 </style>
 
 <style is:global>
@@ -315,6 +188,11 @@ function toRowId(cmd: string, index: number): string {
     font-size: 0.875rem;
     color: var(--c-muted);
   }
+  .cheat-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .cheat-chip { padding: 0.35rem 0.85rem; border: 1px solid var(--c-border); border-radius: 999px; background: var(--c-surface); color: var(--c-text); font: 600 0.8125rem var(--font-sans); cursor: pointer; }
+  .cheat-chip:hover { border-color: var(--c-accent); }
+  .cheat-chip[aria-pressed='true'] { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
+  .cheat-filter-input { max-width: 28rem; border-radius: 999px; padding-inline: 1rem; }
 </style>
 
 <script>
@@ -366,40 +244,67 @@ function toRowId(cmd: string, index: number): string {
       const status = bar.querySelector<HTMLElement>('.cheat-filter-status')!;
       const none = bar.querySelector<HTMLElement>('.cheat-filter-none')!;
 
+      // Goal chips (one per group title, shared across cards on the page).
+      const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-cheat-group]'));
+      const titles = Array.from(new Set(groups.map((g) => g.dataset.title ?? ''))).filter(Boolean);
+      let active = '';
+      if (titles.length > 1) {
+        const chips = document.createElement('div');
+        chips.className = 'cheat-chips';
+        const mk = (label: string, value: string) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'cheat-chip';
+          b.textContent = label;
+          b.dataset.value = value;
+          b.setAttribute('aria-pressed', value === '' ? 'true' : 'false');
+          b.addEventListener('click', () => {
+            active = value;
+            chips.querySelectorAll('.cheat-chip').forEach((c) => c.setAttribute('aria-pressed', String((c as HTMLElement).dataset.value === value)));
+            applyFilter();
+          });
+          chips.append(b);
+        };
+        mk('All', '');
+        titles.forEach((t) => mk(t, t));
+        bar.insertBefore(chips, bar.querySelector('.cheat-filter-none'));
+      }
+
       const applyFilter = (): void => {
         const raw = input.value;
         const query = raw.trim().toLowerCase();
         let shown = 0;
 
-        for (const card of cards) {
-          if (card.hasAttribute('data-cheat-empty')) continue;
-          const rows = card.querySelectorAll<HTMLElement>('[data-cheat-row]');
+        for (const group of groups) {
+          const rows = group.querySelectorAll<HTMLElement>('[data-cheat-row]');
           let visible = 0;
+          const inChip = active === '' || group.dataset.title === active;
           for (const row of rows) {
-            const match =
-              query === '' || (row.textContent ?? '').toLowerCase().includes(query);
+            const match = query === '' || (row.textContent ?? '').toLowerCase().includes(query);
             row.hidden = !match;
             if (match) visible += 1;
           }
-          shown += visible;
-
-          // Hide the section entirely (card + its heading) while nothing
-          // in it matches; placeholders stay visible as orientation.
-          const hide = query !== '' && visible === 0;
-          const heading = headingOf(card);
-          card.style.display = hide ? 'none' : '';
-          if (heading) heading.style.display = hide ? 'none' : '';
+          group.style.display = !inChip || visible === 0 ? 'none' : '';
+          if (inChip) shown += visible;
         }
 
         status.textContent =
-          query === '' ? `${rowsTotal} commands` : `${shown} of ${rowsTotal} commands`;
-        none.hidden = query === '' || shown > 0;
-        if (!none.hidden) none.textContent = `No commands match “${raw.trim()}”.`;
+          query === '' && active === '' ? `${rowsTotal} commands` : `${shown} of ${rowsTotal} commands`;
+        none.hidden = shown > 0;
+        if (!none.hidden) none.textContent = raw.trim() ? `No commands match “${raw.trim()}”.` : 'Nothing here.';
       };
 
       input.addEventListener('input', applyFilter);
       applyFilter();
     }
+
+    // Open the row a #anchor points at.
+    const openTarget = (): void => {
+      const t = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+      t?.querySelector('details')?.setAttribute('open', '');
+    };
+    openTarget();
+    window.addEventListener('hashchange', openTarget);
 
     // --- Copy buttons (delegated once) ------------------------------------
     const timers = new WeakMap<HTMLElement, number>();
@@ -408,6 +313,8 @@ function toRowId(cmd: string, index: number): string {
       if (!(event.target instanceof Element)) return;
       const button = event.target.closest<HTMLElement>('[data-cheat-copy]');
       if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
 
       let ok = false;
       try {

@@ -1,55 +1,84 @@
 ---
-import CategoryIcon from './CategoryIcon.astro';
-import type { CategoryIconName } from '../data/categories';
+/**
+ * Shared doc block. One component, many looks. Available in every .mdx doc
+ * with NO import:
+ *   <Callout type="tip" title="Optional title">text</Callout>
+ * Types: note | tip | warning | danger | example | lab | short | summary | try | next
+ * Thin wrappers (InShort, Summary, TryThis, ReadNext, Mistake) pick the type
+ * and the default title for you.
+ */
+import { textDir } from '../utils/dir';
 
-type CalloutType = 'note' | 'tip' | 'warning' | 'lab';
+type CalloutType = 'note' | 'tip' | 'warning' | 'danger' | 'example' | 'lab' | 'short' | 'summary' | 'try' | 'next';
 
 interface Props {
   type?: CalloutType;
-  /** Optional custom heading. Defaults to a fixed English label per type. */
   title?: string;
 }
 
 const { type = 'note', title } = Astro.props;
 
-/** Default titles per callout type. */
-const defaultTitles: Record<CalloutType, string> = {
-  note: 'Note',
-  tip: 'Tip',
-  warning: 'Warning',
-  lab: 'Lab',
+const meta: Record<CalloutType, { title: string; color: string; icon: string }> = {
+  note:    { title: 'Note',            color: '#5b8def', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>' },
+  tip:     { title: 'Tip',             color: '#4fa86b', icon: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>' },
+  warning: { title: 'Warning',         color: '#e0a030', icon: '<path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01"/>' },
+  danger:  { title: 'Danger',          color: '#e0524a', icon: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>' },
+  example: { title: 'Example',         color: '#9b6bd6', icon: '<path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/>' },
+  lab:     { title: 'Lab',             color: '#2fa3a3', icon: '<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2A1.5 1.5 0 0 0 19 19l-5-10V3M8 15h8"/>' },
+  short:   { title: 'In 30 seconds',   color: '#e8833a', icon: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>' },
+  summary: { title: 'Summary',         color: '#6aa56a', icon: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>' },
+  try:     { title: 'Try it yourself', color: '#2fa3a3', icon: '<path d="M8 5v14l11-7z"/>' },
+  next:    { title: 'Read next',       color: '#5b8def', icon: '<path d="M4 5h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v14h-6a3 3 0 0 0-2 1 3 3 0 0 0-2-1H4z"/><path d="M12 6v14"/>' },
 };
 
-const styles: Record<CalloutType, { bg: string; border: string; fg: string }> = {
-  note: { bg: 'bg-note-bg', border: 'border-note-border', fg: 'text-note-fg' },
-  tip: { bg: 'bg-tip-bg', border: 'border-tip-border', fg: 'text-tip-fg' },
-  warning: { bg: 'bg-warning-bg', border: 'border-warning-border', fg: 'text-warning-fg' },
-  lab: { bg: 'bg-lab-bg', border: 'border-lab-border', fg: 'text-lab-fg' },
-};
-
-const s = styles[type];
-
-const calloutIcon: Record<CalloutType, CategoryIconName> = {
-  note: 'layers',
-  tip: 'wrench',
-  warning: 'shield',
-  lab: 'terminal',
-};
+const m = meta[type] ?? meta.note;
+const heading = title ?? m.title;
 ---
 
-<aside class:list={['notebook-card my-6 rounded-sm border-s-[3px] px-4 py-3', s.bg, s.border]} role="note">
-  <div class="flex items-start gap-2.5">
-    <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 bg-surface-2/60 text-accent-ink shadow-sm" aria-hidden="true">
-      <CategoryIcon name={calloutIcon[type]} class="h-3.5 w-3.5" />
+<aside
+  class:list={['notebook-card hb-callout my-6 rounded-sm px-4 py-3', `hb-callout-${type}`]}
+  style={`--cc:${m.color}`}
+  role="note"
+>
+  <div class="hb-callout-head" dir="ltr">
+    <span class="hb-callout-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={m.icon} />
     </span>
-    <p
-      dir="auto"
-      class:list={['card-title mb-1 text-sm font-semibold', s.fg]}
-    >
-      {title ?? defaultTitles[type]}
-    </p>
+    <p dir={textDir(heading)} class="card-title hb-callout-title">{heading}</p>
   </div>
-  <div class="text-[0.9375rem] leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+  <div class="hb-callout-body text-[0.9375rem] leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
     <slot />
   </div>
 </aside>
+
+<style is:global>
+  .hb-callout { margin-block: 36px 24px; }
+  .hb-callout-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.35rem;
+    justify-content: flex-start;
+  }
+  .hb-callout-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 999px;
+    color: var(--cc);
+    background: color-mix(in srgb, var(--cc) 16%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--cc) 60%, transparent);
+    flex: none;
+  }
+  .hb-callout .hb-callout-title.card-title {
+    color: var(--cc) !important;
+    font-size: 1.3rem !important;
+    line-height: 1.2 !important;
+    font-weight: 600;
+    margin: 0 !important;
+    text-align: start;
+  }
+  .hb-callout-body ul, .hb-callout-body ol { margin-block: 0.25rem; }
+</style>

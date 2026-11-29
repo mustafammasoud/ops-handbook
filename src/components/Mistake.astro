@@ -1,0 +1,6 @@
+---
+/** <Mistake>…</Mistake> — a "Common Mistake" warning card. Optional title prop. */
+import Callout from './Callout.astro';
+const { title = 'Common Mistake' } = Astro.props;
+---
+<Callout type="warning" title={title}><slot /></Callout>

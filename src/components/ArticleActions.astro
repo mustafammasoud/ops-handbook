@@ -1,5 +1,6 @@
 ---
 import SocialIcon from './SocialIcon.astro';
+import PdfExport from './PdfExport.astro';
 
 interface Props {
   /** Source-file edit URL, or null when the entry has no content path. */
@@ -51,6 +52,7 @@ const { editUrl, shareUrl, shareTitle } = Astro.props;
     </svg>
     Share
   </button>
+  <PdfExport />
   <p class="article-share-status" data-share-status role="status"></p>
   <input
     class="article-share-url"

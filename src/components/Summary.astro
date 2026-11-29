@@ -1,0 +1,6 @@
+---
+/** <Summary>…</Summary> — shortcut for <Callout type="summary">. Optional title prop. */
+import Callout from './Callout.astro';
+const { title } = Astro.props;
+---
+<Callout type="summary" title={title}><slot /></Callout>

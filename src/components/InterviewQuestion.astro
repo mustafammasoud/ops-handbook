@@ -56,7 +56,7 @@ const dStyle = diffStyles[difficulty];
 
 <div
   id={id}
-  class="interview-q group relative my-6 scroll-mt-24 rounded-2xl border border-border bg-surface p-5 sm:p-7 shadow-xs transition-colors hover:border-accent/40"
+  class="rcard interview-q group relative my-6 scroll-mt-24 rounded-2xl border border-border bg-surface p-5 sm:p-7 shadow-xs transition-colors hover:border-accent/40"
   data-difficulty={difficulty}
   data-qid={id}
 >
@@ -64,7 +64,7 @@ const dStyle = diffStyles[difficulty];
   <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
     <div class="flex flex-wrap items-center gap-2">
       <!-- Question Number -->
-      <span class="inline-flex items-center rounded-md border border-border bg-surface-2 px-2.5 py-0.5 text-xs font-mono font-semibold text-text">
+      <span class="inline-flex items-center rounded-md border border-border bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-text">
         {`Q #${number}`}
       </span>
 
@@ -76,7 +76,7 @@ const dStyle = diffStyles[difficulty];
 
       <!-- Tags -->
       {tags.map((tag) => (
-        <span class="hidden rounded-full border border-border/60 bg-surface-2/40 px-2 py-0.5 text-xs text-muted font-mono sm:inline-block">
+        <span class="hidden rounded-full border border-border/60 bg-surface-2/40 px-2 py-0.5 text-xs text-muted sm:inline-block">
           #{tag}
         </span>
       ))}
@@ -89,7 +89,7 @@ const dStyle = diffStyles[difficulty];
       title="Direct link to question"
       aria-label={`Direct link to question ${number}`}
     >
-      <span class="font-mono">#{id}</span>
+      <span>#{id}</span>
       <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
         <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>

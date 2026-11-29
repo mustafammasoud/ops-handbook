@@ -1,0 +1,206 @@
+---
+// Interview question marks: flag each question as Got it, Hard or Missed,
+// filter a topic page to the marked ones, and review them from anywhere.
+// Stored in the reader's own browser (localStorage), no backend.
+---
+<style is:global>
+  .iqm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--c-border); }
+  .iqm > span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--c-muted); }
+  .iqm .seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface-alt); }
+  .iqm .seg button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 99px; border: 0; background: transparent; color: var(--c-muted); cursor: pointer; transition: background .15s, color .15s; }
+  .iqm .seg button:hover { color: var(--c-text); background: var(--c-accent-soft); }
+  .iqm .seg button[aria-pressed=true][data-s=got] { background: #2e8b57; color: #fff; }
+  .iqm .seg button[aria-pressed=true][data-s=hard] { background: #d08a2e; color: #1c1409; }
+  .iqm .seg button[aria-pressed=true][data-s=missed] { background: #c62828; color: #fff; }
+  .interview-q[data-mark=got] { box-shadow: inset 4px 0 0 #2e8b57; }
+  .interview-q[data-mark=hard] { box-shadow: inset 4px 0 0 #d08a2e; }
+  .interview-q[data-mark=missed] { box-shadow: inset 4px 0 0 #c62828; }
+  [dir=rtl] .interview-q[data-mark] { box-shadow: none; }
+  .interview-q.iq-hide { display: none; }
+  #iqbar { position: sticky; top: 64px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--c-border); background: color-mix(in srgb, var(--c-surface) 92%, transparent); backdrop-filter: blur(8px); box-shadow: var(--c-shadow-card); }
+  #iqbar .lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--c-muted); margin-right: 4px; }
+  #iqbar button, #iqdr .pill { font: inherit; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface-alt); color: var(--c-text); cursor: pointer; }
+  #iqbar button b { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--c-accent-soft); color: var(--c-accent-ink); }
+  #iqbar button[aria-pressed=true] { background: var(--c-accent-fill); border-color: var(--c-accent-fill); color: #fff; }
+  .dark #iqbar button[aria-pressed=true] { color: #111; }
+  #iqbar .sp { flex: 1; }
+  #iqempty { display: none; padding: 28px; text-align: center; color: var(--c-muted); border: 1px dashed var(--c-border); border-radius: 16px; margin: 12px 0; }
+  #iqempty.show { display: block; }
+  #iqfab { position: fixed; bottom: 22px; right: 86px; z-index: 60; height: 46px; padding: 0 18px; border-radius: 99px; border: 2px solid var(--c-accent); background: var(--c-surface); color: var(--c-accent-ink); font: inherit; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; box-shadow: var(--c-shadow-card); cursor: pointer; }
+  #iqfab b { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--c-accent-fill); color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+  .dark #iqfab b { color: #111; }
+  #iqdr-bg { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .4); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #iqdr-bg.open { opacity: 1; pointer-events: auto; }
+  #iqdr { position: fixed; top: 0; right: 0; bottom: 0; z-index: 91; width: min(420px, 92vw); display: flex; flex-direction: column; background: var(--c-surface); color: var(--c-text); border-left: 1px solid var(--c-border); box-shadow: -20px 0 50px rgba(0, 0, 0, .25); transform: translateX(104%); transition: transform .28s cubic-bezier(.2, .7, .2, 1); }
+  #iqdr.open { transform: none; }
+  #iqdr header { display: flex; align-items: center; gap: 10px; padding: 18px 18px 8px; }
+  #iqdr header h2 { margin: 0; font-size: 19px; font-weight: 800; flex: 1; }
+  #iqdr .bx { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface-alt); color: var(--c-text); font-size: 18px; cursor: pointer; }
+  #iqdr .tabs { display: flex; gap: 6px; padding: 6px 18px 12px; flex-wrap: wrap; }
+  #iqdr .pill[aria-pressed=true] { background: var(--c-accent-fill); color: #fff; border-color: var(--c-accent-fill); }
+  .dark #iqdr .pill[aria-pressed=true] { color: #111; }
+  #iqdr ul { list-style: none; margin: 0; padding: 0 18px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  #iqdr li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--c-border-light); background: var(--c-surface-alt); }
+  #iqdr li a { flex: 1; min-width: 0; text-decoration: none; color: var(--c-text); font-size: 14px; font-weight: 600; line-height: 1.4; }
+  #iqdr li a small { display: block; font-weight: 400; font-size: 12px; color: var(--c-muted); margin-top: 2px; }
+  #iqdr li .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  #iqdr li .rm { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--c-border); background: transparent; color: var(--c-muted); cursor: pointer; font-size: 15px; }
+  #iqdr li .rm:hover { background: #c62828; border-color: #c62828; color: #fff; }
+  #iqdr .empty { padding: 24px 18px; text-align: center; color: var(--c-muted); font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { #iqdr, #iqdr-bg { transition: none; } }
+  /* Quiz mode */
+  #iqquiz { max-width: 900px; margin: 8px auto 14px; }
+  #iqquiz .qprog { height: 10px; border-radius: 9px; background: var(--c-border-light); overflow: hidden; }
+  #iqquiz .qprog i { display: block; height: 100%; background: var(--c-accent-fill); border-radius: 9px; transition: width .25s; }
+  #iqquiz .qmeta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--c-muted); }
+  .iq-quiz .interview-q { display: none; }
+  .iq-quiz .interview-q.iq-cur { display: block; max-width: 900px; margin: 18px auto 0; padding: 36px 40px 28px; }
+  .iq-quiz .interview-q.iq-cur h3 { font-size: clamp(1.3rem, 2.4vw, 1.75rem); line-height: 1.35; }
+  #iqnav { display: none; max-width: 900px; margin: 18px auto 0; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .iq-quiz ~ #iqnav, #iqnav { }
+  #iqnav button { font: inherit; font-weight: 700; font-size: 14px; padding: 10px 20px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
+  #iqnav button.pri { background: var(--c-accent-fill); border-color: var(--c-accent-fill); color: #fff; }
+  .dark #iqnav button.pri { color: #111; }
+  #iqnav button:disabled { opacity: .4; cursor: default; }
+  #iqnav .qk { font-size: 12px; color: var(--c-muted); }
+  #iqbar .vt { display: inline-flex; padding: 3px; gap: 3px; border-radius: 99px; border: 1px solid var(--c-border); }
+  #iqbar .vt button { border: 0; background: transparent; padding: 5px 14px; }
+  #iqbar .vt button[aria-pressed=true] { background: var(--c-accent-fill); color: #fff; }
+  .dark #iqbar .vt button[aria-pressed=true] { color: #111; }
+  @media (max-width: 640px) { #iqbar { position: static; } #iqbar .vt { order: -1; } .iq-quiz .interview-q.iq-cur { padding: 22px 18px 18px; } #iqnav .qk { display: none; } }
+
+</style>
+<script is:inline>
+function initIQ() {
+  var cards = document.querySelectorAll('.interview-q');
+  var K = 'ops-handbook:iq';
+  var rd = function () { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
+  var wr = function (d) { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) {} };
+  var path = location.pathname.replace(/\/$/, '');
+  var topic = (document.querySelector('h1') || {}).textContent || document.title.split('|')[0];
+  var NAMES = { got: 'Got it', hard: 'Hard', missed: 'Missed' }, COLORS = { got: '#2e8b57', hard: '#d08a2e', missed: '#c62828' };
+  var filter = 'all';
+  var key = function (id) { return path + '#' + id; };
+  cards.forEach(function (c) {
+    var id = c.dataset.qid; if (!id) return;
+    var m = document.createElement('div'); m.className = 'iqm';
+    m.innerHTML = '<span>Mark this question</span><div class="seg" role="group" aria-label="Mark this question"><button type="button" data-s="got" aria-pressed="false">Got it</button><button type="button" data-s="hard" aria-pressed="false">Hard</button><button type="button" data-s="missed" aria-pressed="false">Missed</button></div>';
+    c.appendChild(m);
+    m.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var D = rd(), k = key(id), cur = D[k] && D[k].s;
+      if (cur == b.dataset.s) delete D[k];
+      else D[k] = { s: b.dataset.s, t: Date.now(), path: path, id: id, topic: topic.trim(), q: (c.querySelector('h3') || {}).textContent.trim() };
+      wr(D); sync();
+    };
+  });
+  // Filter bar (topic pages only)
+  var bar = null, empty = null;
+  if (cards.length) {
+    bar = document.createElement('div'); bar.id = 'iqbar';
+    bar.innerHTML = '<span class="lbl">Show</span><button type="button" data-f="all" aria-pressed="true">All <b></b></button><button type="button" data-f="missed" aria-pressed="false">Missed <b></b></button><button type="button" data-f="hard" aria-pressed="false">Hard <b></b></button><button type="button" data-f="got" aria-pressed="false">Got it <b></b></button><button type="button" data-f="marked" aria-pressed="false">Review marked <b></b></button>';
+    var first = cards[0]; first.parentNode.insertBefore(bar, first);
+    empty = document.createElement('div'); empty.id = 'iqempty'; empty.textContent = 'No questions with this mark yet.';
+    first.parentNode.insertBefore(empty, first);
+    bar.onclick = function (e) { var b = e.target.closest('button[data-f]'); if (!b) return; filter = b.dataset.f; sync(); };
+  }
+  // Global review drawer
+  var fab = document.createElement('button'); fab.id = 'iqfab'; fab.type = 'button'; fab.innerHTML = 'Review list <b>0</b>'; document.body.appendChild(fab);
+  var bg = document.createElement('div'); bg.id = 'iqdr-bg'; document.body.appendChild(bg);
+  var dr = document.createElement('aside'); dr.id = 'iqdr'; dr.setAttribute('aria-label', 'Review list');
+  dr.innerHTML = '<header><h2>Review list</h2><button type="button" class="bx" aria-label="Close">&times;</button></header><div class="tabs"><button type="button" class="pill" data-t="all" aria-pressed="true">All</button><button type="button" class="pill" data-t="missed" aria-pressed="false">Missed</button><button type="button" class="pill" data-t="hard" aria-pressed="false">Hard</button><button type="button" class="pill" data-t="got" aria-pressed="false">Got it</button></div><ul></ul><div class="empty" hidden>No marked questions yet. Mark a question as Hard or Missed and it will show up here.</div>';
+  document.body.appendChild(dr);
+  var tab = 'all';
+  function open() { dr.classList.add('open'); bg.classList.add('open'); drawer(); }
+  function close() { dr.classList.remove('open'); bg.classList.remove('open'); }
+  fab.onclick = open; bg.onclick = close; dr.querySelector('.bx').onclick = close;
+  addEventListener('keydown', function (e) { if (e.key == 'Escape') close(); });
+  dr.querySelector('.tabs').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; drawer(); };
+  function drawer() {
+    var D = rd(), items = Object.keys(D).map(function (k) { return D[k]; }).sort(function (a, b) { return b.t - a.t; });
+    dr.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t == tab ? 'true' : 'false'); });
+    var ul = dr.querySelector('ul'); ul.innerHTML = '';
+    var list = items.filter(function (i) { return tab == 'all' || i.s == tab; });
+    dr.querySelector('.empty').hidden = !!list.length;
+    list.forEach(function (i) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="dot"></span><a><span></span><small></small></a><button type="button" class="rm" aria-label="Remove mark">&times;</button>';
+      li.querySelector('.dot').style.background = COLORS[i.s]; li.querySelector('a').href = i.path + '#' + i.id;
+      li.querySelector('a span').textContent = i.q; li.querySelector('small').textContent = NAMES[i.s] + ' \u00b7 ' + i.topic;
+      li.querySelector('a').onclick = function () { close(); };
+      li.querySelector('.rm').onclick = function () { var X = rd(); delete X[i.path + '#' + i.id]; wr(X); sync(); drawer(); };
+      ul.appendChild(li);
+    });
+  }
+  function sync() {
+    var D = rd(), cnt = { got: 0, hard: 0, missed: 0, all: cards.length }, total = Object.keys(D).length;
+    cards.forEach(function (c) {
+      var id = c.dataset.qid, r = D[key(id)], s = r && r.s;
+      if (s) cnt[s]++;
+      if (s) c.dataset.mark = s; else delete c.dataset.mark;
+      c.querySelectorAll('.iqm button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.s == s ? 'true' : 'false'); });
+      var show = filter == 'all' || (filter == 'marked' ? !!s : s == filter);
+      c.classList.toggle('iq-hide', !show);
+    });
+    if (bar) {
+      var marked = cnt.got + cnt.hard + cnt.missed;
+      bar.querySelectorAll('button[data-f]').forEach(function (b) {
+        var f = b.dataset.f; b.setAttribute('aria-pressed', f == filter ? 'true' : 'false');
+        b.querySelector('b').textContent = f == 'all' ? cnt.all : f == 'marked' ? marked : cnt[f];
+      });
+      var vis = document.querySelectorAll('.interview-q:not(.iq-hide)').length; empty.classList.toggle('show', !vis);
+    }
+    fab.querySelector('b').textContent = total;
+    renderQuiz();
+  }
+
+  // ---- Quiz mode: one question at a time (default), list view via toggle ----
+  var VK = 'ops-handbook:iq-view', cur = 0, view = 'quiz', qz = null, host = cards.length ? cards[0].parentNode : null;
+  try { view = localStorage.getItem(VK) || 'quiz'; } catch (e) {}
+  if (location.hash && document.getElementById(location.hash.slice(1))) view = 'list';
+  if (cards.length) {
+    if (bar) {
+      var tg = document.createElement('span'); tg.className = 'sp'; bar.appendChild(tg);
+      var vt = document.createElement('span'); vt.className = 'vt'; vt.setAttribute('role', 'group'); vt.setAttribute('aria-label', 'View');
+      vt.innerHTML = '<button type="button" data-v="quiz" aria-pressed="true">Quiz</button><button type="button" data-v="list" aria-pressed="false">List</button>';
+      bar.appendChild(vt);
+      vt.onclick = function (e) { var b = e.target.closest('button[data-v]'); if (!b) return; view = b.dataset.v; try { localStorage.setItem(VK, view); } catch (x) {} sync(); };
+    }
+    qz = document.createElement('div'); qz.id = 'iqquiz';
+    qz.innerHTML = '<div class="qprog"><i></i></div><div class="qmeta"><span class="qn"></span><span class="qs"></span></div>';
+    var qnav = document.createElement('div'); qnav.id = 'iqnav';
+    qnav.innerHTML = '<button type="button" data-n="prev">&larr; Previous</button><span class="qk">Space: reveal &middot; 1 Got it &middot; 2 Hard &middot; 3 Missed</span><button type="button" data-n="next" class="pri">Next &rarr;</button>';
+    host.insertBefore(qz, cards[0]);
+    host.appendChild(qnav);
+    qnav.onclick = function (e) { var b = e.target.closest('button[data-n]'); if (!b) return; cur += b.dataset.n == 'next' ? 1 : -1; sync(); window.scrollTo({ top: Math.max(0, qz.getBoundingClientRect().top + scrollY - 140), behavior: 'smooth' }); };
+    addEventListener('keydown', function (e) {
+      if (view != 'quiz' || e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      var list = document.querySelectorAll('.interview-q.iq-cur'); var c = list[0]; if (!c) return;
+      if (e.key == ' ') { var rb = c.querySelector('.q-reveal-btn'); if (rb) { e.preventDefault(); rb.click(); } }
+      else if (e.key == '1' || e.key == '2' || e.key == '3') { var b = c.querySelector('.iqm button[data-s="' + ['got', 'hard', 'missed'][+e.key - 1] + '"]'); if (b) b.click(); }
+      else if (e.key == 'ArrowRight') { cur++; sync(); } else if (e.key == 'ArrowLeft') { cur--; sync(); }
+    });
+  }
+  function renderQuiz() {
+    if (!qz) return;
+    var D = rd(), vis = [].filter.call(cards, function (c) { return !c.classList.contains('iq-hide'); });
+    host.classList.toggle('iq-quiz', view == 'quiz');
+    if (bar) bar.querySelectorAll('button[data-v]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v == view ? 'true' : 'false'); });
+    var on = view == 'quiz' && vis.length; qz.style.display = on ? 'block' : 'none'; qnav.style.display = on ? 'flex' : 'none';
+    cards.forEach(function (c) { c.classList.remove('iq-cur'); });
+    if (view != 'quiz' || !vis.length) return;
+    if (cur >= vis.length) cur = vis.length - 1; if (cur < 0) cur = 0;
+    vis[cur].classList.add('iq-cur');
+    var got = 0, hard = 0, missed = 0; vis.forEach(function (c) { var r = D[key(c.dataset.qid)]; if (r) { if (r.s == 'got') got++; else if (r.s == 'hard') hard++; else missed++; } });
+    qz.querySelector('.qprog i').style.width = ((cur + 1) / vis.length * 100) + '%';
+    qz.querySelector('.qn').textContent = 'Question ' + (cur + 1) + ' of ' + vis.length;
+    qz.querySelector('.qs').textContent = got + ' got it \u00b7 ' + hard + ' hard \u00b7 ' + missed + ' missed';
+    qnav.querySelector('[data-n=prev]').disabled = cur == 0;
+    qnav.querySelector('[data-n=next]').disabled = cur >= vis.length - 1;
+  }
+  sync();
+  if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(function () { t.scrollIntoView(); }, 200); }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initIQ); else initIQ();
+</script>

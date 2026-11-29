@@ -12,15 +12,25 @@ interface Props {
 
 const { entry } = Astro.props;
 const tags = new Set(entry.data.tags);
-const related = sortedDocs(await getCollection('docs', ({ data }) => !data.draft))
-  .filter((doc) => doc.id !== entry.id && doc.data.tags.some((tag) => tags.has(tag)))
-  .slice(0, 3);
+const myTool = docTool(entry);
+const myCat = docCategory(entry);
+const scored = sortedDocs(await getCollection('docs', ({ data }) => !data.draft))
+  .filter((doc) => doc.id !== entry.id)
+  .map((doc) => {
+    const shared = doc.data.tags.filter((tag) => tags.has(tag)).length;
+    const sameTool = myTool && docTool(doc) === myTool && docCategory(doc) === myCat ? 1 : 0;
+    const sameCat = docCategory(doc) === myCat ? 1 : 0;
+    return { doc, score: shared * 3 + sameTool * 4 + sameCat * 2, shared, sameCat };
+  })
+  .filter((x) => x.score > 0 && (x.shared > 0 || x.sameCat))
+  .sort((a, b) => b.score - a.score);
+const related = scored.slice(0, 3).map((x) => x.doc);
 ---
 
 {
   related.length > 0 && (
-    <section class="mt-10 max-w-3xl" aria-labelledby="related-heading">
-      <h2 id="related-heading" class="mb-4 text-lg font-semibold">
+    <section class="related-topics mt-10 max-w-3xl" aria-labelledby="related-heading">
+      <h2 id="related-heading" class="related-h">
         Related topics
       </h2>
       <div class="grid gap-3 sm:grid-cols-3">
@@ -29,18 +39,21 @@ const related = sortedDocs(await getCollection('docs', ({ data }) => !data.draft
           return (
             <a
               href={docPath(doc.id)}
-              class="rounded-md border border-border bg-surface p-4 shadow-card transition-colors hover:border-accent/50"
+              class="related-card"
             >
-              <span class="block text-xs text-muted" lang="en">
+              <span class="related-kicker" lang="en">
                 {categoryLabel(docCategory(doc))}
                 {tool ? ` · ${toolLabel(tool, docCategory(doc))}` : ''}
               </span>
-              <span class="mt-1 block text-sm font-medium leading-snug">{doc.data.title}</span>
+              <span class="related-title">{doc.data.title}</span>
               {doc.data.description && !isPlaceholderText(doc.data.description) && (
-                <p class="mt-1 text-xs leading-relaxed text-muted line-clamp-2">
+                <p class="related-desc">
                   {doc.data.description}
                 </p>
               )}
+              <span class="related-go" aria-hidden="true">Read
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </span>
             </a>
           );
         })}
@@ -48,3 +61,15 @@ const related = sortedDocs(await getCollection('docs', ({ data }) => !data.draft
     </section>
   )
 }
+
+<style>
+  .related-h { margin: 0 0 1rem; font-size: 1.125rem; font-weight: 700; display: inline-block; padding-bottom: 0.25rem; border-bottom: 3px solid color-mix(in srgb, var(--c-accent) 55%, transparent); border-radius: 2px; }
+  .related-card { display: flex; flex-direction: column; gap: 0.25rem; min-height: 9.5rem; padding: 1rem 1.1rem; border: 1px solid var(--c-border); border-radius: 0.75rem; background: var(--c-surface); box-shadow: var(--shadow-card, 0 1px 2px rgb(0 0 0 / 0.06)); text-decoration: none; color: inherit; transition: transform 140ms ease, border-color 140ms ease; }
+  .related-card:hover { transform: translateY(-2px); border-color: var(--c-accent); }
+  .related-kicker { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-accent-ink); }
+  .related-title { font-size: 0.9375rem; font-weight: 650; line-height: 1.3; }
+  .related-desc { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--c-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .related-go { margin-top: auto; padding-top: 0.5rem; display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; font-weight: 700; color: var(--c-accent-ink); }
+  .related-card:hover .related-go svg { transform: translateX(3px); }
+  .related-go svg { transition: transform 140ms ease; }
+</style>

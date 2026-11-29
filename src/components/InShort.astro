@@ -1,0 +1,6 @@
+---
+/** <InShort>…</InShort> — shortcut for <Callout type="short">. Optional title prop. */
+import Callout from './Callout.astro';
+const { title } = Astro.props;
+---
+<Callout type="short" title={title}><slot /></Callout>

@@ -1,0 +1,6 @@
+---
+/** <ReadNext>…</ReadNext> — shortcut for <Callout type="next">. Optional title prop. */
+import Callout from './Callout.astro';
+const { title } = Astro.props;
+---
+<Callout type="next" title={title}><slot /></Callout>
