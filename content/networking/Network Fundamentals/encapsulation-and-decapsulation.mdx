@@ -14,6 +14,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  لما بيانات تتبعت، كل طبقة بتضيف Header خاص بيها (Encapsulation)، وعند الاستقبال كل طبقة بتشيله (Decapsulation). الوحدة بتتغير اسمها حسب الطبقة (PDU).
+</InShort>
+
 ## Introduction
 
 لما تبعت Request من جهازك إلى Web Server، البيانات مش بتتنقل بالشكل نفسه من أول التطبيق لحد الشبكة. كل Layer بتضيف معلومات بتساعد في توصيل البيانات والتعامل معاها، والجهاز المستقبل بيستخدم المعلومات دي عشان يوصل البيانات للتطبيق الصحيح.
@@ -316,4 +320,9 @@ sudo tcpdump -i any -nn
 - **PDU:** اسم وحدة البيانات في مستوى معين، زي Segment وPacket وFrame.
 - الـ Router بيغلّف الـ IP Packet في Frame مناسب للوصلة التالية، وبالتالي الـ Frame ممكن يتغير أثناء الطريق.
 
+<ReadNext>
 
+- [Network Devices](/docs/networking/network-fundamentals/network-devices)
+- [Network Interface Card (NIC)](/docs/networking/network-fundamentals/network-interface-card)
+
+</ReadNext>
