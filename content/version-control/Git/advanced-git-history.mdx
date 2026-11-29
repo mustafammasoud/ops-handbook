@@ -17,6 +17,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  `git rebase` بيعيد كتابة التاريخ بشكل خطي، و`cherry-pick` بياخد commit معين، و`bisect` بيدور على الـ commit اللي سبب bug. استخدمهم بحذر على الـ branches المشتركة.
+</InShort>
+
 ## Introduction
 
 في المواضيع السابقة، اتعلمنا إزاي نعمل commits وننظم branches ونتعامل مع الـ remote repositories. دلوقتي هنركز على أدوات بتساعدنا نفهم تاريخ Git بشكل أعمق، وننظم commits قبل الدمج، وننقل تغييرات محددة بين الفروع، ونحقق في المشاكل.
@@ -755,3 +759,10 @@ git branch --show-current
 
 <InfoCard variant="warning" title="Handle With Care" description="أدوات تعديل التاريخ قوية، لكن استخدامها على commits مشتركة يحتاج حذرًا وتنسيقًا مع الفريق." icon="shield" tags={["Caution"]} />
 </CardGrid>
+
+<ReadNext>
+
+- [Git Internals — Practical Understanding](/docs/version-control/git/git-internals)
+- [Tags, Releases & Large Files](/docs/version-control/git/tags-and-releases)
+
+</ReadNext>

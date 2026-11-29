@@ -17,6 +17,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ Branch Protection بيمنع الدفع المباشر للـ branches المهمة ويطلب reviews وstatus checks قبل الدمج. وتختار بين Merge Commit وSquash وRebase حسب شكل التاريخ اللي عايزه.
+</InShort>
+
 ## Introduction
 
 في المشاريع الحقيقية، مش كفاية إننا نعمل Pull Requests ونراجع الكود؛ لازم كمان نضمن إن التغييرات مش هتدخل الـ `main` إلا لما تستوفي شروط المشروع.
@@ -797,3 +801,10 @@ git branch -d feature/health-check
 # Delete a remote branch only when it is no longer needed
 git push origin --delete feature/health-check
 ```
+
+<ReadNext>
+
+- [Authentication & Access Control](/docs/version-control/github/authentication-and-access-control)
+- [Repository Security](/docs/version-control/github/repository-security)
+
+</ReadNext>

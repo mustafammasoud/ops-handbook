@@ -14,6 +14,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ Branch مؤشر متحرك لـ commit، بيخليك تشتغل على feature من غير ما تأثر على `main`. بعدها `git merge` بيدمجه (Fast-Forward أو Three-Way)، ولو حصل conflict بتحله بإيدك.
+</InShort>
+
 ## Overview
 
 الـ **Branching** و**Merging** من أهم المفاهيم في Git؛ لأنهم بيسمحوا لك تطوّر features جديدة، تصلّح bugs، وتجرب تغييرات من غير ما تضطر تخلط كل شغلك مباشرةً بالـ main codebase.
@@ -832,3 +836,10 @@ git branch -d feature/profile-page
 - `git merge --abort` بيلغي عملية الدمج الجارية لما يكون ذلك ممكنًا.
 - `git branch -d` للحذف الآمن نسبيًا، بينما `git branch -D` بيجبر Git على حذف الـ reference.
 - حذف أو إعادة تسمية branch محلي مش بيحدّث الـ remote تلقائيًا.
+
+<ReadNext>
+
+- [Undoing Changes & Recovery](/docs/version-control/git/undoing-changes)
+- [Remote Repositories](/docs/version-control/git/remote-repositories)
+
+</ReadNext>

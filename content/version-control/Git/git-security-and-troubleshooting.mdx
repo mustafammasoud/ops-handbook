@@ -18,6 +18,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  أمّن الـ Git بالـ SSH أو الـ tokens، وماترفعش secrets أبدًا. لو اتسربت secret لازم تغيّرها فورًا وتنضف التاريخ، وتفهم الـ hooks والأخطاء الشائعة وإزاي تتعافى منها.
+</InShort>
+
 ## Introduction
 
 التعامل مع Git مش مجرد `add` و`commit` و`push`. في الشغل الحقيقي، لازم تعرف تحمي الـ credentials، وتتحقق من مصدر الـ commits، وتستخدم Git hooks، وتتعامل مع الأخطاء من غير ما تفقد شغلك أو تكشف أسرار بالخطأ.
@@ -863,7 +867,7 @@ flowchart TD
 3. هل التغيير محلي فقط أم سيؤثر على الـ remote والفريق؟
 4. هل أستطيع التراجع عنه لو النتيجة لم تكن المطلوبة؟
 
-## Summary
+<Summary>
 
 - **SSH وHTTPS:** طريقتان للمصادقة على remote repositories؛ اختر الطريقة المناسبة واحمِ مفاتيحك وcredentials.
 - **Secrets:** لا تضع credentials داخل Git. تجاهل الملف في `.gitignore` لا يزيله من التاريخ إذا كان متتبعًا بالفعل.
@@ -873,3 +877,11 @@ flowchart TD
 - **Submodules:** تربط repository مستقلًا عبر commit reference.
 - **Worktrees:** تسمح بالعمل على فروع مختلفة في مجلدات منفصلة مرتبطة بنفس repository.
 - **Troubleshooting:** افحص الحالة والتاريخ واحفظ الشغل قبل استخدام أوامر قد تكون مدمرة.
+
+</Summary>
+
+<ReadNext>
+
+- [Tags, Releases & Large Files](/docs/version-control/git/tags-and-releases)
+
+</ReadNext>

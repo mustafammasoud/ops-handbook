@@ -16,6 +16,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ Code Review بيرفع جودة الكود وبينشر المعرفة. اكتب تعليقات واضحة ومحترمة، واختار بين Approve وRequest Changes، واستخدم CODEOWNERS عشان تحدد مين يراجع إيه.
+</InShort>
+
 ## Introduction
 
 الـ **Code Review** هي عملية فحص التغييرات المقترحة في الكود قبل دمجها في المشروع، بهدف التأكد من صحتها، وسهولة صيانتها، والتزامها بمعايير المشروع.
@@ -809,7 +813,7 @@ git push origin docs/review-practice
 
 <ChecklistCard title="Lab Checklist" items={['أنشأت Branch منفصلة.', 'عملت PR بوصف واضح.', 'راجعت Files changed.', 'حدّدت ملاحظة واحدة على الأقل تتعلق بالصحة أو سهولة الصيانة.', 'جرّبت التعامل مع Review Feedback.', 'راجعت التغييرات بعد التعديل.', 'فهمت الفرق بين Approve وRequest changes.', 'فهمت دور CODEOWNERS وحدوده.']} />
 
-## Summary
+<Summary>
 
 - الـ Code Review بتساعد على اكتشاف الأخطاء وتحسين جودة الكود ومشاركة المعرفة.
 - المراجعة الفعالة بتبدأ بفهم هدف التغيير، ثم فحص الـ Diff والاختبارات والمخاطر.
@@ -831,3 +835,12 @@ git push origin docs/review-practice
 5. هل التعليقات واضحة ومحترمة وقابلة للتنفيذ؟
 6. هل الـ PR ملتزمة بقواعد المشروع؟
 7. هل التغيير سهل الفهم والصيانة مستقبلًا؟
+
+</Summary>
+
+<ReadNext>
+
+- [Branch Protection & Merge Strategies](/docs/version-control/github/branch-protection-and-merge-strategies)
+- [Authentication & Access Control](/docs/version-control/github/authentication-and-access-control)
+
+</ReadNext>

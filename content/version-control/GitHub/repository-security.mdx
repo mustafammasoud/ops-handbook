@@ -17,6 +17,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  احمِ الـ repository بإدارة الـ secrets صح ومنع تسريبها (secret scanning)، وتنضيف التاريخ لو حصل تسريب. وفعّل Dependabot والـ signed commits وملف `SECURITY.md`.
+</InShort>
+
 ## Introduction
 
 أمن الـ Repository مش مجرد إنك تخليه Private أو تضيف `.gitignore`. لازم تحمي الـ credentials، وتكتشف الأسرار اللي اتسربت، وتراجع الـ dependencies، وتتأكد من مصدر الـ Commits، وتوفّر طريقة واضحة للإبلاغ عن الثغرات.
@@ -659,3 +663,10 @@ git log -5 --show-signature
   <InfoCard variant="summary" title="Signed Commits" description="التوقيع يساعد على التحقق من سلامة الـ Commit وارتباطه بمفتاح معين، ولا يثبت أن الكود آمن." icon="flag" />
   <InfoCard variant="summary" title="Security Policy" description="وفّر SECURITY.md وقناة خاصة واضحة للإبلاغ عن الثغرات والتعامل معها بمسؤولية." icon="code" />
 </CardGrid>
+
+<ReadNext>
+
+- [GitHub Tools & Repository Maintenance](/docs/version-control/github/github-tools-and-maintenance)
+- [End-to-End Git & GitHub Workflows](/docs/version-control/github/end-to-end-git-github-workflows)
+
+</ReadNext>

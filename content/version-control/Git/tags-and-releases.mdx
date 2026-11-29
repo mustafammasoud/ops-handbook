@@ -16,6 +16,10 @@ tags:
 language: ar
 ---
 
+<InShort>
+  الـ Tag بيعلّم commit معين، غالبًا لإصدار. فيه lightweight وannotated، والـ Semantic Versioning بيرتب أرقام الإصدارات، والـ GitHub Releases وGit LFS بيكمّلوا الصورة.
+</InShort>
+
 ## Overview
 
 لما المشروع يكبر ويبدأ يكون عنده إصدارات مستقرة، محتاج طريقة واضحة تحدد كل إصدار، وتوضح إيه التغييرات اللي دخلت فيه، وتسمح للمستخدمين ينزلوا النسخة المناسبة.
@@ -650,6 +654,8 @@ git push origin v1.2.0
 
 ## Key Takeaways
 
+<Summary>
+
 - Lightweight tags مراجع بسيطة، بينما annotated tags تحتوي على metadata مستقلة.
 - Semantic Versioning بينظم أرقام الإصدارات وفقًا لطبيعة التغييرات والتوافق.
 - إنشاء tag محلية ورفعها إلى remote خطوتان منفصلتان.
@@ -658,3 +664,11 @@ git push origin v1.2.0
 - مش كل ملف كبير مناسب لـ Git LFS؛ أحيانًا Release Assets أو artifact storage اختيار أفضل.
 - استراتيجية tagging ثابتة بتسهّل تتبع الإصدارات والتحقق منها.
 - الإصدارات المنشورة لازم تتعامل معاها كمرجع ثابت، مش كأسماء ممكن تغير معناها في أي وقت.
+
+</Summary>
+
+<ReadNext>
+
+- [Git Security, Hooks & Troubleshooting](/docs/version-control/git/git-security-and-troubleshooting)
+
+</ReadNext>
