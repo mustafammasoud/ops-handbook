@@ -1,0 +1,121 @@
+---
+// Bookmarks: save articles and mark where you stopped reading.
+// Everything is stored in the reader's own browser (localStorage).
+---
+<style is:global>
+  #bfab { position: fixed; bottom: 202px; right: 22px; z-index: 60; width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--c-accent); background: var(--c-surface); color: var(--c-accent-ink); display: flex; align-items: center; justify-content: center; box-shadow: var(--c-shadow-card); cursor: pointer; padding: 0; }
+  #bfab svg { width: 24px; height: 24px; }
+  #bfab.saved svg path { fill: currentColor; }
+  #bfab .bn { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--c-accent-fill); color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .dark #bfab .bn { color: #111; }
+  #bfab .bn[hidden] { display: none; }
+  #bdr-bg { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .4); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #bdr-bg.open { opacity: 1; pointer-events: auto; }
+  #bdr { position: fixed; top: 0; right: 0; bottom: 0; z-index: 91; width: min(400px, 92vw); display: flex; flex-direction: column; background: var(--c-surface); color: var(--c-text); border-left: 1px solid var(--c-border); box-shadow: -20px 0 50px rgba(0, 0, 0, .25); transform: translateX(104%); transition: transform .28s cubic-bezier(.2, .7, .2, 1); }
+  #bdr.open { transform: none; }
+  #bdr header { display: flex; align-items: center; gap: 10px; padding: 18px 18px 12px; }
+  #bdr header h2 { margin: 0; font-size: 19px; font-weight: 800; flex: 1; }
+  #bdr .bx { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface-alt); color: var(--c-text); font-size: 18px; cursor: pointer; }
+  #bdr .cur { margin: 0 18px 14px; padding: 14px; border-radius: 16px; background: var(--c-surface-alt); border: 1px solid var(--c-border); }
+  #bdr .cur p { margin: 0 0 10px; font-size: 13px; color: var(--c-muted); }
+  #bdr .cur strong { display: block; font-size: 14px; color: var(--c-text); margin-bottom: 2px; }
+  #bdr .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  #bdr .pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; transition: background .15s; }
+  #bdr .pill:hover { background: var(--c-accent-soft); }
+  #bdr .pill.on { background: var(--c-accent-fill); border-color: var(--c-accent-fill); color: #fff; }
+  .dark #bdr .pill.on { color: #111; }
+  #bdr .pill svg { width: 15px; height: 15px; }
+  #bdr h3 { margin: 4px 18px 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--c-muted); }
+  #bdr ul { list-style: none; margin: 0; padding: 0 18px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  #bdr li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--c-border-light); background: var(--c-surface-alt); }
+  #bdr li a { flex: 1; min-width: 0; text-decoration: none; color: var(--c-text); }
+  #bdr li a b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bdr li a small { display: block; font-size: 12px; color: var(--c-muted); margin-top: 2px; }
+  #bdr li .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--c-accent-soft); color: var(--c-accent-ink); white-space: nowrap; }
+  #bdr li .rm { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--c-border); background: transparent; color: var(--c-muted); cursor: pointer; font-size: 15px; }
+  #bdr li .rm:hover { background: #c62828; border-color: #c62828; color: #fff; }
+  #bdr .empty { padding: 24px 18px; text-align: center; color: var(--c-muted); font-size: 14px; }
+  #bmark { position: relative; display: block; width: fit-content; direction: ltr; margin: 26px auto 8px 0; pointer-events: none; }
+  #bmark span { position: relative; display: inline-block; white-space: nowrap; padding: 0 2px 12px; font-family: var(--font-hand); font-size: 1.7rem; line-height: 1; font-weight: 700; color: var(--c-accent-ink); transform: rotate(-1.5deg); transform-origin: left bottom; }
+  #bmark span::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 12px; background: var(--paper-margin, var(--c-accent)); -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 12' preserveAspectRatio='none'><path d='M3 7 C 30 2, 55 11, 85 6 S 140 3, 167 7' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/></svg>") no-repeat center / 100% 100%; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 12' preserveAspectRatio='none'><path d='M3 7 C 30 2, 55 11, 85 6 S 140 3, 167 7' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/></svg>") no-repeat center / 100% 100%; }
+  #bmark[hidden] { display: none; }
+  #btoast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px); z-index: 120; padding: 10px 18px; border-radius: 99px; background: var(--c-text); color: var(--c-bg); font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+  #btoast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { #bdr, #bdr-bg, #btoast { transition: none; } }
+  @media print { #bfab, #bdr, #bdr-bg, #bmark { display: none; } }
+</style>
+<script is:inline>
+function initBookmarks() {
+  var main = document.getElementById('main');
+  if (!main) return;
+  var K = 'ops-handbook:bookmarks';
+  var rd = function () { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
+  var wr = function (d) { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) {} };
+  var path = location.pathname.replace(/\/$/, '') || '/';
+  var h1 = document.querySelector('h1');
+  var title = (h1 ? h1.textContent : document.title.split('|')[0]).trim();
+  var parts = path.split('/').filter(Boolean);
+  var area = parts[0] && parts[0] !== 'docs' ? parts[0].replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : parts[1] ? parts[1].replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : 'Docs';
+  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
+  var PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16" transform="rotate(45 12 12)"/><circle cx="12" cy="12" r="3"/></svg>';
+  var fab = document.createElement('button'); fab.id = 'bfab'; fab.type = 'button'; fab.title = 'Bookmarks'; fab.setAttribute('aria-label', 'Open bookmarks');
+  fab.innerHTML = ICON + '<span class="bn" hidden></span>'; document.body.appendChild(fab);
+  var bg = document.createElement('div'); bg.id = 'bdr-bg'; document.body.appendChild(bg);
+  var dr = document.createElement('aside'); dr.id = 'bdr'; dr.setAttribute('aria-label', 'Bookmarks'); dr.setAttribute('aria-hidden', 'true');
+  dr.innerHTML = '<header><h2>Bookmarks</h2><button type="button" class="bx" data-a="close" aria-label="Close">&times;</button></header>' +
+    '<div class="cur"><strong></strong><p>This article</p><div class="row"><button type="button" class="pill" data-a="save"></button><button type="button" class="pill" data-a="stop">Mark where I stopped</button></div></div>' +
+    '<h3>Saved</h3><ul></ul><div class="empty" hidden>Nothing saved yet. Bookmark an article and it will show up here.</div>';
+  document.body.appendChild(dr);
+  var mk = document.createElement('div'); mk.id = 'bmark'; mk.hidden = true; mk.innerHTML = '<span>I stopped here</span>'; document.body.appendChild(mk);
+  var toast = document.createElement('div'); toast.id = 'btoast'; document.body.appendChild(toast);
+  var tt; function say(t) { toast.textContent = t; toast.classList.add('show'); clearTimeout(tt); tt = setTimeout(function () { toast.classList.remove('show'); }, 1800); }
+  var mb = function () { var r = main.getBoundingClientRect(); return { y: r.top + scrollY, h: main.scrollHeight }; };
+  var BLK = 'h2,h3,h4,p,pre,ul,ol,table,blockquote,figure,.card,details';
+  function showMark() {
+    var d = rd()[path]; mk.remove();
+    if (!d || d.pos == null) { mk.hidden = true; return; }
+    var b = mb(), ty = b.y + d.pos * b.h, hit = null;
+    var list = [].slice.call(main.querySelectorAll(BLK)).filter(function (e) { return !(e.parentElement && e.parentElement.closest(BLK)) && e.offsetParent !== null; });
+    for (var i = 0; i < list.length; i++) { if (list[i].getBoundingClientRect().top + scrollY >= ty - 4) { hit = list[i]; break; } }
+    while (hit && hit.parentNode !== main && !hit.parentNode.querySelector(':scope > h2')) hit = hit.parentNode;
+    mk.hidden = false;
+    if (hit) hit.parentNode.insertBefore(mk, hit); else main.appendChild(mk);
+  }
+  function ago(t) { var m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; var h = Math.round(m / 60); if (h < 24) return h + ' h ago'; return Math.round(h / 24) + ' d ago'; }
+  function go(p, d) { if (p == path) { close(); if (d && d.pos != null) { var b = mb(); scrollTo({ top: b.y + d.pos * b.h - 120, behavior: 'smooth' }); } } else { location.href = p + (d && d.pos != null ? '#resume' : ''); } }
+  function render() {
+    var D = rd(), me = D[path], keys = Object.keys(D).sort(function (a, b) { return D[b].t - D[a].t; });
+    dr.querySelector('.cur strong').textContent = title;
+    var sv = dr.querySelector('[data-a=save]'); sv.classList.toggle('on', !!(me && me.saved)); sv.innerHTML = ICON + (me && me.saved ? 'Bookmarked' : 'Bookmark this article');
+    var st = dr.querySelector('[data-a=stop]'); st.classList.toggle('on', !!(me && me.pos != null)); st.innerHTML = PIN + (me && me.pos != null ? 'Stop point set (clear)' : 'Mark where I stopped');
+    fab.classList.toggle('saved', !!(me && me.saved));
+    var n = keys.length, bn = fab.querySelector('.bn'); bn.hidden = !n; bn.textContent = n;
+    var ul = dr.querySelector('ul'); ul.innerHTML = '';
+    dr.querySelector('.empty').hidden = !!n; dr.querySelector('h3').hidden = !n;
+    keys.forEach(function (p) {
+      var d = D[p], li = document.createElement('li');
+      li.innerHTML = '<a href="' + p + '"><b></b><small></small></a>' + (d.pos != null ? '<span class="tag">Resume</span>' : '') + '<button type="button" class="rm" title="Remove" aria-label="Remove bookmark">&times;</button>';
+      li.querySelector('b').textContent = d.title; li.querySelector('small').textContent = d.area + ' \u00b7 ' + ago(d.t);
+      li.querySelector('a').onclick = function (e) { e.preventDefault(); go(p, d); };
+      li.querySelector('.rm').onclick = function () { var X = rd(); delete X[p]; wr(X); render(); showMark(); };
+      ul.appendChild(li);
+    });
+    showMark();
+  }
+  function open() { render(); dr.classList.add('open'); bg.classList.add('open'); dr.setAttribute('aria-hidden', 'false'); }
+  function close() { dr.classList.remove('open'); bg.classList.remove('open'); dr.setAttribute('aria-hidden', 'true'); }
+  fab.onclick = open; bg.onclick = close;
+  addEventListener('keydown', function (e) { if (e.key == 'Escape') close(); });
+  dr.onclick = function (e) {
+    var b = e.target.closest('[data-a]'); if (!b) return;
+    var a = b.dataset.a, D = rd(), me = D[path] || { title: title, area: area };
+    if (a == 'close') close();
+    if (a == 'save') { if (me.saved) { me.saved = false; say('Bookmark removed'); } else { me.saved = true; say('Article bookmarked'); } me.t = Date.now(); me.title = title; me.area = area; if (!me.saved && me.pos == null) delete D[path]; else D[path] = me; wr(D); render(); }
+    if (a == 'stop') { if (me.pos != null) { me.pos = null; say('Stop point cleared'); } else { mk.remove(); var bx = mb(); me.pos = Math.max(0, Math.min(1, (scrollY + innerHeight * .35 - bx.y) / bx.h)); say('Stop point set'); } me.t = Date.now(); me.title = title; me.area = area; if (!me.saved && me.pos == null) delete D[path]; else D[path] = me; wr(D); render(); }
+  };
+  render();
+  addEventListener('resize', showMark); addEventListener('load', function () { showMark(); if (location.hash == '#resume') { var d = rd()[path]; if (d && d.pos != null) { var b = mb(); scrollTo({ top: b.y + d.pos * b.h - 120 }); } } });
+  if (window.ResizeObserver) new ResizeObserver(showMark).observe(main);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initBookmarks); else initBookmarks();
+</script>

@@ -1,0 +1,469 @@
+---
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+const nxv = createHash('md5').update(readFileSync(process.cwd() + '/public/note-extras.js')).digest('hex').slice(0, 10);
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PenTool from '../../components/PenTool.astro';
+import NotesExport from '../../components/NotesExport.astro';
+import Header from '../../components/Header.astro';
+---
+
+<BaseLayout title="Notebook | My Study | Ops Handbook" description="A free notebook board with sticky notes, saved in this browser.">
+  <Header />
+  <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-6">
+    <div class="nbk" data-nbk>
+      <div class="nbk-bar">
+        <a class="nbk-back" data-back href="/study" aria-label="Back to My Study">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          <span data-backt>My Study</span>
+        </a>
+        <input class="nbk-title" data-title type="text" maxlength="80" aria-label="Notebook title" placeholder="Notebook title" />
+        <span class="nbk-saved" data-saved aria-live="polite"></span>
+        <div class="nbk-acts">
+          <button type="button" class="nbk-btn" data-add>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add note
+          </button>
+          <button type="button" class="nbk-btn nbk-btn--ghost" data-addsp title="Add a space: a sub-board inside this one. Drag notes onto it to move them in."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Add space</button>
+          <div class="nbk-sw" data-sw role="group" aria-label="Color for new notes"></div>
+          <button type="button" class="nbk-btn nbk-btn--ghost" data-tidy title="Arrange notes in a grid">Tidy up</button>
+          <button type="button" class="nbk-btn nbk-btn--ghost" data-xmd title="Download notes: choose which notes, the format and the layout">Download</button>
+          <button type="button" class="nbk-btn nbk-btn--danger" data-del>Delete notebook</button>
+        </div>
+      </div>
+
+      <div class="nbk-spaces" data-spaces hidden aria-label="Spaces"></div>
+
+      <div class="nbk-wrap" data-wrap>
+        <div class="nbk-board" data-board data-pen-host></div>
+        <p class="nbk-hint" data-hint>This board is empty. Press <b>Add note</b> and write something.</p>
+      </div>
+      <p class="nbk-foot">Drag a note by its top strip. Drag the corner to resize it. The board grows as you add more. Saved in this browser only, use Settings to export a backup.</p>
+
+      <div class="nbk-dlg" data-dlg hidden>
+        <div class="box" role="dialog" aria-modal="true" aria-labelledby="nbk-dt">
+          <h2 id="nbk-dt">Delete this notebook?</h2>
+          <p data-dp></p>
+          <div class="ac"><button type="button" data-no>Cancel</button><button type="button" class="del" data-yes>Delete</button></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <PenTool />
+  <NotesExport />
+</BaseLayout>
+
+<script is:inline src={`/note-extras.js?v=${nxv}`}></script>
+<script>
+  import { getStudy, setStudy, uid, NOTE_COLORS, NOTE_INK } from '../../scripts/study-store';
+  import type { StudyPage, StudyNote } from '../../scripts/study-store';
+
+  const root = document.querySelector<HTMLElement>('[data-nbk]')!;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const board = q('[data-board]'), wrap = q('[data-wrap]'), titleEl = q<HTMLInputElement>('[data-title]');
+  const savedEl = q('[data-saved]'), hint = q('[data-hint]'), dlg = q('[data-dlg]');
+  const id = location.hash.replace('#', '');
+  let page: StudyPage | undefined;
+  let color = 0;
+  let kidsC: StudyPage[] = [];
+  addEventListener('hashchange', () => location.reload());
+  const MINW = 2000, MINH = 1100;
+
+  const load = () => { page = getStudy().pages.find((p) => p.id === id); };
+  load();
+  if (!page) {
+    root.innerHTML = '<div class="nbk-missing"><h1>Notebook not found</h1><p>It may have been deleted, or this browser has different saved data.</p><a class="nbk-btn" href="/study">Back to My Study</a></div>';
+  } else {
+    let timer = 0;
+    const save = () => {
+      const d = getStudy();
+      const i = d.pages.findIndex((p) => p.id === id);
+      if (i < 0 || !page) return;
+      page.t = Date.now(); d.pages[i] = page; setStudy(d);
+      savedEl.textContent = 'Saved';
+      clearTimeout(timer); timer = window.setTimeout(() => { savedEl.textContent = ''; }, 1400);
+    };
+    // Phones: a separate single-column layout, so notes always fit the screen. The laptop layout is never changed.
+    const cwid = () => wrap.clientWidth || Math.min(window.innerWidth - 32, 1400);
+    const narrow = () => cwid() < 700;
+    const keys = () => (narrow() ? (['mx', 'my', 'mw', 'mh'] as const) : (['x', 'y', 'w', 'h'] as const));
+    const fitPhone = (reset = false) => {
+      const cw = cwid(), nw = Math.min(260, cw - 40);
+      let y = 22;
+      [...page!.notes].sort((a, b) => a.y - b.y || a.x - b.x).forEach((n) => {
+        if (reset || n.mx == null || n.my == null) { n.mw = Math.min(n.w, nw); n.mh = Math.min(n.h, 200); n.mx = Math.round((cw - n.mw) / 2); n.my = y; }
+        n.mw = Math.min(n.mw!, cw - 24); n.mx = Math.max(12, Math.min(n.mx!, cw - n.mw! - 12)); n.my = Math.max(0, n.my!);
+        y = Math.max(y, n.my! + n.mh! + 26);
+      });
+    };
+    const size = () => {
+      const n = page!.notes;
+      if (narrow()) {
+        fitPhone();
+        board.style.width = '100%'; board.style.height = Math.max(wrap.clientHeight, ...n.map((x) => (x.my ?? 0) + (x.mh ?? 0) + 120)) + 'px';
+      } else {
+        const w = Math.max(MINW, ...n.map((x) => x.x + x.w + 200));
+        const h = Math.max(MINH, ...n.map((x) => x.y + x.h + 300));
+        board.style.width = w + 'px'; board.style.height = h + 'px';
+      }
+      if (!narrow()) { const cw = Math.max(0, ...kidsC.map((k) => (k.px ?? 0) + 260)), ch = Math.max(0, ...kidsC.map((k) => (k.py ?? 0) + 200)); if (cw > parseInt(board.style.width)) board.style.width = cw + 'px'; if (ch > parseInt(board.style.height)) board.style.height = ch + 'px'; }
+      hint.hidden = n.length > 0;
+    };
+
+    // Color picker for new notes
+    const sw = q('[data-sw]');
+    NOTE_COLORS.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sw'; b.style.background = c[0]; b.setAttribute('aria-label', `Color ${i + 1}`);
+      b.setAttribute('aria-pressed', String(i === color));
+      b.onclick = () => { color = i; sw.querySelectorAll('button').forEach((x, k) => x.setAttribute('aria-pressed', String(k === i))); };
+      sw.appendChild(b);
+    });
+
+    const makeNote = (n: StudyNote): HTMLElement => {
+      const el = document.createElement('div');
+      el.className = 'sn'; el.dataset.id = n.id;
+      const paint = () => {
+        const c = NOTE_COLORS[n.c % NOTE_COLORS.length];
+        el.style.setProperty('--bg', c[0]); el.style.setProperty('--ink', NOTE_INK); el.dataset.f = n.f || 'h'; el.style.setProperty('--ed', c[1]); el.style.setProperty('--tape', (window as any).hbTape('s' + n.id));
+        const [kx, ky, kw, kh] = keys(); el.style.left = (n as any)[kx] + 'px'; el.style.top = (n as any)[ky] + 'px'; el.style.width = (n as any)[kw] + 'px'; el.style.height = (n as any)[kh] + 'px';
+        el.style.transform = `rotate(${n.r}deg)`;
+        if ((el as any).__cs) (el as any).__cs();
+      };
+      el.innerHTML = '<div class="sn-h" title="Drag to move"><span class="sn-tape"></span></div><textarea class="sn-t" dir="auto" rows="1" maxlength="120" placeholder="Title" aria-label="Note title"></textarea><textarea dir="auto" aria-label="Note text" placeholder="Write here..."></textarea><button type="button" class="sn-more" aria-label="More options" aria-haspopup="true" aria-expanded="false" title="More options">...</button><div class="sn-menu"><div class="sn-fr"><button type="button" class="sn-f0">Handwriting</button><button type="button" class="sn-f1">Ruqaa</button><button type="button" class="sn-df" title="Use this font for new notes">Make default</button></div><div class="sn-fr"><button type="button" class="sn-al">Align: Auto</button></div><div class="sn-f"><span class="sn-cs nx-colors" title="Note color"></span><button type="button" class="sn-d" aria-label="Delete note" title="Delete note">Delete</button></div></div><span class="sn-r" title="Resize"></span>';
+      const ta: any = el.querySelector<HTMLTextAreaElement>('textarea:not(.sn-t)')!; ta.value = n.t;
+      const ti = el.querySelector<HTMLTextAreaElement>('.sn-t')!; ti.value = n.ttl || '';
+      // Auto-fit: the header stays on ONE line and the note grows wider with it (up to 640px; body text up to 380px),
+      // then wraps beyond that. Height always grows to show everything. It never shrinks on its own.
+      const textW = (e: HTMLTextAreaElement) => (window as any).hbNoteX.textW(e);
+      const fit = () => {
+        const [, , kw, kh] = keys(); const A = n as any;
+        let oneLine = true;
+        if (!narrow()) {
+          const needT = Math.ceil(textW(ti)) + 32, needB = Math.ceil(textW(ta)) + 32;
+          const want = Math.max(Math.min(needT, 640), Math.min(needB, 380));
+          if (A[kw] < want) { A[kw] = want; el.style.width = want + 'px'; }
+          oneLine = needT <= A[kw];
+        }
+        (window as any).hbNoteX.oneLine(ti, oneLine);
+        ti.style.height = 'auto'; ti.style.height = ti.scrollHeight + 'px';
+        const head = el.querySelector<HTMLElement>('.sn-h')!, foot = el.querySelector<HTMLElement>('.sn-f')!, fr = el.querySelector<HTMLElement>('.sn-fr')!;
+        ta.style.flex = 'none'; ta.style.height = '0px'; const body = ta.scrollHeight; ta.style.height = ''; ta.style.flex = '';
+        const need = Math.ceil(head.offsetHeight + ti.offsetHeight + 4 + body + 8);
+        // Smart height: follow the content (grow AND shrink), never below the default 190px,
+        // always fits the whole text. A height set by hand is a floor.
+        const MAXH = 2400; if (n.hm && (n as any).hmh == null) (n as any).hmh = A[kh]; const floor = n.hm ? Math.max(110, (n as any).hmh) : 235;
+        const h = Math.max(floor, Math.min(need, MAXH));
+        if (A[kh] !== h) { A[kh] = h; el.style.height = h + 'px'; }
+        size();
+      };
+      const FN: Record<string, string> = { h: 'Handwriting', r: 'Ruqaa' }, FO = ['h', 'r'];
+      const defFont = () => { try { const f = localStorage.getItem('ops-handbook:notefont') || 'h'; return FN[f] ? f : 'h'; } catch { return 'h'; } };
+      const f0 = el.querySelector<HTMLElement>('.sn-f0')!, f1 = el.querySelector<HTMLElement>('.sn-f1')!, dbn = el.querySelector<HTMLElement>('.sn-df')!, cs = el.querySelector<HTMLElement>('.sn-cs')!;
+      const fsync = () => { const f = n.f || 'h'; f0.classList.toggle('on', f === 'h'); f1.classList.toggle('on', f === 'r'); dbn.classList.toggle('on', f === defFont()); dbn.textContent = f === defFont() ? 'Default font' : 'Make default'; };
+      fsync();
+      f0.addEventListener('click', () => { n.f = 'h'; el.dataset.f = 'h'; fsync(); fit(); save(); });
+      f1.addEventListener('click', () => { n.f = 'r'; el.dataset.f = 'r'; fsync(); fit(); save(); });
+      dbn.addEventListener('click', () => { try { localStorage.setItem('ops-handbook:notefont', n.f || 'h'); } catch {} fsync(); });
+      NOTE_COLORS.forEach((q, i) => { const d = document.createElement('button'); d.type = 'button'; d.className = 'sn-cd'; d.setAttribute('aria-label', `Color ${i + 1}`); d.style.background = q[0]; d.style.borderColor = q[1]; d.addEventListener('click', () => { if ((window as any).hbNoteX.colorToggle(d)) return; n.c = i; paint(); save(); cs.classList.remove('open'); }); cs.appendChild(d); });
+      const X = (window as any).hbNoteX;
+      const alb = el.querySelector<HTMLElement>('.sn-al')!;
+      const alsync = () => { const v = n.al || 'auto'; alb.textContent = 'Align: ' + X.ALN[v]; X.applyAlign(ta, v); X.applyAlign(ti, v); ta.__nx && ta.__nx(); };
+      alsync(); X.attach(ta);
+      X.menuExtras(alb, ta, () => n.al, (v: string) => { n.al = v; alsync(); save(); });
+      alb.addEventListener('click', () => { n.al = X.AL[(X.AL.indexOf(n.al || 'auto') + 1) % X.AL.length]; alsync(); save(); });
+      const csync = () => cs.querySelectorAll('.sn-cd').forEach((d, i) => d.classList.toggle('on', i === n.c % NOTE_COLORS.length));
+      (el as any).__cs = csync; csync();
+      (el as any).__fit = fit;
+      (window as any).hbNoteX.moreMenu(el, el.querySelector('.sn-more')!, el.querySelector('.sn-menu')!);
+      ti.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+      ti.addEventListener('input', () => { n.ttl = ti.value.replace(/\n/g, ' '); fit(); save(); });
+      ta.addEventListener('input', () => { n.t = ta.value; fit(); save(); });
+            el.querySelector('.sn-d')!.addEventListener('click', () => {
+        (window as any).hbNoteX.closeMenu(); (window as any).__nbkConfirm('Delete this note?', (n.ttl || n.t).trim() ? `"${(n.ttl || n.t).trim().slice(0, 80)}${(n.ttl || n.t).trim().length > 80 ? '...' : ''}" will be removed from this notebook.` : 'This empty note will be removed from this notebook.', () => {
+          const at = page!.notes.findIndex((x) => x.id === n.id);
+          page!.notes = page!.notes.filter((x) => x.id !== n.id); el.remove(); size(); save();
+          undoMove = () => { if (!page!.notes.some((x) => x.id === n.id)) page!.notes.splice(Math.min(at, page!.notes.length), 0, n); save(); renderAll(); undoMove = null; toast('Delete undone.'); };
+          toast('Note deleted. Ctrl+Z undoes it.', undoMove);
+        });
+      });
+      const drag = (handle: Element, mode: 'move' | 'size') => {
+        handle.addEventListener('pointerdown', (e) => {
+          const ev = e as PointerEvent; ev.preventDefault();
+          if (board.lastElementChild !== el) board.appendChild(el);
+          (handle as HTMLElement).setPointerCapture(ev.pointerId);
+          const [kx, ky, kw, kh] = keys(); const A = n as any; const sx = ev.clientX, sy = ev.clientY, ox = A[kx], oy = A[ky], ow = A[kw], oh = A[kh];
+          el.classList.add('lift');
+          const group: { n: StudyNote; el: HTMLElement; x: number; y: number }[] = [];
+          if (mode === 'move' && (window as any).__nbkSel?.has(n.id)) (window as any).__nbkSel.forEach((id: string) => { if (id === n.id) return; const gn = page!.notes.find((z) => z.id === id); const ge = board.querySelector<HTMLElement>(`.sn[data-id="${id}"]`); if (gn && ge) group.push({ n: gn, el: ge, x: (gn as any)[kx], y: (gn as any)[ky] }); });
+          const mv = (m: Event) => {
+            const p = m as PointerEvent, dx = p.clientX - sx, dy = p.clientY - sy; if (mode === 'move') (window as any).__nbkHot?.(p.clientX, p.clientY);
+            const lim = narrow() ? cwid() : 1e5;
+            if (mode === 'move') { A[kx] = Math.max(0, Math.min(Math.round(ox + dx), lim - A[kw])); A[ky] = Math.max(0, Math.round(oy + dy)); if (group.length) { const ddx = A[kx] - ox, ddy = A[ky] - oy; group.forEach((g) => { (g.n as any)[kx] = Math.max(0, g.x + ddx); (g.n as any)[ky] = Math.max(0, g.y + ddy); g.el.style.left = (g.n as any)[kx] + 'px'; g.el.style.top = (g.n as any)[ky] + 'px'; }); } }
+            else { A[kw] = Math.max(150, Math.min(Math.round(ow + dx), lim - A[kx])); A[kh] = Math.max(110, Math.round(oh + dy)); (n as any).hmh = A[kh]; n.hm = true; }
+            paint();
+          };
+          const up = (ue?: Event) => {
+            handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
+            el.classList.remove('lift');
+            if (mode === 'move' && ue && ue.type === 'pointerup') { const pe = ue as PointerEvent; (window as any).__nbkHot?.(-1, -1); const tg = (window as any).__nbkHit?.(pe.clientX, pe.clientY); if (tg) { (window as any).__nbkMove([n, ...group.map((g) => g.n)].map((z) => z.id), tg); return; } } else (window as any).__nbkHot?.(-1, -1);
+            // keep stacking order in data: last touched on top
+            page!.notes = [...page!.notes.filter((x) => x.id !== n.id), n]; (el as any).__fit?.(); size(); save();
+          };
+          handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+        });
+      };
+      drag(el.querySelector('.sn-h')!, 'move'); drag(el.querySelector('.sn-r')!, 'size');
+      paint();
+      requestAnimationFrame(() => { fit(); });
+      return el;
+    };
+
+    // ---- Spaces: nested sub-boards. A space is a page with par = this page's id, shown as a card on this board.
+    const toast = (msg: string, undo?: () => void) => {
+      document.querySelector('.nbk-toast')?.remove();
+      const t = document.createElement('div'); t.className = 'nbk-toast'; t.setAttribute('role', 'status'); const sp = document.createElement('span'); sp.textContent = msg; t.appendChild(sp);
+      if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { t.remove(); undo(); }; t.appendChild(b); }
+      document.body.appendChild(t); setTimeout(() => t.remove(), 6000);
+    };
+    let undoMove: null | (() => void) = null;
+    const drawCards = () => {
+      const strip = q('[data-spaces]'); strip.innerHTML = '';
+      const kids = getStudy().pages.filter((p) => p.par === id);
+      strip.hidden = !kids.length;
+      kids.forEach((k) => {
+        const c = document.createElement('div'); c.className = 'spc'; c.dataset.id = k.id; c.tabIndex = 0; c.setAttribute('role', 'link');
+        const sub = getStudy().pages.filter((p) => p.par === k.id).length;
+        const tp = document.createElement('span'); tp.className = 'spc-tape'; tp.style.setProperty('--tape', (window as any).hbTape('p' + k.id));
+        const b = document.createElement('b'); b.textContent = k.title || 'Untitled space';
+        const fi = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); fi.setAttribute('viewBox', '0 0 24 24'); fi.setAttribute('class', 'spc-ico'); fi.setAttribute('aria-hidden', 'true'); fi.setAttribute('fill', 'none'); fi.setAttribute('stroke', 'currentColor'); fi.setAttribute('stroke-width', '2'); fi.setAttribute('stroke-linejoin', 'round');
+        const fpa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); fpa.setAttribute('d', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'); fi.appendChild(fpa);
+        const hd = document.createElement('div'); hd.className = 'spc-h'; hd.append(fi, b);
+        const sm = document.createElement('small'); sm.textContent = `${k.notes.length} ${k.notes.length === 1 ? 'note' : 'notes'}${sub ? ` · ${sub} ${sub === 1 ? 'space' : 'spaces'}` : ''}`;
+        c.append(tp, hd, sm);
+        const open = () => { location.hash = k.id; };
+        c.addEventListener('click', open);
+        c.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+        strip.appendChild(c);
+      });
+    };
+    (window as any).__nbkHit = (x: number, y: number) => { for (const c of document.querySelectorAll<HTMLElement>('.spc')) { const r = c.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return c.dataset.id; } return null; };
+    (window as any).__nbkHot = (x: number, y: number) => { const h = (window as any).__nbkHit(x, y); document.querySelectorAll<HTMLElement>('.spc').forEach((c) => c.classList.toggle('drop', c.dataset.id === h)); };
+    (window as any).__nbkMove = (ids: string[], to: string) => {
+      const d = getStudy(); const me = d.pages.find((p) => p.id === id), kid = d.pages.find((p) => p.id === to); if (!me || !kid) return;
+      const moved = me.notes.filter((z) => ids.includes(z.id)).map((z) => JSON.parse(JSON.stringify(z)) as StudyNote); if (!moved.length) return;
+      me.notes = me.notes.filter((z) => !ids.includes(z.id));
+      moved.forEach((z, i) => { const k = kid.notes.length + i; z.x = 30 + (k % 5) * 34; z.y = 30 + (k % 5) * 30; delete z.mx; delete z.my; kid.notes.push(z); });
+      me.t = kid.t = Date.now(); setStudy(d); selIds.clear(); load(); renderAll(); savedEl.textContent = 'Saved';
+      undoMove = () => { const e = getStudy(); const m = e.pages.find((p) => p.id === id), k2 = e.pages.find((p) => p.id === to); if (!m || !k2) return; k2.notes = k2.notes.filter((z) => !ids.includes(z.id)); moved.forEach((z) => m.notes.push(z)); setStudy(e); load(); renderAll(); undoMove = null; toast('Move undone.'); };
+      toast(`Moved ${moved.length} ${moved.length === 1 ? 'note' : 'notes'} to "${kid.title || 'Untitled space'}". Ctrl+Z undoes it.`, undoMove);
+    };
+    addEventListener('keydown', (e) => {
+      const t = (e.target as HTMLElement).tagName; if (t === 'INPUT' || t === 'TEXTAREA' || !undoMove || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
+      if ((document.querySelector('#ptb') as HTMLElement | null)?.offsetParent) return; e.preventDefault(); undoMove();
+    });
+    const renderAll = () => { if (narrow()) fitPhone(); board.innerHTML = ''; page!.notes.forEach((n) => board.appendChild(makeNote(n))); drawCards(); size(); };
+    if (page.par) {
+      const par = getStudy().pages.find((z) => z.id === page!.par);
+      q<HTMLAnchorElement>('[data-back]').href = '/study/notebook#' + page.par; q('[data-backt]').textContent = par ? par.title || 'Untitled' : 'Back';
+      q('[data-del]').textContent = 'Delete space'; titleEl.placeholder = 'Space name'; titleEl.setAttribute('aria-label', 'Space name');
+    }
+    titleEl.value = page.title;
+    document.title = `${page.title || 'Notebook'} | My Study | Ops Handbook`;
+    titleEl.addEventListener('input', () => { page!.title = titleEl.value; save(); });
+    renderAll();
+
+    q('[data-add]').addEventListener('click', () => {
+      const k = page!.notes.length;
+      const view = wrap.getBoundingClientRect();
+      const n: StudyNote = {
+        id: uid(), c: color, r: [-1.8, 1.4, -0.8, 2][k % 4], t: '', f: (() => { try { const f = localStorage.getItem('ops-handbook:notefont'); return f === 'r' ? f : 'h'; } catch { return 'h'; } })(), w: 250, h: 235,
+        x: Math.round(wrap.scrollLeft + 30 + (k % 5) * 34), y: Math.round(wrap.scrollTop + 30 + (k % 5) * 30),
+      };
+      void view;
+      if (narrow()) { n.y = 1e6; n.x = 0; } page!.notes.push(n); if (narrow()) { fitPhone(); n.y = n.my!; } const el = makeNote(n); board.appendChild(el); size(); save(); if (narrow()) wrap.scrollTo({ top: Math.max(0, n.my! - 20), behavior: 'smooth' }); el.querySelector<HTMLElement>('textarea:not(.sn-t)')!.focus();
+    });
+    // Marquee: drag on empty board space to select several notes, then drag one to move them all, Delete removes them, Esc clears
+    const selIds = new Set<string>(); (window as any).__nbkSel = selIds;
+    const paintSel = () => board.querySelectorAll<HTMLElement>('.sn').forEach((e) => e.classList.toggle('msel', selIds.has(e.dataset.id!)));
+    const mq = document.createElement('div'); mq.className = 'nbk-mq'; mq.hidden = true; board.appendChild(mq);
+    board.addEventListener('pointerdown', (e) => {
+      if (e.target !== board || e.button !== 0) return;
+      if ((document.querySelector('#ptb') as HTMLElement | null)?.offsetParent) return; // pen toolbar open: the pen owns the board
+      if (!mq.isConnected) board.appendChild(mq); const br = board.getBoundingClientRect(); const x0 = e.clientX - br.left, y0 = e.clientY - br.top; selIds.clear(); paintSel();
+      mq.hidden = false; let moved = false; board.setPointerCapture(e.pointerId);
+      const mv = (m: PointerEvent) => {
+        const x1 = m.clientX - br.left, y1 = m.clientY - br.top, l = Math.min(x0, x1), t = Math.min(y0, y1), w = Math.abs(x1 - x0), h = Math.abs(y1 - y0);
+        if (w + h > 6) moved = true; Object.assign(mq.style, { left: l + 'px', top: t + 'px', width: w + 'px', height: h + 'px' });
+        selIds.clear(); const [kx, ky, kw, kh] = keys(); page!.notes.forEach((n: any) => { if (n[kx] < l + w && n[kx] + n[kw] > l && n[ky] < t + h && n[ky] + n[kh] > t) selIds.add(n.id); }); paintSel();
+      };
+      const up = () => { board.removeEventListener('pointermove', mv); board.removeEventListener('pointerup', up); board.removeEventListener('pointercancel', up); mq.hidden = true; if (!moved) { selIds.clear(); paintSel(); } };
+      board.addEventListener('pointermove', mv); board.addEventListener('pointerup', up); board.addEventListener('pointercancel', up);
+    });
+    addEventListener('keydown', (e) => {
+      const t = (e.target as HTMLElement).tagName; if (t === 'INPUT' || t === 'TEXTAREA' || !selIds.size) return;
+      if (e.key === 'Escape') { selIds.clear(); paintSel(); }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault(); const c = selIds.size;
+        (window as any).__nbkConfirm(`Delete ${c} ${c === 1 ? 'note' : 'notes'}?`, 'The selected notes will be removed from this notebook.', () => { page!.notes = page!.notes.filter((x) => !selIds.has(x.id)); selIds.clear(); renderAll(); save(); });
+      }
+    });
+    q('[data-tidy]').addEventListener('click', () => {
+      if (narrow()) { fitPhone(true); renderAll(); save(); return; }
+      const cols = Math.max(1, Math.floor((wrap.clientWidth - 30) / 250));
+      page!.notes.forEach((n, i) => { n.x = 24 + (i % cols) * 280; n.y = 24 + Math.floor(i / cols) * 270; n.w = 250; n.h = 235; });
+      renderAll(); save();
+    });
+    let pending: (() => void) | null = null;
+    (window as any).__nbkConfirm = (title: string, text: string, fn: () => void) => {
+      q('#nbk-dt').textContent = title; q('[data-dp]').textContent = text; pending = fn;
+      dlg.hidden = false; q<HTMLButtonElement>('[data-no]').focus();
+    };
+    const addSpace = (name: string) => {
+      const d = getStudy(); const kids = d.pages.filter((p) => p.par === id); const k = kids.length;
+      const sid = uid(); const lowest = Math.max(40, ...page!.notes.map((z) => z.y + z.h + 40), ...kids.map((z) => (z.py ?? 0) + 150));
+      d.pages.push({ id: sid, title: name || 'New space', t: Date.now(), notes: [], par: id, px: 40 + (k % 4) * 250, py: kids.length ? Math.max(...kids.map((z) => z.py ?? 0)) + (k % 4 === 0 ? 150 : 0) : lowest } as any);
+      setStudy(d); load(); renderAll(); savedEl.textContent = 'Saved';
+      const el = document.querySelector<HTMLElement>(`.spc[data-id="${sid}"]`);
+      if (el) { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); el.classList.add('drop'); setTimeout(() => el.classList.remove('drop'), 1400); }
+      toast(`Space "${name || 'New space'}" added. Click it to open, or drag notes onto it.`);
+    };
+    const spBtn = q<HTMLButtonElement>('[data-addsp]');
+    spBtn.addEventListener('click', () => {
+      const ex = document.querySelector('.nbk-spf'); if (ex) { ex.remove(); return; }
+      const f = document.createElement('form'); f.className = 'nbk-spf';
+      const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 60; inp.placeholder = 'Space name'; inp.setAttribute('aria-label', 'Space name');
+      const ok = document.createElement('button'); ok.type = 'submit'; ok.textContent = 'Create';
+      const no = document.createElement('button'); no.type = 'button'; no.textContent = 'Cancel'; no.onclick = () => f.remove();
+      f.append(inp, ok, no);
+      f.addEventListener('submit', (e) => { e.preventDefault(); const v = inp.value.trim(); f.remove(); addSpace(v); });
+      f.addEventListener('keydown', (e) => { if (e.key === 'Escape') f.remove(); });
+      const r = spBtn.getBoundingClientRect(); f.style.left = Math.max(8, Math.min(r.left, innerWidth - 300)) + 'px'; f.style.top = r.bottom + 8 + 'px';
+      document.body.appendChild(f); inp.focus();
+    });
+    const kidsOf = (pid: string, all: StudyPage[]): string[] => all.filter((p) => p.par === pid).flatMap((p) => [p.id, ...kidsOf(p.id, all)]);
+    q('[data-del]').addEventListener('click', () => {
+      pending = null; const yes = q<HTMLButtonElement>('[data-yes]'); yes.hidden = false;
+      const all = getStudy().pages;
+      if (page!.par) {
+        const empty = !page!.notes.length && !all.some((p) => p.par === id);
+        q('#nbk-dt').textContent = empty ? 'Delete this space?' : 'This space is not empty';
+        q('[data-dp]').textContent = empty ? `"${page!.title || 'Untitled space'}" is empty and will be removed.` : 'Move its notes out (or delete them) and remove its inner spaces first. A space can only be deleted when it is empty.';
+        yes.hidden = !empty; dlg.hidden = false; q<HTMLButtonElement>(empty ? '[data-no]' : '[data-no]').focus(); return;
+      }
+      const sub = kidsOf(id, all).length; if (sub) { q('#nbk-dt').textContent = 'Delete this notebook?'; q('[data-dp]').textContent = `"${page!.title || 'Untitled'}", its notes and its ${sub} ${sub === 1 ? 'space' : 'spaces'} (with everything inside) will be removed from this browser.`; dlg.hidden = false; q<HTMLButtonElement>('[data-no]').focus(); return; }
+      q('#nbk-dt').textContent = 'Delete this notebook?'; q('#nbk-dt').textContent = 'Delete this notebook?';
+      q('[data-dp]').textContent = `"${page!.title || 'Untitled'}" and its ${page!.notes.length} ${page!.notes.length === 1 ? 'note' : 'notes'} will be removed from this browser. Export a backup in Settings first if you may need them.`;
+      dlg.hidden = false; q<HTMLButtonElement>('[data-no]').focus();
+    });
+    q('[data-no]').addEventListener('click', () => { dlg.hidden = true; pending = null; });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') dlg.hidden = true; });
+    q('[data-yes]').addEventListener('click', () => {
+      if (pending) { const f = pending; pending = null; dlg.hidden = true; f(); return; }
+      const d = getStudy(); const gone = new Set([id, ...kidsOf(id, d.pages)]); d.pages = d.pages.filter((p) => !gone.has(p.id)); setStudy(d); if (page!.par) location.hash = page!.par; else location.href = '/study';
+    });
+  }
+</script>
+
+<style is:global>
+  .sn textarea.sn-t { flex: none; resize: none; overflow: hidden; width: calc(100% - 28px); padding: 0 0 3px; font-size: 1.6rem; line-height: 1.15; overflow-wrap: anywhere; min-height: 0; }
+  .nbk { max-width: none; margin: 0 auto; padding-bottom: 40px; color: var(--c-text); }
+  .nbk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 0 14px; }
+  .nbk-back { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font-weight: 700; font-size: 14px; text-decoration: none; transition: border-color .15s, transform .15s; }
+  .nbk-back:hover { border-color: var(--c-accent); transform: translateX(-2px); } .nbk-back svg { width: 16px; height: 16px; }
+  .nbk-title { flex: 1 1 220px; min-width: 0; height: 44px; padding: 0 6px; border: 0; border-bottom: 2px dashed var(--c-border); background: transparent; color: var(--c-text); font: inherit; font-size: 1.5rem; font-weight: 800; outline: none; }
+  .nbk-title:focus { border-bottom-color: var(--c-accent); }
+  .nbk-saved { font-size: 12px; font-weight: 700; color: #2e8b57; min-width: 44px; }
+  .nbk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
+  .nbk-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--c-accent-fill); color: #fff; font: inherit; font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--c-accent-fill) 70%, #000); transition: transform .15s, box-shadow .15s; }
+  .dark .nbk-btn { color: #111; } .nbk-btn svg { width: 16px; height: 16px; }
+  .nbk-btn:hover { transform: translateY(-1px); } .nbk-btn:active { transform: translateY(2px); box-shadow: none; }
+  .nbk-btn--ghost { background: var(--c-surface); color: var(--c-text) !important; border: 1.5px solid var(--c-border); box-shadow: none; }
+  .nbk-btn--danger { background: transparent; color: #c62828 !important; border: 1.5px solid #c62828; box-shadow: none; }
+  .nbk-btn--danger:hover { background: #c62828; color: #fff !important; }
+  .nbk-spaces { display: flex; flex-wrap: wrap; gap: 22px 18px; padding: 16px 4px 6px; margin: 0 0 6px; } .nbk-spaces[hidden] { display: none; }
+  .spc { position: relative; width: 220px; min-height: 84px; padding: 16px 16px 12px; border-radius: 14px; background: var(--c-surface); border: 2px dashed var(--c-accent); color: var(--c-text); display: flex; flex-direction: column; gap: 4px; cursor: pointer; user-select: none; outline: none; box-shadow: 2px 3px 0 rgba(0,0,0,.18); transition: transform .15s; } .spc:hover { transform: translateY(-2px); }
+  .spc:focus-visible { box-shadow: 0 0 0 3px var(--c-accent); } .spc.lift { cursor: grabbing; box-shadow: 4px 8px 0 rgba(0,0,0,.22); z-index: 5; } .spc.drop { background: var(--c-accent-soft); border-style: solid; transform: scale(1.04); }
+  .spc-h { display: flex; align-items: center; gap: 9px; } .spc-ico { width: 22px; height: 22px; flex: none; color: var(--c-accent); fill: color-mix(in srgb, var(--c-accent) 22%, transparent); }
+  .nbk-spf { position: fixed; z-index: 60; display: flex; gap: 6px; padding: 8px; border-radius: 14px; background: var(--c-surface); border: 1px solid var(--c-border); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .nbk-spf input { font: inherit; font-size: 14px; width: 150px; padding: 6px 10px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-bg); color: var(--c-text); }
+  .nbk-spf button { font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-bg); color: var(--c-text); cursor: pointer; } .nbk-spf button[type=submit] { background: var(--c-accent); color: #111; border-color: transparent; }
+  .spc b { font-size: 1.1rem; overflow-wrap: anywhere; } .spc small { color: var(--c-muted); font-size: 12.5px; }
+  .spc-tape { position: absolute; top: -9px; left: 50%; width: 64px; height: 18px; margin-left: -32px; background: var(--tape, #d8c27a); opacity: .85; transform: rotate(-2deg); }
+  .spc-open { margin-top: 6px; align-self: flex-start; font: inherit; font-size: 12.5px; font-weight: 700; padding: 3px 14px; border-radius: 99px; border: 1.5px solid var(--c-border); background: var(--c-bg); color: var(--c-text); cursor: pointer; }
+  .nbk-toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 60; display: flex; gap: 14px; align-items: center; padding: 10px 18px; border-radius: 99px; background: var(--c-text); color: var(--c-bg); font-size: 14px; font-weight: 600; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  .nbk-toast button { font: inherit; font-weight: 800; border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; }
+  .nbk-sw { display: inline-flex; gap: 5px; padding: 6px 8px; border-radius: 99px; border: 1.5px solid var(--c-border); background: var(--c-surface); }
+  .nbk-sw .sw { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .nbk-sw .sw[aria-pressed=true] { border-color: var(--c-text); transform: scale(1.15); }
+  .nbk-wrap { position: relative; height: min(72vh, 760px); overflow: auto; border-radius: 24px; border: 1.5px solid var(--c-border); background: var(--c-surface); box-shadow: var(--c-shadow-card); overscroll-behavior: contain; }
+  .nbk-board { position: relative; background-image: linear-gradient(var(--c-border-light) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--c-border-light) 55%, transparent) 1px, transparent 1px); background-size: 32px 32px; }
+  .nbk-hint { position: absolute; top: 40%; left: 0; right: 0; text-align: center; color: var(--c-muted); pointer-events: none; margin: 0; padding: 0 20px; }
+  .nbk-hint[hidden] { display: none; }
+  .nbk-foot { margin: 10px 4px 0; font-size: 13px; color: var(--c-muted); }
+  .sn { position: absolute; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); border-radius: 3px 3px 14px 3px; box-shadow: 0 8px 16px rgba(45, 35, 20, .28); transition: box-shadow .15s; }
+  .sn.lift { box-shadow: 0 18px 30px rgba(45, 35, 20, .38); z-index: 5; }
+  .sn-h { height: 26px; cursor: grab; touch-action: none; position: relative; flex: none; }
+  .sn-h:active { cursor: grabbing; }
+  .sn-tape { position: absolute; top: -9px; left: 50%; width: 58px; height: 18px; margin-left: -29px; background: var(--tape, rgba(255, 255, 255, .55)); opacity: .85; border: 1px solid rgba(0, 0, 0, .08); transform: rotate(-2deg); }
+  .sn-t { flex: none; width: calc(100% - 28px); margin: 0 14px 4px; border: 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--ink, #F2EDE1) 40%, transparent); outline: none; background: transparent; color: var(--ink); font-family: var(--font-note); font-weight: 700; font-size: 1.6rem; line-height: 1.15; padding: 0 0 3px; }
+  .sn-t::placeholder { color: color-mix(in srgb, var(--ink, #F2EDE1) 50%, transparent); }
+  .sn textarea { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; outline: none; background: transparent; color: var(--ink); font-family: var(--font-note); font-size: 1.35rem; line-height: 1.4; padding: 0 14px 4px; }
+  .sn textarea { unicode-bidi: plaintext; text-align: start; }
+  .sn textarea::placeholder { color: color-mix(in srgb, var(--ink, #F2EDE1) 45%, transparent); }
+  .sn-f { display: flex; justify-content: space-between; padding: 4px 8px 8px 12px; flex: none; }
+  .sn-c { width: 22px; height: 22px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--ink, #F2EDE1) 45%, transparent); background: var(--ed); cursor: pointer; padding: 0; }
+  .sn-d { width: 24px; height: 24px; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--ink, #F2EDE1) 12%, transparent); color: var(--ink, #F2EDE1); font-size: 17px; line-height: 1; cursor: pointer; margin-inline-end: 18px; }
+  .sn-d:hover { background: #8f1d1d; color: #fff; }
+  .sn-r { z-index: 4; position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 52%, color-mix(in srgb, var(--ink, #F2EDE1) 45%, transparent) 52% 58%, transparent 58% 70%, color-mix(in srgb, var(--ink, #F2EDE1) 45%, transparent) 70% 76%, transparent 76%); border-radius: 0 0 14px 0; }
+  .nbk-dlg { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .5); padding: 20px; }
+  .nbk-dlg[hidden] { display: none; }
+  .nbk-dlg .box { max-width: 380px; padding: 22px 24px; border-radius: 20px; background: var(--c-surface); border: 1px solid var(--c-border); box-shadow: 0 20px 50px rgba(0, 0, 0, .4); }
+  .nbk-dlg h2 { margin: 0 0 6px; font-size: 1.15rem; font-weight: 800; } .nbk-dlg p { margin: 0 0 18px; font-size: 14px; color: var(--c-muted); line-height: 1.5; }
+  .nbk-dlg .ac { display: flex; justify-content: flex-end; gap: 10px; }
+  .nbk-dlg button { font: inherit; font-weight: 700; padding: 8px 18px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface-alt); color: var(--c-text); cursor: pointer; }
+  .nbk-dlg .del { background: #c62828; border-color: #c62828; color: #fff; }
+  .nbk-missing { padding: 60px 0; text-align: center; } .nbk-missing h1 { font-size: 2rem; font-weight: 800; margin: 0 0 8px; } .nbk-missing p { color: var(--c-muted); margin: 0 0 20px; }
+  @media (max-width: 700px) { .nbk-acts { margin-inline-start: 0; width: 100%; } .nbk-wrap { height: 68vh; } .nbk-title { font-size: 1.25rem; } }
+  @media (prefers-reduced-motion: reduce) { .nbk * { transition: none !important; } }
+  .sn { box-shadow: 0 8px 16px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  .sn.lift { box-shadow: 0 18px 30px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .12); }
+  .sn textarea:not(.sn-t) { overflow-y: auto; }
+  .sn-f { align-items: center; gap: 6px; }
+  .sn-f .sn-fn, .sn-f .sn-df { font: inherit; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--ink, #F2EDE1) 55%, transparent); background: color-mix(in srgb, var(--ink, #F2EDE1) 14%, transparent); color: var(--ink, #F2EDE1); cursor: pointer; white-space: nowrap; }
+  .sn-f .sn-df[hidden] { display: none; }
+  .sn-f .sn-sp { flex: 1; }
+  .sn[data-f=r] textarea, .sn[data-f=r] .sn-t { font-family: var(--font-ruqaa); }
+  .sn[data-f=r] textarea:not(.sn-t) { font-size: 1.1rem; line-height: 1.55; }
+  .sn[data-f=r] textarea.sn-t { font-size: 1.3rem; line-height: 1.3; font-weight: 600; }
+  /* Muslim-style note: grip, dashed header, font row, color dots, delete pill */
+  .sn { border-radius: 4px 4px 14px 4px; box-shadow: 0 10px 24px rgba(0, 0, 0, .4); }
+  .sn-h::before { content: ""; position: absolute; left: 10px; top: 5px; width: 10px; height: 16px; opacity: .65; background: radial-gradient(circle, currentColor 1.5px, transparent 1.8px) 0 0 / 5px 5.3px; color: var(--ink, #F2EDE1); pointer-events: none; }
+  .sn-fr { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 12px 0; flex: none; }
+  .sn-fr button, .sn-f .sn-d { font: inherit; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; border: 1.5px solid color-mix(in srgb, var(--ink, #F2EDE1) 45%, transparent); background: rgba(0, 0, 0, .22); color: var(--ink, #F2EDE1); cursor: pointer; white-space: nowrap; width: auto; height: auto; margin: 0; }
+  .sn-fr button.on { background: rgba(255, 255, 255, .22); border-color: var(--ink, #F2EDE1); font-weight: 700; }
+  .sn-fr .sn-df { margin-inline-start: auto; }
+  .sn-f { align-items: flex-end; padding: 8px 12px 10px; gap: 8px; }
+  .sn-cs { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; min-width: 0; }
+  .sn-cd { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 2px solid; cursor: pointer; flex: none; }
+  .sn-cd.on { box-shadow: 0 0 0 2px var(--ink, #F2EDE1); }
+  .sn-f .sn-d { border-color: #e2554f; color: #ff8a80; margin-inline-end: 14px; flex: none; }
+  .sn-f .sn-d:hover { background: #c62828; border-color: #c62828; color: #fff; }
+  .nbk-mq { position: absolute; z-index: 20; border: 1.5px dashed var(--c-accent); background: color-mix(in srgb, var(--c-accent) 14%, transparent); pointer-events: none; }
+  .nbk-mq[hidden] { display: none; }
+  .sn.msel { outline: 3px solid var(--c-accent); outline-offset: 3px; }
+  .sn-more { position: absolute; top: 3px; right: 8px; z-index: 3; width: 30px; height: 22px; padding: 0; display: inline-flex; align-items: flex-start; justify-content: center; font: inherit; font-size: 18px; font-weight: 800; line-height: 14px; letter-spacing: 1px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--ink, #F2EDE1) 45%, transparent); background: rgba(0, 0, 0, .22); color: var(--ink, #F2EDE1); cursor: pointer; }
+  .sn-more:hover, .sn-more[aria-expanded=true] { background: rgba(255, 255, 255, .22); }
+  .sn-menu { display: none; position: absolute; top: 30px; right: 6px; width: 276px; max-width: calc(100vw - 16px); z-index: 5; flex-direction: column; gap: 8px; padding: 12px 0 4px; border-radius: 12px; background: #1d1913; color: #F2EDE1; border: 1.5px solid rgba(242, 237, 225, .35); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
+  .sn-menu.open { display: flex; }
+  .nx-mx { display: flex; flex-direction: column; gap: 10px; padding: 0 12px; }
+  .nx-mr { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #cfc7b3; }
+  .nx-seg { display: flex; border: 1px solid #5b5240; border-radius: 999px; overflow: hidden; }
+  .nx-seg button { flex: 1; border: 0; background: transparent; color: #F2EDE1; font: 600 13px var(--font-sans); padding: 6px 4px; cursor: pointer; }
+  .nx-seg button.on { background: #F2EDE1; color: #1d1913; }
+  .nx-dots { display: flex; align-items: center; gap: 8px; }
+  .sn-menu .nx-hd { width: 22px; height: 22px; min-width: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); cursor: pointer; padding: 0; flex: none; }
+  .nx-hx { margin-inline-start: auto; border: 1px solid #5b5240; background: transparent; color: #F2EDE1; border-radius: 999px; padding: 3px 10px; font: 600 12px var(--font-sans); cursor: pointer; }
+  .sn-cs.nx-colors:not(.open) .sn-cd:not(.on) { display: none; }
+  .sn-cs.nx-colors .sn-cd.on { width: 22px; height: 22px; }
+</style>

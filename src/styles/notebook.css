@@ -191,104 +191,12 @@
 /* ------------------------------------------------------------------ */
 .docs-notebook .hand,
 .hand {
-  font-family: 'Gaegu', var(--font-sans);
+  font-family: var(--font-sans);
   font-weight: 700;
   font-size: 1.25em;
   line-height: 1.35;
   color: var(--c-accent-ink);
   letter-spacing: 0.02em;
-}
-
-/* ------------------------------------------------------------------ */
-/* Sticker-style Cards (.card / .notebook-card)                       */
-/* Applies to all card-like components inside .docs-notebook          */
-/* ------------------------------------------------------------------ */
-.docs-notebook .card,
-.docs-notebook .notebook-card,
-.card.notebook-card {
-  position: relative;
-  background-color: var(--c-surface) !important;
-  border: 2px solid currentColor !important;
-  border-radius: 16px !important;
-  padding: 24px;
-  margin-block: 40px 28px;
-  box-shadow: 8px 8px 0 color-mix(in srgb, currentColor 15%, transparent) !important;
-  /* Neutralize old accent rails and asymmetric borders */
-  border-inline-start-width: 2px !important;
-  border-inline-start-color: currentColor !important;
-  border-inline-start-style: solid !important;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-/* Hover effect on cards */
-.docs-notebook .card:hover,
-.docs-notebook .notebook-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 9px 9px 0 color-mix(in srgb, currentColor 20%, transparent) !important;
-}
-
-/* Cards inside grid (e.g. CardGrid) */
-.docs-notebook .grid > .card,
-.docs-notebook .grid > .notebook-card {
-  margin-block: 16px 8px;
-}
-
-/* Cards inside numbered steps */
-.docs-notebook .steps > li > .card,
-.docs-notebook .steps > li > .notebook-card {
-  margin-block: 8px;
-}
-
-/* Table card overflow handling */
-.docs-notebook .table-card {
-  overflow: visible !important;
-}
-
-.docs-notebook .table-card .card-title {
-  border-top-left-radius: 14px;
-  border-top-right-radius: 14px;
-}
-
-/* Yellow Washi Tape strip (Light mode default: richer warm yellow with subtle texture & border) */
-.docs-notebook .card::before,
-.docs-notebook .notebook-card::before,
-.card.notebook-card::before {
-  content: '';
-  position: absolute;
-  top: -16px;
-  left: 24px;
-  right: auto;
-  width: 110px;
-  height: 30px;
-  background-color: rgba(255, 213, 79, 0.9);
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.12),
-    rgba(255, 255, 255, 0.12) 6px,
-    transparent 6px,
-    transparent 12px
-  );
-  border: 1px solid rgba(160, 120, 0, 0.25);
-  transform: rotate(-2deg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-  z-index: 2;
-  pointer-events: none;
-}
-
-/* Dark mode washi tape: slightly muted so it doesn't glare */
-.dark .docs-notebook .card::before,
-.dark .docs-notebook .notebook-card::before,
-.dark .card.notebook-card::before {
-  background-color: rgba(255, 228, 154, 0.65);
-  background-image: none;
-  border: none;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-}
-
-/* Option to hide tape if explicitly passed */
-.docs-notebook .card.no-tape::before,
-.docs-notebook .notebook-card.no-tape::before {
-  display: none;
 }
 
 /* ------------------------------------------------------------------ */
@@ -300,7 +208,7 @@
 .docs-notebook .notebook-card .card-title,
 .docs-notebook .notebook-card h3,
 .docs-notebook .notebook-card h4 {
-  font-family: 'Gaegu', var(--font-sans);
+  font-family: var(--font-sans);
   font-weight: 700;
   font-size: 1.3rem;
   line-height: 1.25;
@@ -314,7 +222,7 @@
 .docs-notebook .eyebrow,
 .docs-notebook .notebook-card span.rounded-full,
 .docs-notebook .notebook-card span.rounded-md {
-  font-family: 'Gaegu', var(--font-sans);
+  font-family: var(--font-sans);
   font-weight: 700;
   color: var(--c-accent-ink);
   letter-spacing: 0.03em;
@@ -333,7 +241,7 @@
 
 .docs-notebook .notebook-card p.hand,
 .docs-notebook .card p.hand {
-  font-family: 'Gaegu', var(--font-sans);
+  font-family: var(--font-sans);
   color: var(--c-accent-ink);
   font-size: 1.25em;
   line-height: 1.35;
@@ -355,27 +263,4 @@
     line-height: 32px;
   }
 
-  .docs-notebook .card,
-  .docs-notebook .notebook-card,
-  .card.notebook-card {
-    padding: 16px;
-    border-radius: 12px !important;
-    box-shadow: 5px 5px 0 color-mix(in srgb, currentColor 15%, transparent) !important;
-    margin-block: 32px 20px;
-  }
-
-  .docs-notebook .grid > .card,
-  .docs-notebook .grid > .notebook-card {
-    margin-block: 14px 8px;
-  }
-
-  .docs-notebook .card::before,
-  .docs-notebook .notebook-card::before,
-  .card.notebook-card::before {
-    width: 80px;
-    height: 24px;
-    top: -12px;
-    left: 16px;
-    right: auto;
-  }
 }

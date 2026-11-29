@@ -1,0 +1,319 @@
+---
+/**
+ * NotesExport.astro: download dialog for a My Study notebook board.
+ * Choose the notes, the format (Markdown, text, PDF, JSON backup), order,
+ * what to include, and for PDF the layout, font, paper and theme.
+ * Free, client-side. Opens from any [data-xmd] button on the page.
+ */
+---
+<dialog class="nxd card notebook-card" data-nx-dialog aria-labelledby="nxd-h">
+  <form method="dialog" class="pdfx-in" data-nx-form>
+    <div class="pdfx-head">
+      <h2 id="nxd-h">Download notes</h2>
+      <button type="button" class="pdfx-x" data-nx-close aria-label="Close">✕</button>
+    </div>
+    <div class="pdfx-body">
+      <fieldset>
+        <legend>Notes</legend>
+        <div class="pdfx-mini"><button type="button" data-nx-all>All</button><button type="button" data-nx-none>None</button><span class="pdfx-hint" data-nx-count></span></div>
+        <div class="pdfx-list" data-nx-list></div>
+        <label data-nx-subrow hidden><input type="checkbox" name="subs" checked /> Include notes from spaces inside this notebook</label>
+      </fieldset>
+      <fieldset>
+        <legend>Format</legend>
+        <div class="pdfx-seg" data-nseg="fmt"><button type="button" data-v="md">Markdown</button><button type="button" data-v="txt">Text</button><button type="button" data-v="pdf">PDF</button><button type="button" data-v="json">JSON</button></div>
+        <div class="pdfx-row"><span>Order</span><div class="pdfx-seg" data-nseg="order"><button type="button" data-v="pos">Board</button><button type="button" data-v="az">A to Z</button><button type="button" data-v="col">Color</button></div></div>
+        <label><input type="checkbox" name="titles" checked /> Note titles</label>
+        <label><input type="checkbox" name="heads" checked /> Space headings</label>
+        <label data-nx-only="md txt"><input type="checkbox" name="sep" checked /> Line between notes</label>
+        <label data-nx-only="md txt"><input type="checkbox" name="hl" checked /> Keep highlights</label>
+      </fieldset>
+      <fieldset data-nx-only="pdf">
+        <legend>PDF</legend>
+        <div class="pdfx-row"><span>Layout</span><div class="pdfx-seg" data-nseg="layout"><button type="button" data-v="cards">Cards</button><button type="button" data-v="plain">Plain list</button></div></div>
+        <div class="pdfx-row"><span>Columns</span><div class="pdfx-seg" data-nseg="cols"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button></div></div>
+        <div class="pdfx-row"><span>Font</span><div class="pdfx-seg" data-nseg="font"><button type="button" data-v="note">As in the note</button><button type="button" data-v="clean">Clean</button></div></div>
+        <div class="pdfx-row"><span>Paper</span><div class="pdfx-seg" data-nseg="paper"><button type="button" data-v="A4">A4</button><button type="button" data-v="Letter">Letter</button></div></div>
+        <div class="pdfx-row"><span>Orientation</span><div class="pdfx-seg" data-nseg="orient"><button type="button" data-v="portrait">Portrait</button><button type="button" data-v="landscape">Landscape</button></div></div>
+        <div class="pdfx-row"><span>Theme</span><div class="pdfx-seg" data-nseg="theme"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
+      </fieldset>
+    </div>
+    <div class="pdfx-foot">
+      <span class="pdfx-hint" data-nx-hint></span>
+      <button type="button" class="pdfx-go" data-nx-go>Download</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="nxp" data-nxp aria-label="PDF preview">
+  <div class="nxp-bar">
+    <b>Preview</b>
+    <span class="nxp-hint">Drag the notes to arrange them on the pages.</span>
+    <span class="nxp-sp"></span>
+    <button type="button" data-nxp-auto>Auto-arrange</button>
+    <button type="button" data-nxp-add>+ Page</button>
+    <button type="button" data-nxp-back>Back</button>
+    <button type="button" class="nxp-go" data-nxp-go>Create PDF</button>
+  </div>
+  <div class="nxp-scroll" data-nxp-scroll><div class="nxp-wrap" data-nxp-wrap><div class="nxp-stage" data-nxp-stage></div></div></div>
+</dialog>
+<style is:global>
+  dialog.nxp { width: min(1120px, calc(100vw - 20px)); height: calc(100vh - 20px); max-width: none; max-height: none; padding: 0; margin: auto; border: 1px solid var(--c-border); border-radius: 20px; background: var(--c-surface); color: var(--c-text); overflow: hidden; }
+  dialog.nxp[open] { display: flex; flex-direction: column; }
+  dialog.nxp::backdrop { background: rgba(0, 0, 0, .65); }
+  .nxp-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--c-border); flex: none; flex-wrap: wrap; }
+  .nxp-hint { font-size: 13px; color: var(--c-muted); } .nxp-sp { flex: 1; }
+  .nxp-bar button { font: inherit; font-size: 13.5px; font-weight: 700; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-bg); color: var(--c-text); cursor: pointer; }
+  .nxp-bar button.nxp-go { background: var(--c-accent); color: #111; border-color: transparent; }
+  .nxp-scroll { flex: 1; overflow: auto; background: #2a2926; padding: 20px; }
+  html:not(.dark) .nxp-scroll { background: #cfc7b8; }
+  .nxp-wrap { margin: 0 auto; position: relative; }
+  .nxp-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .nxp-sheet { position: absolute; left: 0; overflow: hidden; box-shadow: 0 4px 22px rgba(0,0,0,.35); background: #fbf6ec; color: #2b2620; }
+  .nxp-sheet.dk, .nxp-psheet.dk { background: #161513; color: #f2ede1; }
+  .nxp-pg { position: absolute; right: 12px; bottom: 8px; font-size: 11px; opacity: .45; }
+  .nxp-t { position: absolute; margin: 0; }
+  .nxp-t h1 { font-size: 30px; margin: 0 0 2px; line-height: 1.1; } .nxp-t div { font-size: 12px; opacity: .6; }
+  .nxp-n { position: absolute; box-sizing: border-box; padding: 18px 20px; font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; user-select: none; touch-action: none; margin: 0 !important; }
+  .nxp-n.card { color: var(--ink); background: var(--bgc); border-color: var(--bdc); cursor: grab; }
+  .nxp-n.card::before { top: -13px; width: 88px; height: 26px; }
+  .nxp-n.plain { padding: 0 0 12px; border-bottom: 1px solid currentColor; cursor: grab; }
+  .nxp-n.lift { z-index: 9; cursor: grabbing; box-shadow: 6px 12px 24px rgba(0,0,0,.35); }
+  .nxp-rz { position: absolute; right: 4px; bottom: 4px; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 52%, currentColor 52% 60%, transparent 60% 72%, currentColor 72% 80%, transparent 80%); opacity: .55; } .nxp-psheet .nxp-rz { display: none; }
+  .nxp-n .nt { font-weight: 700; font-size: 1.15em; margin-bottom: 6px; }
+  .fnote .nxp-n { font-family: 'HB Hand', 'Gaegu', cursive; font-size: 17px; } .fnote .nxp-n.r { font-family: 'HB Ruqaa', var(--font-sans); }
+  .nxp-n mark { background: #f2c94c; color: #161513; padding: 0 2px; border-radius: 3px; }
+  .nxp-psheet { position: relative; overflow: hidden; background: #fbf6ec; color: #2b2620; break-after: page; page-break-after: always; }
+  @media print { body.nx-printing #nx-root.nxp-root { display: block; } }
+</style>
+<style is:global>
+  dialog.nxd { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; margin: auto; overflow: visible; color: var(--c-text-body); }
+  dialog.nxd::backdrop { background: rgba(0, 0, 0, .55); }
+  dialog.nxd::before { background: var(--tape-pick, var(--tape-teal)); }
+  dialog.nxd fieldset { border: 1px solid var(--c-border); border-radius: 18px; padding: 12px 16px 14px; margin: 0; display: grid; gap: 8px; position: relative; }
+  dialog.nxd legend { padding: 0 8px; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--c-accent-ink); }
+  dialog.nxd label { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; color: var(--c-text-body); }
+  dialog.nxd input[type=checkbox] { accent-color: var(--c-accent); width: 17px; height: 17px; flex: none; }
+  dialog.nxd [hidden] { display: none !important; }
+  .nxd-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; border: 1px solid rgba(255,255,255,.25); }
+  .nxd-sp { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--c-muted); margin-top: 4px; }
+  #nx-root { display: none; }
+  @media print {
+    body.nx-printing > *:not(#nx-root) { display: none !important; }
+    body.nx-printing #nx-root { display: block; }
+    body.nx-printing, html:has(body.nx-printing) { background: var(--c-bg) !important; background-image: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body.nx-printing::after { display: none !important; }
+    #nx-root h1 { font-size: 2em; margin: 0 0 4px; }
+    #nx-root .nx-date { font-size: .8em; color: var(--c-muted); margin-bottom: 18px; }
+    #nx-root h2 { font-size: 1.3em; margin: 22px 0 10px; color: var(--c-accent-ink); }
+    #nx-root .nx-grid { column-gap: 22px; }
+    #nx-root .nx-grid.c2 { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+    #nx-root .nx-n { break-inside: avoid; margin: 0 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.55; }
+    #nx-root .nx-n.card { padding: 18px 20px; margin-top: 18px; margin-bottom: 18px; border-radius: 22px; color: var(--ink); background: var(--bgc); border-color: var(--bdc); }
+    #nx-root .nx-n.card::before { top: -13px; width: 88px; height: 26px; }
+    #nx-root .nx-n.plain { padding: 0 0 12px; border-bottom: 1px solid var(--c-border); }
+    #nx-root .nx-n .nt { font-weight: 700; font-size: 1.15em; margin-bottom: 6px; }
+    #nx-root.fnote .nx-n { font-family: 'HB Hand', 'Gaegu', cursive; font-size: 17px; }
+    #nx-root.fnote .nx-n.r { font-family: 'HB Ruqaa', var(--font-sans); }
+    #nx-root mark { background: #f2c94c; color: #161513; padding: 0 2px; border-radius: 3px; }
+  }
+</style>
+<script>
+  import { getStudy, NOTE_COLORS, NOTE_INK } from '../scripts/study-store';
+  import type { StudyNote, StudyPage } from '../scripts/study-store';
+  type O = { fmt: string; order: string; layout: string; cols: string; font: string; paper: string; orient: string; theme: string; titles: boolean; heads: boolean; sep: boolean; hl: boolean; subs: boolean };
+  const DEF: O = { fmt: 'md', order: 'pos', layout: 'cards', cols: '2', font: 'note', paper: 'A4', orient: 'portrait', theme: 'light', titles: true, heads: true, sep: true, hl: true, subs: true };
+  const KEY = 'hb-nx-opts';
+  const dlg = document.querySelector<HTMLDialogElement>('[data-nx-dialog]');
+  const btns = document.querySelectorAll<HTMLElement>('[data-xmd]');
+  if (dlg && btns.length) {
+    const form = dlg.querySelector<HTMLFormElement>('[data-nx-form]')!;
+    const list = dlg.querySelector<HTMLElement>('[data-nx-list]')!;
+    let o: O = { ...DEF };
+    try { o = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+    type Item = { id: string; n: StudyNote; sp: string };
+    let items: Item[] = []; let pageTitle = ''; let hasSubs = false;
+    const X = () => (window as any).hbNoteX;
+    const label = (n: StudyNote) => (n.ttl || '').trim() || (n.t || '').replace(/[\u2063-\u2064\u200B-\u200D\u2060\u2061]/g, '').split('\n').find((l) => l.trim()) || 'Empty note';
+    const pageId = () => decodeURIComponent(location.hash.slice(1));
+    function collect(): { top: StudyPage | undefined; spaces: StudyPage[] } {
+      const all = getStudy().pages; const top = all.find((p) => p.id === pageId());
+      const kids = (id: string): StudyPage[] => all.filter((p) => p.par === id).flatMap((p) => [p, ...kids(p.id)]);
+      return { top, spaces: top ? kids(top.id) : [] };
+    }
+    function build() {
+      const { top, spaces } = collect(); if (!top) return false;
+      pageTitle = top.title || 'Notebook'; hasSubs = spaces.some((s) => s.notes.length);
+      items = [];
+      const sel = (window as any).__nbkSel as Set<string> | undefined;
+      const mk = (p: StudyPage, name: string) => [...p.notes].sort((a, b) => a.y - b.y || a.x - b.x).forEach((n) => items.push({ id: n.id, n, sp: name }));
+      mk(top, ''); if (o.subs || true) spaces.forEach((s) => mk(s, s.title || 'Untitled space'));
+      list.innerHTML = ''; let last = '#';
+      items.forEach((it, i) => {
+        if (it.sp !== last) { last = it.sp; if (it.sp) { const h = document.createElement('div'); h.className = 'nxd-sp'; h.textContent = it.sp; h.dataset.sp = it.sp; list.appendChild(h); } }
+        const l = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.i = String(i); cb.dataset.sp = it.sp;
+        cb.checked = sel && sel.size ? sel.has(it.id) : true;
+        const dot = document.createElement('i'); dot.className = 'nxd-dot'; dot.style.background = (NOTE_COLORS[it.n.c] || NOTE_COLORS[0])[1];
+        const t = document.createElement('span'); t.dir = 'auto'; t.textContent = label(it.n).slice(0, 70);
+        l.append(cb, dot, t); l.dataset.sp = it.sp; list.appendChild(l);
+      });
+      return true;
+    }
+    const checks = () => Array.from(list.querySelectorAll<HTMLInputElement>('input'));
+    function upd() {
+      dlg!.querySelectorAll<HTMLElement>('[data-nseg]').forEach((s) => s.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(String((o as any)[s.dataset.nseg!]) === b.dataset.v))));
+      (['titles', 'heads', 'sep', 'hl', 'subs'] as const).forEach((k) => { const e = form.elements.namedItem(k) as HTMLInputElement | null; if (e) e.checked = !!o[k]; });
+      dlg!.querySelectorAll<HTMLElement>('[data-nx-only]').forEach((e) => (e.hidden = !e.dataset.nxOnly!.split(' ').includes(o.fmt)));
+      (dlg!.querySelector('[data-nx-subrow]') as HTMLElement).hidden = !hasSubs;
+      const subsOn = !hasSubs || o.subs;
+      list.querySelectorAll<HTMLElement>('[data-sp]').forEach((e) => { if (e.dataset.sp) e.hidden = !subsOn; });
+      const n = checks().filter((c) => c.checked && (subsOn || !c.dataset.sp)).length;
+      (dlg!.querySelector('[data-nx-count]') as HTMLElement).textContent = n + ' selected';
+      (dlg!.querySelector('[data-nx-go]') as HTMLElement).textContent = o.fmt === 'pdf' ? 'Preview PDF' : 'Download';
+      (dlg!.querySelector('[data-nx-hint]') as HTMLElement).textContent = o.fmt === 'pdf' ? 'Next: arrange the notes on the pages, then create the PDF.' : '';
+    }
+    btns.forEach((b) => b.addEventListener('click', () => { if (!build()) return; if (!items.length) return; upd(); dlg.showModal(); }));
+    dlg.querySelector('[data-nx-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.querySelectorAll<HTMLElement>('[data-nseg] button').forEach((b) => b.addEventListener('click', () => { (o as any)[(b.closest('[data-nseg]') as HTMLElement).dataset.nseg!] = b.dataset.v; upd(); }));
+    form.addEventListener('change', () => { (['titles', 'heads', 'sep', 'hl', 'subs'] as const).forEach((k) => { o[k] = (form.elements.namedItem(k) as HTMLInputElement).checked; }); upd(); });
+    dlg.querySelector('[data-nx-all]')!.addEventListener('click', () => { checks().forEach((c) => (c.checked = true)); upd(); });
+    dlg.querySelector('[data-nx-none]')!.addEventListener('click', () => { checks().forEach((c) => (c.checked = false)); upd(); });
+
+    const strip = (s: string) => (s || '').replace(/[\u2063-\u2064\u200B-\u200D\u2060\u2061]/g, '');
+    function chosen(): Item[] {
+      const subsOn = !hasSubs || o.subs;
+      let r = checks().filter((c) => c.checked && (subsOn || !c.dataset.sp)).map((c) => items[+c.dataset.i!]);
+      const key = (i: Item) => label(i.n).toLowerCase();
+      if (o.order === 'az') r = [...r].sort((a, b) => key(a).localeCompare(key(b)));
+      else if (o.order === 'col') r = [...r].sort((a, b) => a.n.c - b.n.c);
+      return r;
+    }
+    const stamp = () => new Date().toISOString().slice(0, 10);
+    function save(name: string, text: string, mime: string, ext: string) {
+      const a = document.createElement('a'); const u = URL.createObjectURL(new Blob([text], { type: mime }));
+      a.href = u; a.download = (name || 'notes').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 60) + '.' + ext; document.body.appendChild(a); a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 500);
+    }
+    function grouped(r: Item[]) {
+      const g: { sp: string; its: Item[] }[] = [];
+      r.forEach((i) => { const sp = o.order === 'pos' ? i.sp : ''; let x = g.find((q) => q.sp === sp); if (!x) { x = { sp, its: [] }; g.push(x); } x.its.push(i); });
+      return g;
+    }
+    function body(n: StudyNote) { const m = X().md(o.titles ? n.ttl : '', n.t) as string; return o.hl ? m : m.replace(/==/g, ''); }
+    function doDownload() {
+      const r = chosen(); if (!r.length) return;
+      if (o.fmt === 'json') { save(pageTitle + ' notes', JSON.stringify({ notebook: pageTitle, exportedAt: new Date().toISOString(), notes: r.map((i) => ({ space: i.sp || null, title: i.n.ttl || '', text: strip(i.n.t), color: i.n.c, font: i.n.f || 'h' })) }, null, 2), 'application/json', 'json'); return; }
+      if (o.fmt === 'pdf') { openPreview(r); return; }
+      const md = o.fmt === 'md'; const parts: string[] = [md ? `# ${pageTitle}\n` : `${pageTitle}\n${'='.repeat(Math.min(40, pageTitle.length))}\n`];
+      grouped(r).forEach((g) => {
+        if (g.sp && o.heads) parts.push(md ? `\n## ${g.sp}\n` : `\n--- ${g.sp} ---\n`);
+        const bodies = g.its.map((i) => { let t = body(i.n); if (md) t = t.replace(/^# /, '### '); else t = t.replace(/^# /, '').replace(/==/g, o.hl ? '==' : ''); return t.trim(); });
+        parts.push(bodies.join(o.sep ? (md ? '\n\n---\n\n' : '\n\n----------\n\n') : '\n\n'));
+      });
+      save(pageTitle + ' notes ' + stamp(), parts.join('\n') + '\n', md ? 'text/markdown' : 'text/plain', md ? 'md' : 'txt');
+    }
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    function html(n: StudyNote) {
+      const raw = (n.t || '').replace(/\u2063([\u200B\u200C\u200D\u2060\u2061])([^\u2064]*)\u2064/g, (_a, _k, x) => (o.hl ? `\u0001${x}\u0002` : x));
+      return esc(strip(raw)).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>');
+    }
+
+    // ---- PDF preview: notes laid out on real page sheets, draggable, then Create PDF.
+    const pv = document.querySelector<HTMLDialogElement>('[data-nxp]')!;
+    const stage = pv.querySelector<HTMLElement>('[data-nxp-stage]')!; const wrap = pv.querySelector<HTMLElement>('[data-nxp-wrap]')!; const scroller = pv.querySelector<HTMLElement>('[data-nxp-scroll]')!;
+    type PN = { it: Item; el: HTMLElement; p: number; x: number; y: number };
+    let pns: PN[] = []; let pages = 1; let SW = 794, SH = 1123, sc = 1; const GAP = 28, MG = 50;
+    const dims = () => { const a4 = o.paper === 'A4'; let w = a4 ? 794 : 816, h = a4 ? 1123 : 1056; if (o.orient === 'landscape') [w, h] = [h, w]; SW = w; SH = h; };
+    const top = (p: number) => p * (SH + GAP);
+    function place(n: PN) { n.el.style.left = n.x + 'px'; n.el.style.top = top(n.p) + n.y + 'px'; }
+    function mkNote(i: Item): HTMLElement {
+      const col = NOTE_COLORS[i.n.c] || NOTE_COLORS[0]; const card = o.layout === 'cards';
+      const d = document.createElement('div'); d.className = `nxp-n ${card ? 'card notebook-card' : 'plain'} ${i.n.f === 'r' ? 'r' : ''}`; d.dir = 'auto';
+      if (card) { d.style.setProperty('--bgc', col[0]); d.style.setProperty('--bdc', col[1]); d.style.setProperty('--ink', NOTE_INK); d.style.setProperty('--tape-pick', col[1]); }
+      d.innerHTML = (o.titles && i.n.ttl ? `<div class="nt">${esc(i.n.ttl)}</div>` : '') + html(i.n);
+      return d;
+    }
+    function autoArrange() {
+      const cols = o.layout === 'plain' ? 1 : +o.cols || 1; const g = 22; const cw = (SW - MG * 2 - g * (cols - 1)) / cols;
+      const startY = MG + 70; let pg = 0; const ys = Array(cols).fill(startY);
+      pns.forEach((n) => { n.el.style.width = cw + 'px'; n.el.style.maxHeight = SH - MG * 2 + 'px'; });
+      pns.forEach((n) => {
+        const h = n.el.offsetHeight + 24; let c = ys.indexOf(Math.min(...ys));
+        if (ys[c] + h > SH - MG) { pg++; ys.fill(MG); c = 0; }
+        n.p = pg; n.x = MG + c * (cw + g); n.y = ys[c] + 12; ys[c] += h; place(n);
+      });
+      pages = Math.max(pages, pg + 1); draw();
+    }
+    function draw() {
+      stage.querySelectorAll('.nxp-sheet,.nxp-t').forEach((e) => e.remove());
+      for (let p = 0; p < pages; p++) {
+        const sh = document.createElement('div'); sh.className = 'nxp-sheet' + (o.theme === 'dark' ? ' dk' : ''); sh.style.cssText = `top:${top(p)}px;width:${SW}px;height:${SH}px`;
+        sh.innerHTML = `<span class="nxp-pg">${p + 1}</span>`; stage.insertBefore(sh, stage.firstChild);
+      }
+      const t = document.createElement('div'); t.className = 'nxp-t'; t.style.cssText = `left:${MG}px;top:${MG}px;color:${o.theme === 'dark' ? '#f2ede1' : '#2b2620'}`;
+      t.className = 'nxp-t' + (o.theme === 'dark' ? ' dk' : ''); t.innerHTML = `<h1 dir="auto">${esc(pageTitle)}</h1><div>Ops Handbook · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</div>`; stage.appendChild(t);
+      stage.style.width = SW + 'px'; stage.style.height = top(pages) - GAP + 'px';
+      fit();
+    }
+    function fit() {
+      const avail = scroller.clientWidth - 40; sc = Math.min(1, avail / SW);
+      stage.style.transform = `scale(${sc})`; wrap.style.width = SW * sc + 'px'; wrap.style.height = (top(pages) - GAP) * sc + 'px';
+    }
+    function openPreview(r: Item[]) {
+      dims(); stage.innerHTML = ''; pns = []; pages = 1; stage.className = 'nxp-stage' + (o.font === 'note' ? ' fnote' : '');
+      r.forEach((i) => { const el = mkNote(i); stage.appendChild(el); pns.push({ it: i, el, p: 0, x: MG, y: MG }); });
+      pv.showModal(); draw();
+      const go = () => { autoArrange(); pns.forEach(attach); };
+      const fl = document.fonts ? Promise.all(["'HB Hand'", "'HB Ruqaa'"].map((f) => document.fonts.load('400 17px ' + f, 'Abc \u0627\u0628\u062c'))) : Promise.resolve();
+      fl.then(() => setTimeout(go, 60), () => setTimeout(go, 60));
+    }
+    function attach(n: PN) {
+      const rz = document.createElement('span'); rz.className = 'nxp-rz'; n.el.appendChild(rz);
+      rz.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation(); rz.setPointerCapture(e.pointerId);
+        const sx = e.clientX, ow = n.el.offsetWidth; n.el.style.maxHeight = SH - 16 + 'px';
+        const mv = (m: PointerEvent) => { const wd = Math.max(120, Math.min(SW - 16 - n.x, Math.round(ow + (m.clientX - sx) / sc))); n.el.style.width = wd + 'px'; };
+        const up = () => { rz.removeEventListener('pointermove', mv); rz.removeEventListener('pointerup', up); rz.removeEventListener('pointercancel', up); const h = n.el.offsetHeight; if (n.y + h > SH - 8) { n.y = Math.max(8, SH - 8 - h); place(n); } };
+        rz.addEventListener('pointermove', mv); rz.addEventListener('pointerup', up); rz.addEventListener('pointercancel', up);
+      });
+      n.el.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return; e.preventDefault(); n.el.setPointerCapture(e.pointerId); n.el.classList.add('lift');
+        const sx = e.clientX, sy = e.clientY, ox = n.x, oy = top(n.p) + n.y;
+        const mv = (m: PointerEvent) => { n.x = ox + (m.clientX - sx) / sc; const ay = oy + (m.clientY - sy) / sc; n.el.style.left = n.x + 'px'; n.el.style.top = ay + 'px'; };
+        const up = () => {
+          n.el.removeEventListener('pointermove', mv); n.el.removeEventListener('pointerup', up); n.el.removeEventListener('pointercancel', up); n.el.classList.remove('lift');
+          const ay = parseFloat(n.el.style.top); const h = n.el.offsetHeight;
+          let p = Math.max(0, Math.min(pages - 1, Math.floor((ay + h / 2) / (SH + GAP))));
+          n.p = p; n.y = Math.max(8, Math.min(SH - h - 8, ay - top(p))); n.x = Math.max(8, Math.min(SW - n.el.offsetWidth - 8, n.x)); place(n);
+        };
+        n.el.addEventListener('pointermove', mv); n.el.addEventListener('pointerup', up); n.el.addEventListener('pointercancel', up);
+      });
+    }
+    pv.querySelector('[data-nxp-auto]')!.addEventListener('click', () => { pages = 1; autoArrange(); });
+    pv.querySelector('[data-nxp-add]')!.addEventListener('click', () => { pages++; draw(); scroller.scrollTo({ top: top(pages - 1) * sc, behavior: 'smooth' }); });
+    pv.querySelector('[data-nxp-back]')!.addEventListener('click', () => { pv.close(); dlg.showModal(); });
+    window.addEventListener('resize', () => { if (pv.open) fit(); });
+    pv.querySelector('[data-nxp-go]')!.addEventListener('click', () => { pv.close(); printLayout(); });
+    function printLayout() {
+      const root = document.createElement('div'); root.id = 'nx-root'; root.className = 'nxp-root' + (o.font === 'note' ? ' fnote' : '');
+      const htmlEl = document.documentElement; const wasDark = htmlEl.classList.contains('dark');
+      const used = Math.max(...pns.map((n) => n.p)) + 1;
+      for (let p = 0; p < used; p++) {
+        const sh = document.createElement('div'); sh.className = 'nxp-psheet' + (o.theme === 'dark' ? ' dk' : ''); sh.style.cssText = `width:${SW}px;height:${SH - 2}px`;
+        if (p === 0) { const t = stage.querySelector('.nxp-t')!.cloneNode(true) as HTMLElement; sh.appendChild(t); }
+        pns.filter((n) => n.p === p).forEach((n) => { const c = n.el.cloneNode(true) as HTMLElement; c.classList.remove('lift'); c.style.left = n.x + 'px'; c.style.top = n.y + 'px'; sh.appendChild(c); });
+        root.appendChild(sh);
+      }
+      const sty = document.createElement('style'); sty.textContent = `@page { size: ${o.paper} ${o.orient}; margin: 0; }`;
+      document.head.appendChild(sty); document.body.appendChild(root); document.body.classList.add('nx-printing'); htmlEl.classList.toggle('dark', o.theme === 'dark');
+      const done = () => { window.removeEventListener('afterprint', done); root.remove(); sty.remove(); document.body.classList.remove('nx-printing'); htmlEl.classList.toggle('dark', wasDark); };
+      window.addEventListener('afterprint', done);
+      setTimeout(() => window.print(), 200);
+    }
+    dlg.querySelector('[data-nx-go]')!.addEventListener('click', () => {
+      try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {}
+      const run = () => doDownload();
+      dlg.close(); run();
+    });
+  }
+</script>

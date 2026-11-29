@@ -1,0 +1,195 @@
+---
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+const nxv = createHash('md5').update(readFileSync(process.cwd() + '/public/note-extras.js')).digest('hex').slice(0, 10);
+// Sticky notes: personal notes on documentation pages. Saved in the reader's
+// own browser (localStorage), per page.
+---
+<style is:global>
+  #nlayer { position: absolute; top: 0; left: 0; z-index: 45; pointer-events: none; }
+  #nfab { position: fixed; bottom: 82px; right: 22px; z-index: 60; width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--c-accent); background: var(--c-surface); color: var(--c-accent-ink); display: flex; align-items: center; justify-content: center; box-shadow: var(--c-shadow-card); cursor: pointer; padding: 0; }
+  #nfab svg { width: 26px; height: 26px; }
+  .snote { position: absolute; width: 220px; min-height: 190px; pointer-events: auto; padding: 26px 12px 10px; border-radius: 4px 4px 16px 4px; box-shadow: 0 10px 18px rgba(45, 35, 20, .22); color: var(--ink, #F2EDE1); transform: rotate(var(--r, 0deg)); display: flex; flex-direction: column; font-size: 14px; }
+  .snote .ng { position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 52%, rgba(35,26,18,.45) 52% 60%, transparent 60% 72%, rgba(35,26,18,.45) 72% 80%, transparent 80%); border-radius: 0 0 14px 0; }
+  .snote.mini .ng, .snote.pin .ng { display: none; }
+  .snote::before { content: ""; position: absolute; top: -11px; left: 50%; width: 80px; height: 24px; margin-left: -40px; background: var(--tape); opacity: .75; transform: rotate(-3deg); pointer-events: none; }
+  .snote .nh { position: absolute; top: 0; left: 0; right: 0; height: 26px; cursor: grab; touch-action: none; }
+  .snote.pin .nh { cursor: default; }
+  .snote textarea { flex: none; min-height: 90px; width: 100%; resize: none; overflow: hidden; border: 0; background: transparent; color: inherit; font: inherit; font-family: var(--font-note); font-size: 1.3rem; line-height: 1.45; outline: none; padding: 0; }
+  .snote textarea.nt { min-height: 0; overflow: hidden; resize: none; overflow-wrap: anywhere; }
+  .snote .nt { width: 100%; flex: none; border: 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--ink, #F2EDE1) 40%, transparent); background: transparent; color: inherit; outline: none; padding: 0 0 4px; margin: 0 0 8px; font-family: var(--font-note); font-weight: 700; font-size: 1.6rem; line-height: 1.15; }
+  .snote .nt::placeholder { color: color-mix(in srgb, var(--ink, #F2EDE1) 50%, transparent); font-weight: 700; }
+  .snote.mini .nt { display: none; }
+  .snote textarea { unicode-bidi: plaintext; text-align: start; }
+  .snote textarea::placeholder { color: color-mix(in srgb, var(--ink, #F2EDE1) 60%, transparent); }
+  .snote .nb { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .snote .nb button { font: inherit; font-size: 12.5px; font-weight: 600; letter-spacing: .01em; display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--ink, #F2EDE1) 55%, transparent); background: color-mix(in srgb, var(--ink, #F2EDE1) 14%, transparent); color: var(--ink, #F2EDE1); cursor: pointer; transition: background .15s; }
+  .snote .nb button:hover { background: color-mix(in srgb, var(--ink, #F2EDE1) 26%, transparent); }
+  .snote .nb button svg { width: 13px; height: 13px; }
+  .snote .nb .pn[aria-pressed=true] { background: #e6b800; color: #2b2118; border-color: #e6b800; }
+  .snote .nb .dl { border-color: #ff9d8c; color: #ffb4a6; background: rgba(0, 0, 0, .22); }
+  .snote .nb .dl:hover { background: #c62828; border-color: #c62828; color: #fff; }
+  #ndlg { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .5); }
+  #ndlg[hidden] { display: none; }
+  #ndlg .bx { background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border); border-radius: 16px; padding: 22px 24px; max-width: 340px; box-shadow: 0 20px 50px rgba(0, 0, 0, .4); }
+  #ndlg h2 { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
+  #ndlg p { margin: 0 0 18px; font-size: 14px; color: var(--c-muted); }
+  #ndlg .ac { display: flex; gap: 10px; justify-content: flex-end; }
+  #ndlg button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 99px; cursor: pointer; border: 1px solid var(--c-border); background: var(--c-surface-alt); color: var(--c-text); }
+  #ndlg .del { background: #c62828; border-color: #c62828; color: #fff; }
+  #ndlg .del:hover { background: #a61e1e; }
+  .snote .nb .sw { width: 20px; height: 20px; padding: 0; border-radius: 50%; }
+  .snote .nb .sp { flex: 1; }
+  .snote.pin { box-shadow: 0 12px 22px rgba(45, 35, 20, .3); outline: 2px solid rgba(138, 103, 75, .7); outline-offset: 2px; }
+  #nvis { position: fixed; bottom: 142px; right: 22px; z-index: 60; width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--c-accent); background: var(--c-surface); color: var(--c-accent-ink); display: flex; align-items: center; justify-content: center; box-shadow: var(--c-shadow-card); cursor: pointer; padding: 0; }
+  #nvis svg { width: 24px; height: 24px; }
+  #nvis.off { background: var(--c-accent-fill); color: #fff; }
+  #nvis[hidden] { display: none; }
+  #nlayer.hid { display: none; }
+  .snote .nm { position: absolute; top: 2px; right: 8px; z-index: 2; width: 24px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--ink, #F2EDE1); font-size: 20px; font-weight: 700; line-height: 18px; cursor: pointer; border-radius: 6px; }
+  .snote .nm:hover { background: color-mix(in srgb, var(--ink, #F2EDE1) 20%, transparent); }
+  .snote.mini { width: 170px; min-height: 0; padding: 8px 12px; cursor: grab; border-radius: 4px 4px 10px 4px; box-shadow: 0 6px 12px rgba(45, 35, 20, .28); }
+  .snote.mini::before { width: 44px; height: 14px; margin-left: -22px; top: -8px; }
+  .snote.mini .nh { height: 100%; cursor: grab; }
+  .snote.mini textarea, .snote.mini .nb, .snote.mini .nm { display: none; }
+  .snote .ms { display: none; font-family: var(--font-note); font-size: 1.15rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; position: relative; }
+  .snote.mini .ms { display: block; }
+  @media print { #nlayer, #nfab, #nvis { display: none; } }
+  .snote { box-shadow: 0 10px 18px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  .snote.mini { box-shadow: 0 6px 12px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  .snote.pin { box-shadow: 0 12px 22px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  .snote textarea:not(.nt) { max-height: none; overflow-y: hidden; }
+  .snote .nb .df[hidden] { display: none; }
+  .snote[data-f=r] textarea, .snote[data-f=r] .nt, .snote[data-f=r] .ms { font-family: var(--font-ruqaa); }
+  .snote[data-f=r] textarea:not(.nt) { font-size: 1.1rem; line-height: 1.55; }
+  .snote[data-f=r] .nt { font-size: 1.3rem; line-height: 1.3; font-weight: 600; }
+  /* Muslim-style note window: grip, pin pill in the header, font row, color dots, delete pill */
+  .snote { min-width: 220px; border-radius: 4px 4px 14px 4px; box-shadow: 0 10px 24px rgba(0, 0, 0, .4); }
+  .snote .nh::before { content: ""; position: absolute; left: 10px; top: 7px; width: 10px; height: 16px; opacity: .65; background: radial-gradient(circle, currentColor 1.5px, transparent 1.8px) 0 0 / 5px 5.3px; color: var(--ink, #F2EDE1); pointer-events: none; }
+  .snote .nb { display: block; margin-top: 8px; }
+  .snote .nb .pn { position: absolute; top: 3px; right: 68px; z-index: 2; padding: 2px 10px; font-size: 12px; }
+  .snote .nb .fr { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .snote .nb .fr button { font-size: 12px; padding: 3px 10px; }
+  .snote .nb .fr button.on { background: rgba(255, 255, 255, .22); border-color: var(--ink, #F2EDE1); font-weight: 700; }
+  .snote .nb .fr .df { margin-inline-start: auto; }
+  .snote .nb .ft { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: 8px; }
+  .snote .nb .cs { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; min-width: 0; }
+  .snote .nb .cd { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 2px solid; cursor: pointer; flex: none; }
+  .snote .nb .cd.on { box-shadow: 0 0 0 2px var(--ink, #F2EDE1); }
+  .snote .nb .dl { flex: none; }
+  .snote .nb button { background: rgba(0, 0, 0, .22); }
+  .snote .nb .fr.fx { margin-top: 5px; }
+  .snote .nb .nmore { position: absolute; top: 2px; right: 36px; z-index: 2; width: 28px; height: 22px; padding: 0; display: inline-flex; align-items: flex-start; justify-content: center; font-size: 18px; font-weight: 800; line-height: 14px; letter-spacing: 1px; border-radius: 99px; }
+  .snote.mini .nmore { display: none; }
+  .snote .nmenu { display: none; position: absolute; top: 30px; right: 4px; width: 276px; max-width: calc(100vw - 16px); z-index: 5; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #1d1913; color: #F2EDE1; border: 1.5px solid rgba(242, 237, 225, .35); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); transform: rotate(calc(var(--r, 0deg) * -1)); }
+  .snote .nmenu.open { display: flex; }
+  .snote .nx-mx { display: flex; flex-direction: column; gap: 10px; }
+  .snote .nx-mr { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #cfc7b3; }
+  .snote .nx-seg { display: flex; border: 1px solid #5b5240; border-radius: 999px; overflow: hidden; }
+  .snote .nx-seg button { flex: 1; border: 0; background: transparent; color: #F2EDE1; font: 600 13px var(--font-sans); padding: 6px 4px; cursor: pointer; }
+  .snote .nx-seg button.on { background: #F2EDE1; color: #1d1913; }
+  .snote .nx-dots { display: flex; align-items: center; gap: 8px; }
+  .snote .nx-hd { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); cursor: pointer; padding: 0; }
+  .snote .nx-hx { margin-inline-start: auto; border: 1px solid #5b5240; background: transparent; color: #F2EDE1; border-radius: 999px; padding: 3px 10px; font: 600 12px var(--font-sans); cursor: pointer; }
+  .snote .nmenu .fr, .snote .nmenu .ft { margin-top: 0; }
+  .snote .nb .nx-colors:not(.open) .cd:not(.on) { display: none; }
+  .snote .nb .nx-colors .cd.on { width: 22px; height: 22px; }
+</style>
+<script is:inline src={`/note-extras.js?v=${nxv}`}></script>
+<script is:inline>
+function initNotes() {
+  var main = document.getElementById('main');
+  if (!main) return;
+  var K = 'ops-handbook:notes';
+  var COLS = [['#4B4325', '#8F7A2E'], ['#5a2e2a', '#a8534b'], ['#27415a', '#4f7fa8'], ['#2b4a38', '#4f8a65'], ['#46304f', '#8a5fa0'], ['#5a3d22', '#a8743c'], ['#1f4a4a', '#3f9a9a'], ['#4a2038', '#b0507c'], ['#2b2f5a', '#6a73c8'], ['#3b4a22', '#86a046'], ['#2f3338', '#8995a2'], ['#3e2a1f', '#9a6642']];
+  var FK = 'ops-handbook:notefont', FN = { h: 'Handwriting', r: 'Ruqaa' }, FO = ['h', 'r'];
+  var defFont = function () { try { var f = localStorage.getItem(FK); return FN[f] ? f : 'h'; } catch (e) { return 'h'; } };
+  var rd = function () { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
+  var wr = function (d) { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) {} };
+  var key = function () { return location.pathname; };
+  var layer = document.createElement('div'); layer.id = 'nlayer'; document.body.appendChild(layer);
+  var fb = document.createElement('button'); fb.id = 'nfab'; fb.type = 'button'; fb.title = 'Add note'; fb.setAttribute('aria-label', 'Add note');
+  fb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/><path d="M8 9h8M8 13h4"/></svg>';
+  document.body.appendChild(fb);
+  var dlg = document.createElement('div'); dlg.id = 'ndlg'; dlg.hidden = true; dlg.setAttribute('role', 'dialog');
+  dlg.innerHTML = '<div class="bx"><h2>Are you sure you want to delete?</h2><p>This note will be removed permanently.</p><div class="ac"><button type="button" class="keep">Keep</button><button type="button" class="del">Delete</button></div></div>';
+  document.body.appendChild(dlg);
+  var onDel = null;
+  function ask(fn) { onDel = fn; dlg.hidden = false; dlg.querySelector('.keep').focus(); }
+  dlg.onclick = function (e) { if (e.target === dlg || e.target.classList.contains('keep')) { dlg.hidden = true; onDel = null; } else if (e.target.classList.contains('del')) { dlg.hidden = true; var f = onDel; onDel = null; if (f) f(); } };
+  addEventListener('keydown', function (e) { if (e.key == 'Escape' && !dlg.hidden) { dlg.hidden = true; onDel = null; } });
+  var vb = document.createElement('button'); vb.id = 'nvis'; vb.type = 'button';
+  vb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  document.body.appendChild(vb);
+  var HK = 'ops-handbook:noteshidden', hidden = false; try { hidden = localStorage.getItem(HK) === '1'; } catch (e) {}
+  function vis() { layer.classList.toggle('hid', hidden); vb.classList.toggle('off', hidden); vb.title = hidden ? 'Show notes' : 'Hide notes'; vb.setAttribute('aria-label', vb.title); vb.hidden = !N.length; }
+  vb.onclick = function () { hidden = !hidden; try { localStorage.setItem(HK, hidden ? '1' : '0'); } catch (e) {} vis(); };
+  var N = rd()[key()] || [];
+  var save = function () { var d = rd(); if (N.length) d[key()] = N; else delete d[key()]; wr(d); };
+  var box = function () { return { x: 0, y: 0, w: document.documentElement.clientWidth, h: Math.max(document.body.offsetHeight, innerHeight) }; };
+  function place() { var b = box(); layer.style.left = b.x + 'px'; layer.style.top = b.y + 'px'; layer.style.width = b.w + 'px'; layer.style.height = b.h + 'px'; layer.querySelectorAll('.snote').forEach(function (el) { var n = N.find(function (z) { return z.id == el.dataset.id; }); if (n) pos(el, n); }); }
+  function pos(el, n) { var b = box(); el.style.left = Math.max(0, Math.min(n.x * b.w, b.w - 230)) + 'px'; el.style.top = Math.max(0, Math.min(n.y, b.h - 160)) + 'px'; }
+  function render() {
+    window.hbNoteX.closeMenu(); layer.innerHTML = ''; vis();
+    N.forEach(function (n) {
+      var c = COLS[n.c % COLS.length], el = document.createElement('div');
+      el.className = 'snote' + (n.p ? ' pin' : '') + (n.m ? ' mini' : ''); el.dataset.id = n.id; el.style.background = c[0]; el.style.setProperty('--ink', '#F2EDE1'); el.dataset.f = n.f || 'h'; el.style.setProperty('--tape', window.hbTape ? window.hbTape('n' + n.id) : c[1]); el.style.setProperty('--r', n.r + 'deg');
+      el.innerHTML = '<div class="nh"></div><button type="button" class="nm" title="Collapse" aria-label="Collapse note">&minus;</button><div class="ms" dir="auto"></div><textarea class="nt" rows="1" dir="auto" maxlength="120" placeholder="Title" aria-label="Note title"></textarea><textarea dir="auto" placeholder="Write a note..."></textarea><div class="nb"><button type="button" data-a="pin" class="pn"></button><button type="button" class="nmore" aria-label="More options" aria-haspopup="true" aria-expanded="false" title="More options">...</button><div class="nmenu"><div class="fr"><button type="button" data-a="f0" class="ff">Handwriting</button><button type="button" data-a="f1" class="ff">Ruqaa</button><button type="button" data-a="dflt" class="df" title="Use this font for new notes">Make default</button></div><div class="fr fx"><button type="button" data-a="al" class="ff">Align: Auto</button></div><div class="ft"><span class="cs nx-colors" title="Note color"></span><button type="button" data-a="del" class="dl">Delete</button></div></div></div>';
+      var ta = el.querySelector('textarea:not(.nt)'); ta.value = n.t || ''; var ms = el.querySelector('.ms'); var ti = el.querySelector('.nt'); ti.value = n.ttl || ''; ms.textContent = ((n.ttl || '').trim() || window.hbNoteX.strip((n.t || '').trim().split('\n')[0]) || 'Empty note'); ti.onkeydown = function (e) { if (e.key == 'Enter') e.preventDefault(); }; ti.oninput = function () { n.ttl = ti.value.replace(/\n/g, ' '); fit(); ms.textContent = ti.value.trim() || window.hbNoteX.strip((n.t || '').trim().split('\n')[0]) || 'Empty note'; save(); }; el.querySelector('.nm').onclick = function () { n.m = true; save(); render(); };
+      // Auto-fit: the header stays on ONE line and the note grows wider with it (up to 600px; body text up to 360px),
+      // then wraps beyond that. Height grows with the body. It never shrinks on its own.
+      var textW = window.hbNoteX.textW;
+      var fit = function () {
+        if (el.classList.contains('mini')) return;
+        var needT = Math.ceil(textW(ti)) + 32, needB = Math.ceil(textW(ta)) + 32;
+        var want = Math.min(600, Math.max(Math.min(needT, 600), Math.min(needB, 360)));
+        if (el.offsetWidth < want) { n.w = want; el.style.width = want + 'px'; }
+        window.hbNoteX.oneLine(ti, needT <= el.offsetWidth);
+        ti.style.height = 'auto'; ti.style.height = ti.scrollHeight + 'px';
+        ta.style.height = '0px'; ta.style.height = Math.max(90, n.mh || 0, Math.min(2400, ta.scrollHeight)) + 'px';
+      };
+      el.__fit = fit;
+      ta.oninput = function () { n.t = ta.value; fit(); save(); };
+      var f0 = el.querySelector('[data-a=f0]'), f1 = el.querySelector('[data-a=f1]'), dbn = el.querySelector('[data-a=dflt]'), cs = el.querySelector('.cs');
+      COLS.forEach(function (q, i) { var d = document.createElement('button'); d.type = 'button'; d.className = 'cd' + (i == n.c % COLS.length ? ' on' : ''); d.dataset.a = 'setc'; d.dataset.i = i; d.setAttribute('aria-label', 'Color ' + (i + 1)); d.style.background = q[0]; d.style.borderColor = q[1]; cs.appendChild(d); });
+      var fsync = function () { var f = n.f || 'h'; f0.classList.toggle('on', f == 'h'); f1.classList.toggle('on', f == 'r'); dbn.classList.toggle('on', f == defFont()); dbn.textContent = f == defFont() ? 'Default font' : 'Make default'; };
+      fsync();
+      var alb = el.querySelector('[data-a=al]'), alsync = function () { var v = n.al || 'auto'; alb.textContent = 'Align: ' + window.hbNoteX.ALN[v]; window.hbNoteX.applyAlign(ta, v); window.hbNoteX.applyAlign(ti, v); ta.__nx && ta.__nx(); }; alsync();
+      window.hbNoteX.attach(ta);
+      window.hbNoteX.menuExtras(alb, ta, function () { return n.al; }, function (v) { n.al = v; alsync(); save(); });
+      var pb = el.querySelector('[data-a=pin]'); pb.setAttribute('aria-pressed', n.p ? 'true' : 'false'); pb.innerHTML = '<svg viewBox="0 0 24 24" fill="' + (n.p ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 3 4H7l3-4zM12 13v8"/></svg>' + (n.p ? 'Pinned' : 'Pin'); 
+      var onAct = function (e) {
+        var a = e.target.closest('button'); if (!a) return;
+        if (a.classList.contains('cd') && window.hbNoteX.colorToggle(a)) return;
+        if (a.dataset.a == 'pin') { n.p = !n.p; save(); render(); }
+        if (a.dataset.a == 'setc') { n.c = +a.dataset.i; save(); render(); }
+        if (a.dataset.a == 'f0' || a.dataset.a == 'f1') { n.f = a.dataset.a == 'f1' ? 'r' : 'h'; el.dataset.f = n.f; fsync(); save(); fit(); }
+        if (a.dataset.a == 'al') { var AL = window.hbNoteX.AL; n.al = AL[(AL.indexOf(n.al || 'auto') + 1) % AL.length]; alsync(); save(); }
+        if (a.dataset.a == 'dflt') { try { localStorage.setItem(FK, n.f || 'h'); } catch (e) {} fsync(); }
+        if (a.dataset.a == 'del') { window.hbNoteX.closeMenu(); ask(function () { N = N.filter(function (z) { return z !== n; }); save(); render(); }); }
+      };
+      var nmenu = el.querySelector('.nmenu'); el.querySelector('.nb').onclick = onAct; window.hbNoteX.moreMenu(el, el.querySelector('.nmore'), nmenu);
+      var h = el.querySelector('.nh'), sx, sy, ox, oy, drag = false, moved = false;
+      h.onpointerdown = function (e) { moved = false; if (n.p && !n.m) return; drag = true; h.setPointerCapture(e.pointerId); var b = box(); sx = e.pageX; sy = e.pageY; ox = n.x * b.w; oy = n.y; e.preventDefault(); };
+      h.onpointermove = function (e) { if (!drag) return; if (Math.abs(e.pageX - sx) + Math.abs(e.pageY - sy) > 4) moved = true; var b = box(); n.x = (ox + e.pageX - sx) / b.w; n.y = oy + e.pageY - sy; pos(el, n); };
+      h.onpointerup = h.onpointercancel = function () { if (drag) { drag = false; if (n.m && !moved) { n.m = false; render(); } save(); } else if (n.m && !moved) { n.m = false; save(); render(); } };
+      var g = document.createElement('div'); g.className = 'ng'; g.title = 'Drag to resize'; el.appendChild(g);
+      var gx, gw, gy, gh, gd = false;
+      g.onpointerdown = function (e) { gd = true; g.setPointerCapture(e.pointerId); gx = e.pageX; gy = e.pageY; gw = el.offsetWidth; gh = ta.offsetHeight; e.preventDefault(); };
+      g.onpointermove = function (e) { if (!gd) return; n.w = Math.max(170, Math.min(520, gw + e.pageX - gx)); el.style.width = n.w + 'px'; n.mh = Math.max(0, Math.min(1400, Math.round(gh + e.pageY - gy))); fit(); };
+      g.onpointerup = g.onpointercancel = function () { if (gd) { gd = false; save(); } };
+      if (n.w) el.style.width = n.w + 'px';
+      layer.appendChild(el); pos(el, n); fit();
+    });
+  }
+  fb.onclick = function () {
+    var b = box(), k = N.length % 5;
+    N.push({ id: Date.now() + '' + Math.floor(Math.random() * 100), x: Math.max(0, (scrollX + innerWidth * .3 + k * 30) / b.w), y: scrollY + 100 + k * 28, c: N.length % COLS.length, r: [-1.8, 1.4, -0.8, 2][N.length % 4], p: false, t: '', f: defFont() });
+    hidden = false; try { localStorage.setItem(HK, '0'); } catch (e) {} save(); render(); var t = layer.querySelectorAll('textarea'); if (t.length) t[t.length - 1].focus();
+  };
+  render(); place();
+  addEventListener('resize', place); addEventListener('load', place);
+  if (window.ResizeObserver) new ResizeObserver(place).observe(document.body);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNotes); else initNotes();
+</script>

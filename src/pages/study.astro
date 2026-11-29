@@ -1,0 +1,286 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PenTool from '../components/PenTool.astro';
+import Header from '../components/Header.astro';
+---
+
+<BaseLayout
+  title="My Study | Ops Handbook"
+  description="Your personal study space: bookmarks, interview questions to review, sticky notes and notebooks, saved in this browser."
+>
+  <Header />
+  <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-6">
+    <div class="st" data-st>
+      <section class="st-head">
+        <div>
+          <span class="st-eyebrow">Personal space</span>
+          <h1>My Study</h1>
+          <p>Everything you saved while reading, in one place. It lives in this browser only.</p>
+        </div>
+        <a class="st-btn st-btn--ghost" href="/settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          Settings
+        </a>
+      </section>
+
+      <div class="st-bk" data-bk hidden><span data-bk-t></span><a class="st-btn" href="/settings">Export backup</a></div>
+
+      <div class="st-stats" data-stats></div>
+
+      <div class="st-grid">
+        <section class="st-card st-wide" data-sec="notebooks">
+          <header>
+            <h2>Notebooks</h2>
+            <button type="button" class="st-btn st-btn--ghost st-ro-toggle" data-reorder aria-pressed="false" title="Change the order of your notebooks">Reorder</button>
+            <form class="st-new" data-new>
+              <input type="text" maxlength="60" placeholder="New notebook name" aria-label="New notebook name" />
+              <button type="submit" class="st-btn">Create</button>
+            </form>
+          </header>
+          <div class="st-books" data-books></div>
+        </section>
+
+        <section class="st-card" data-sec="resume">
+          <header><h2>Continue reading</h2><span class="st-count" data-n="resume"></span></header>
+          <ul class="st-list" data-list="resume"></ul>
+        </section>
+
+        <section class="st-card" data-sec="bookmarks">
+          <header><h2>Bookmarked docs</h2><span class="st-count" data-n="bookmarks"></span></header>
+          <ul class="st-list" data-list="bookmarks"></ul>
+        </section>
+
+        <section class="st-card st-wide" data-sec="review">
+          <header>
+            <h2>Interview review</h2>
+            <div class="st-tabs" role="group" aria-label="Filter marked questions">
+              <button type="button" data-t="miss" aria-pressed="true">Missed <b data-c="missed">0</b></button>
+              <button type="button" data-t="hard" aria-pressed="false">Hard <b data-c="hard">0</b></button>
+              <button type="button" data-t="got" aria-pressed="false">Got it <b data-c="got">0</b></button>
+            </div>
+          </header>
+          <ul class="st-list st-q" data-list="review"></ul>
+        </section>
+
+        <section class="st-card st-wide" data-sec="annot">
+          <header><h2>Pages with your notes and drawings</h2><span class="st-count" data-n="annot"></span></header>
+          <ul class="st-list st-two" data-list="annot"></ul>
+        </section>
+      </div>
+    </div>
+  </main>
+  <PenTool />
+</BaseLayout>
+
+<script>
+  import { KEYS, read, getStudy, setStudy, uid } from '../scripts/study-store';
+  import { makeSortable } from '../scripts/sortable';
+
+  const root = document.querySelector<HTMLElement>('[data-st]')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const COLORS: Record<string, string> = { got: '#2e8b57', hard: '#d08a2e', missed: '#c62828' };
+  const NAMES: Record<string, string> = { got: 'Got it', hard: 'Hard', missed: 'Missed' };
+  let tab = 'missed';
+
+  const ago = (t: number) => {
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `${h} h ago`;
+    return `${Math.round(h / 24)} d ago`;
+  };
+  const el = (tag: string, cls?: string, text?: string) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const prettyPath = (p: string) => p.replace(/^\/(docs\/)?/, '').split('/').map((x) => x.replace(/-/g, ' ')).join(' / ');
+  const empty = (ul: HTMLElement, msg: string) => { const li = el('li', 'st-empty', msg); ul.appendChild(li); };
+
+  function render() {
+    const bm = read<Record<string, any>>(KEYS.bookmarks, {});
+    const iq = read<Record<string, any>>(KEYS.iq, {});
+    const notes = read<Record<string, any[]>>(KEYS.notes, {});
+    const pen = read<Record<string, any[]>>(KEYS.pen, {});
+    const study = getStudy();
+
+    const bmItems = Object.keys(bm).map((p) => ({ p, ...bm[p] })).sort((a, b) => b.t - a.t);
+    const saved = bmItems.filter((b) => b.saved);
+    const resume = bmItems.filter((b) => b.pos != null);
+    const marks = Object.values(iq) as any[];
+    const cnt = { missed: 0, hard: 0, got: 0 } as Record<string, number>;
+    marks.forEach((m) => { if (cnt[m.s] != null) cnt[m.s]++; });
+    const noteCount = Object.values(notes).reduce((n, a) => n + (a?.length || 0), 0);
+    const annotPaths = [...new Set([...Object.keys(notes).filter((k) => notes[k]?.length), ...Object.keys(pen).filter((k) => pen[k]?.length)])];
+
+    // Backup reminder: shows when there is saved data and no backup in the last 14 days
+    const bkEl = $('[data-bk]'); const lastEx = Number(localStorage.getItem('ops-handbook:lastexport') || 0);
+    const hasData = noteCount + study.pages.filter((x: any) => !x.par).length + saved.length + marks.length > 0;
+    const age = lastEx ? Math.floor((Date.now() - lastEx) / 864e5) : Infinity;
+    bkEl.hidden = !(hasData && age > 14);
+    $('[data-bk-t]').textContent = lastEx ? `Your last backup was ${age} days ago. Your notes live only in this browser.` : 'You have saved notes but never made a backup. They live only in this browser.';
+
+    // Stat tiles
+    const stats = $('[data-stats]');
+    stats.innerHTML = '';
+    const tiles: [number, string][] = [
+      [saved.length, 'Bookmarks'], [cnt.missed + cnt.hard, 'To review'], [cnt.got, 'Got it'],
+      [noteCount, 'Page notes'], [study.pages.filter((x: any) => !x.par).length, 'Notebooks'],
+    ];
+    tiles.forEach(([n, l]) => { const d = el('div', 'st-stat'); d.append(el('b', '', String(n)), el('span', '', l)); stats.appendChild(d); });
+
+    // Notebooks
+    const books = $('[data-books]');
+    books.innerHTML = '';
+    // Saved order (o) first; notebooks without one (new) come first, newest first.
+    const ordered = study.pages.filter((x: any) => !x.par).sort((a: any, b: any) => (a.o == null && b.o == null ? b.t - a.t : a.o == null ? -1 : b.o == null ? 1 : a.o - b.o));
+    ordered.forEach((pg) => {
+      const a = el('a', 'st-book') as HTMLAnchorElement;
+      a.href = `/study/notebook#${pg.id}`; a.dataset.id = pg.id; a.draggable = false;
+      const tp = el('span', 'st-tape'); tp.style.setProperty('--tape', (window as any).hbTape('b' + pg.id)); a.append(tp, el('b', '', pg.title || 'Untitled'), el('small', '', `${pg.notes.length} ${pg.notes.length === 1 ? 'note' : 'notes'} · ${ago(pg.t)}`));
+      books.appendChild(a);
+    });
+    if (!ordered.length) books.appendChild(el('p', 'st-empty', 'No notebooks yet. Name one above and press Create.'));
+
+    // Resume + bookmarks
+    const fill = (name: string, items: any[], msg: string, tag?: string) => {
+      const ul = $(`[data-list="${name}"]`);
+      ul.innerHTML = '';
+      $(`[data-n="${name}"]`).textContent = items.length ? String(items.length) : '';
+      if (!items.length) return empty(ul, msg);
+      items.forEach((b) => {
+        const li = el('li');
+        const a = el('a') as HTMLAnchorElement;
+        a.href = b.p + (tag === 'resume' ? '#resume' : '');
+        a.append(el('b', '', b.title || prettyPath(b.p)), el('small', '', `${b.area || prettyPath(b.p)} · ${ago(b.t)}`));
+        li.appendChild(a);
+        if (tag === 'resume') li.appendChild(el('span', 'st-tag', 'Resume'));
+        const rm = el('button', 'st-x', '\u00d7') as HTMLButtonElement;
+        rm.type = 'button'; rm.setAttribute('aria-label', 'Remove');
+        rm.onclick = () => {
+          const D = read<Record<string, any>>(KEYS.bookmarks, {});
+          if (D[b.p]) { if (tag === 'resume') D[b.p].pos = null; else D[b.p].saved = false; if (!D[b.p].saved && D[b.p].pos == null) delete D[b.p]; localStorage.setItem(KEYS.bookmarks, JSON.stringify(D)); }
+          render();
+        };
+        li.appendChild(rm);
+        ul.appendChild(li);
+      });
+    };
+    fill('resume', resume, 'No stop points yet. Use the bookmark button on a doc to set one.', 'resume');
+    fill('bookmarks', saved, 'No bookmarked docs yet.');
+
+    // Interview review
+    (['missed', 'hard', 'got'] as const).forEach((k) => { $(`[data-c="${k}"]`).textContent = String(cnt[k]); });
+    root.querySelectorAll<HTMLButtonElement>('.st-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === tab.slice(0, 4) || (b.dataset.t === 'miss' && tab === 'missed'))));
+    const rl = $('[data-list="review"]');
+    rl.innerHTML = '';
+    const items = marks.filter((m) => m.s === tab).sort((a, b) => b.t - a.t);
+    if (!items.length) empty(rl, tab === 'got' ? 'Nothing marked "Got it" yet.' : `No ${NAMES[tab].toLowerCase()} questions. Mark them on any interview topic page.`);
+    items.forEach((m) => {
+      const li = el('li');
+      const dot = el('span', 'st-dot'); dot.style.background = COLORS[m.s];
+      const a = el('a') as HTMLAnchorElement; a.href = `${m.path}#${m.id}`;
+      a.append(el('b', '', m.q), el('small', '', `${NAMES[m.s]} · ${m.topic}`));
+      const rm = el('button', 'st-x', '\u00d7') as HTMLButtonElement; rm.type = 'button'; rm.setAttribute('aria-label', 'Remove mark');
+      rm.onclick = () => { const X = read<Record<string, any>>(KEYS.iq, {}); delete X[`${m.path}#${m.id}`]; localStorage.setItem(KEYS.iq, JSON.stringify(X)); render(); };
+      li.append(dot, a, rm); rl.appendChild(li);
+    });
+
+    // Pages with annotations
+    const al = $('[data-list="annot"]');
+    al.innerHTML = '';
+    $('[data-n="annot"]').textContent = annotPaths.length ? String(annotPaths.length) : '';
+    if (!annotPaths.length) empty(al, 'Sticky notes and pen drawings you add on doc pages show up here.');
+    annotPaths.forEach((p) => {
+      const li = el('li'); const a = el('a') as HTMLAnchorElement; a.href = p;
+      const n = notes[p]?.length || 0, d = pen[p]?.length || 0;
+      a.append(el('b', '', prettyPath(p)), el('small', '', [n ? `${n} ${n === 1 ? 'note' : 'notes'}` : '', d ? 'drawing' : ''].filter(Boolean).join(' · ')));
+      li.appendChild(a); al.appendChild(li);
+    });
+  }
+
+  root.querySelector('.st-tabs')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+    tab = b.dataset.t === 'miss' ? 'missed' : b.dataset.t!; render();
+  });
+  $<HTMLFormElement>('[data-new]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inp = root.querySelector<HTMLInputElement>('[data-new] input')!;
+    const title = inp.value.trim() || 'Untitled notebook';
+    const d = getStudy(); const id = uid();
+    d.pages.push({ id, title, t: Date.now(), notes: []}); setStudy(d);
+    location.href = `/study/notebook#${id}`;
+  });
+  // Reorder mode: drag the dotted grip, or use the First / Earlier / Later / Last buttons.
+  const rbtn = $<HTMLButtonElement>('[data-reorder]'), books = $('[data-books]');
+  makeSortable(books, { handle: '.st-book', onChange: (ids) => {
+    const d: any = getStudy(); ids.forEach((id, i) => { const p = d.pages.find((x: any) => x.id === id); if (p) p.o = i; }); setStudy(d);
+  } });
+  books.addEventListener('click', (e) => { if (books.classList.contains('is-reorder') && (e.target as HTMLElement).closest('a.st-book')) e.preventDefault(); });
+  rbtn.addEventListener('click', () => {
+    const on = !books.classList.contains('is-reorder');
+    books.classList.toggle('is-reorder', on); rbtn.setAttribute('aria-pressed', String(on)); rbtn.textContent = on ? 'Done' : 'Reorder';
+    if (on) books.setAttribute('data-hint', 'Drag a notebook to a new place, then press Done.'); else books.removeAttribute('data-hint');
+  });
+  render();
+</script>
+
+<style is:global>
+  .st-ro-toggle { height: 36px; margin-inline-start: auto; } .st-ro-toggle[aria-pressed=true] { background: var(--c-accent-fill); color: #fff !important; border-color: var(--c-accent-fill); } .dark .st-ro-toggle[aria-pressed=true] { color: #111 !important; }
+  .st-books.is-reorder::before { content: attr(data-hint); grid-column: 1 / -1; font-size: 13px; color: var(--c-muted); }
+  .st-books.is-reorder .st-book { transform: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none; border-style: dashed; padding-bottom: 12px; } .st-book .ro-ctl { margin-top: 8px; }
+  .st { max-width: none; margin: 0 auto; padding: 8px 0 56px; color: var(--c-text); }
+  .st-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 24px 0 20px; }
+  .st-eyebrow { font-family: var(--font-hand, inherit); font-size: 1.15rem; color: var(--c-accent-ink); display: inline-block; transform: rotate(-1deg); }
+  .st-head h1 { margin: 4px 0 8px; font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
+  .st-head p { margin: 0; color: var(--c-muted); font-size: 1.05rem; max-width: 560px; }
+  .st-btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--c-accent-fill); color: #fff; font: inherit; font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--c-accent-fill) 70%, #000); transition: transform .15s, box-shadow .15s; }
+  .dark .st-btn { color: #111; }
+  .st-btn:hover { transform: translateY(-1px); } .st-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--c-accent-fill) 70%, #000); }
+  .st-btn svg { width: 18px; height: 18px; }
+  .st-btn--ghost { background: var(--c-surface); color: var(--c-text); border: 1.5px solid var(--c-border); box-shadow: none; }
+  .dark .st-btn--ghost { color: var(--c-text); }
+  .st-btn--ghost:hover { border-color: var(--c-accent); }
+  .st-stats { display: grid; gap: 12px; grid-template-columns: repeat(5, 1fr); }
+  .st-stat { padding: 16px 18px; border-radius: 20px; border: 1.5px solid var(--c-border); background: var(--c-surface); box-shadow: var(--c-shadow-card); display: flex; flex-direction: column; }
+  .st-stat b { font-size: 2.3rem; line-height: 1; font-weight: 800; color: var(--c-accent-ink); }
+  .st-stat span { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--c-muted); }
+  .st-grid { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; margin-top: 16px; }
+  .st-wide { grid-column: 1 / -1; }
+  .st-card { padding: 20px; border-radius: 24px; border: 1.5px solid var(--c-border); background: var(--c-surface); box-shadow: var(--c-shadow-card); min-width: 0; }
+  .st-card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .st-card h2 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+  .st-count { padding: 2px 10px; border-radius: 99px; background: var(--c-accent-soft); color: var(--c-accent-ink); font-size: 12px; font-weight: 700; }
+  .st-count:empty { display: none; }
+  .st-new { display: flex; gap: 8px; }
+  .st-new input { height: 42px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--c-border); background: var(--c-surface-alt); color: var(--c-text); font: inherit; min-width: 200px; outline: none; }
+  .st-new input:focus { border-color: var(--c-accent); }
+  .st-books { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .st-book { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 108px; padding: 24px 18px 16px; border-radius: 6px 6px 16px 6px; background: var(--c-surface-alt); border: 1.5px solid var(--c-border); color: var(--c-text); text-decoration: none; transition: transform .18s, box-shadow .18s; }
+  .st-book:nth-child(3n+1) { transform: rotate(-1deg); } .st-book:nth-child(3n+2) { transform: rotate(.8deg); }
+  .st-book:hover { transform: translateY(-4px) rotate(0); box-shadow: var(--c-shadow-card); border-color: var(--c-accent); }
+  .st-book b { font-size: 1.05rem; } .st-book small { color: var(--c-muted); font-size: 12px; margin-top: auto; }
+  .st-tape { position: absolute; top: -9px; left: 50%; width: 64px; height: 18px; margin-left: -32px; background: var(--tape, var(--c-accent)); opacity: .85; transform: rotate(-2deg); }
+  .st-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .st-two { display: grid; grid-template-columns: 1fr 1fr; }
+  .st-list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--c-border-light); background: var(--c-surface-alt); }
+  .st-list li > a { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--c-text); text-decoration: none; }
+  .st-list li > a:hover b { color: var(--c-accent-ink); text-decoration: underline; }
+  .st-list b { font-size: 14px; font-weight: 700; line-height: 1.35; }
+  .st-list small { color: var(--c-muted); font-size: 12px; }
+  .st-tag { padding: 2px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; background: var(--c-accent-soft); color: var(--c-accent-ink); }
+  .st-x { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--c-border); background: transparent; color: var(--c-muted); font-size: 16px; cursor: pointer; flex: none; }
+  .st-x:hover { background: #c62828; border-color: #c62828; color: #fff; }
+  .st-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  li.st-empty, p.st-empty { display: block; padding: 18px; border-style: dashed; text-align: center; color: var(--c-muted); font-size: 14px; background: transparent; margin: 0; }
+  .st-tabs { display: inline-flex; padding: 3px; gap: 3px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface-alt); }
+  .st-tabs button { font: inherit; font-size: 13px; font-weight: 700; padding: 6px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--c-muted); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .st-tabs button b { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--c-accent-soft); color: var(--c-accent-ink); }
+  .st-tabs button[aria-pressed=true] { background: var(--c-accent-fill); color: #fff; } .dark .st-tabs button[aria-pressed=true] { color: #111; }
+  @media (max-width: 800px) { .st-stats { grid-template-columns: repeat(2, 1fr); } .st-stats .st-stat:last-child { grid-column: span 2; } .st-grid { grid-template-columns: 1fr; } .st-two { grid-template-columns: 1fr; } .st-new input { min-width: 0; flex: 1; } .st-new { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .st * { transition: none !important; } }
+  .st-bk { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 16px; border-radius: 14px; background: #4a3514; color: #f0c070; border: 1.5px dashed #a8743c; font-weight: 600; font-size: 14px; }
+  .st-bk[hidden] { display: none; }
+</style>
