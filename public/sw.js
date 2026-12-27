@@ -14,7 +14,7 @@
  * - Serialized FIFO (First-In, First-Out) eviction based on Cache Storage insertion order.
  */
 
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v6';
 const SHELL_CACHE = `ops-handbook-shell-${CACHE_VERSION}`;
 const PAGES_CACHE = `ops-handbook-pages-${CACHE_VERSION}`;
 const ASSETS_CACHE = `ops-handbook-assets-${CACHE_VERSION}`;
