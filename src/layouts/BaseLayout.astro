@@ -130,10 +130,11 @@ const structuredData = {
     <link rel="alternate" type="application/rss+xml" title="Ops Handbook" href="/rss.xml" />
     {intro && (
       <script is:inline>
-        // The notebook-cover intro plays on every visit to the home page
-        // (never skipped by the visitor), except for reduced-motion users.
+        // The intro plays once per browser session
+        // (not for reduced-motion users).
         (function () {
           if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          try { if (sessionStorage.getItem('hb-intro-seen')) return; sessionStorage.setItem('hb-intro-seen', '1'); } catch (e) {}
           document.documentElement.classList.add('hb-intro-pending');
         })();
       </script>

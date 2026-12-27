@@ -192,10 +192,6 @@ const STATUS_BADGES: Record<CategoryStatus, { label: string; cls: string }> = {
             <dd>{publishedAreaCount}<small>/{totalAreas}</small></dd>
           </div>
           <div class="cov-stat">
-            <dt>In progress</dt>
-            <dd>{inProgressAreaCount}</dd>
-          </div>
-          <div class="cov-stat">
             <dt>Planned</dt>
             <dd>{plannedAreaCount}</dd>
           </div>
@@ -246,9 +242,8 @@ const STATUS_BADGES: Record<CategoryStatus, { label: string; cls: string }> = {
   .cov-ring-in { width: 114px; height: 114px; border-radius: 50%; background: var(--c-surface); display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .cov-ring-in strong { font-size: 30px; line-height: 1; color: var(--c-text); font-weight: 800; }
   .cov-ring-in span { font-size: 12px; color: var(--c-muted); margin-top: 4px; }
-  .cov-stats { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin: 0; }
-  @media (min-width: 640px) { .cov-stats { grid-template-columns: repeat(4, 1fr); } }
-  .cov-stat { padding: 18px 18px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; position: relative; overflow: hidden; }
+  .cov-stats { display: grid; gap: 12px; grid-template-columns: repeat(3, 1fr); margin: 0; }
+    .cov-stat { min-width: 0; padding: 18px 12px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; position: relative; overflow: hidden; }
   .cov-stat::after { content: ""; position: absolute; left: 0; top: 0; height: 4px; width: 100%; background: var(--c-accent-fill); opacity: .55; }
   .cov-stat dt { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--c-muted); font-weight: 600; }
   .cov-stat dd { margin: 0; font-size: 38px; line-height: 1; font-weight: 800; color: var(--c-text); font-variant-numeric: tabular-nums; }

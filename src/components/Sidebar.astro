@@ -103,86 +103,50 @@ const groups = orderedIds
       toolGroups,
     };
   });
+const current = groups.find((g) =>
+  [...g.directEntries, ...g.toolGroups.flatMap((t) => t.sections.flatMap((x) => x.entries))].some((d) => d.id === currentId),
+);
+const shown = current ? [current] : groups;
+const uid = Math.random().toString(36).slice(2, 7);
 ---
 
-<nav
-  aria-label="Documentation navigation"
-  class="text-sm"
->
-  <ul class="space-y-6">
-    {
-      groups.map((group) => (
-        <li>
-          <h2 class="eyebrow mb-2" lang="en">
-            <a href={`/docs/${group.id}`} class="transition-colors hover:text-accent-ink">
-              {group.label}
-            </a>
-          </h2>
-          <div class="space-y-3 border-s border-border ps-3">
-            {group.directEntries.length > 0 && (
-              <ul class="space-y-0.5">
-                {group.directEntries.map((entry) => {
-                  const active = entry.id === currentId;
-                  return (
-                    <li>
-                      <a
-                        href={docPath(entry.id)}
-                        aria-current={active ? 'page' : undefined}
-                        class={
-                          active
-                            ? 'sb-active block rounded-md px-2 py-1.5 font-medium'
-                            : 'block rounded-md px-2 py-1.5 text-text/80 transition-colors hover:bg-surface hover:text-text'
-                        }
-                      >
-                        {entry.data.title}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-
-            {group.toolGroups.flatMap((toolGroup) => toolGroup.sections).map((section) => (
-              <div class="space-y-1">
-                <details class="group/sub" open={section.open ? true : undefined}>
-                  <summary
-                    class="flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-surface hover:text-text select-none list-none"
-                    lang="en"
-                  >
-                    <span class="inline-block transition-transform duration-150 group-open/sub:rotate-90">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0 text-muted/70" aria-hidden="true">
-                        <path d="M9 18l6-6-6-6" />
-                      </svg>
-                    </span>
-                    <span class="flex-1">{section.label}</span>
-                    <span class="sb-count" aria-hidden="true">{section.entries.length}</span>
-                  </summary>
-                  <ul class="mt-0.5 space-y-0.5 border-s border-border/60 ps-2 ms-1">
-                    {section.entries.map((entry) => {
-                      const active = entry.id === currentId;
-                      return (
-                        <li>
-                          <a
-                            href={docPath(entry.id)}
-                            aria-current={active ? 'page' : undefined}
-                            class={
-                              active
-                                ? 'sb-active sb-active-nested block rounded-md px-2 py-1.5 font-medium'
-                                : 'block rounded-md px-2 py-1.5 text-text/80 transition-colors hover:bg-surface hover:text-text'
-                            }
-                          >
-                            {entry.data.title}
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </details>
-              </div>
-            ))}
-          </div>
-        </li>
-      ))
-    }
-  </ul>
+<nav aria-label="Documentation navigation" class="sbx" data-sbx>
+  <a href="/docs" class="sbx-back" lang="en">All docs</a>
+  <input type="search" class="sbx-filter" placeholder="Filter lessons" aria-label="Filter lessons" />
+  {shown.map((group) => (
+    <div>
+      <a href={`/docs/${group.id}`} class="sbx-title" lang="en">{group.label}</a>
+      {[{ label: '', entries: group.directEntries, open: true }, ...group.toolGroups.flatMap((t) => t.sections)]
+        .filter((section) => section.entries.length > 0)
+        .map((section) => {
+          const list = (
+            <ul>
+              {section.entries.map((entry) => (
+                <li><a href={docPath(entry.id)} aria-current={entry.id === currentId ? 'page' : undefined}>{entry.data.title}</a></li>
+              ))}
+            </ul>
+          );
+          return section.label ? (
+            <details name={`sbx-${uid}-${group.id}`} open={section.open}>
+              <summary lang="en"><span>{section.label}</span><span>{section.entries.length}</span></summary>
+              {list}
+            </details>
+          ) : list;
+        })}
+    </div>
+  ))}
 </nav>
+<script>
+  document.addEventListener('input', (event) => {
+    const box = event.target as HTMLInputElement;
+    if (!box.matches?.('.sbx-filter')) return;
+    const q = box.value.trim().toLowerCase();
+    box.closest('[data-sbx]')!.querySelectorAll('li').forEach((li) => {
+      li.hidden = !li.textContent!.toLowerCase().includes(q);
+    });
+    box.closest('[data-sbx]')!.querySelectorAll('details').forEach((d) => {
+      d.hidden = !d.querySelector('li:not([hidden])');
+      if (q) { d.removeAttribute('name'); d.open = true; }
+    });
+  });
+</script>
