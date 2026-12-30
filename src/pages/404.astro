@@ -1,4 +1,5 @@
 ---
+import InterviewTape from '../components/InterviewTape.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 
@@ -49,6 +50,7 @@ const sections = [
   noindex
 >
   <Header />
+  <InterviewTape />
   <main id="main" class="mx-auto w-full max-w-screen-2xl px-4">
     <section class="nf">
       <div class="nf-top">
@@ -72,7 +74,7 @@ const sections = [
       <h2 class="nf-h">Jump to</h2>
       <div class="nf-grid">
         {sections.map((x) => (
-          <a href={x.href} class="nf-card">
+          <a href={x.href} class="tc nf-card">
             <span class="nf-kick">{x.kicker}</span>
             <span class="nf-t">{x.title}</span>
             <span class="nf-d">{x.description}</span>
