@@ -962,7 +962,7 @@ pre.astro-code span {
   box-shadow: 0 3px 0 color-mix(in srgb, var(--c-accent-fill) 70%, #000);
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
-.dark .dn-continue { color: #111; }
+.dark .dn-continue { color: #faf4e9; }
 .dn-continue[hidden] { display: none; }
 .dn-continue svg { width: 1.05rem; height: 1.05rem; transition: transform 200ms ease; }
 .dn-continue:hover { transform: translateY(-1px); } .dn-continue:hover svg { transform: translateX(4px); }
@@ -984,7 +984,7 @@ pre.astro-code span {
 }
 .dn-arrow svg { width: 1.15rem; height: 1.15rem; }
 .dn-card:hover .dn-arrow { background: var(--c-accent-fill); color: #fff; }
-.dark .dn-card:hover .dn-arrow { color: #111; }
+.dark .dn-card:hover .dn-arrow { color: #faf4e9; }
 .dn-next:hover .dn-arrow { transform: translateX(3px); } .dn-prev:hover .dn-arrow { transform: translateX(-3px); }
 @media (max-width: 640px) {
   .dn-pn { grid-template-columns: 1fr; }
@@ -1401,3 +1401,29 @@ main#main:has(> article), main#main:has(.docs-notebook) { padding-inline: 0; }
 html:root:not(.dark){--c-bg:#e8dfcd;--c-surface:#f3ebe0;--c-surface-alt:#e2d6c2;--c-surface-2:#e2d6c2;--c-border:#c8b69c;--c-border-light:#d8cab3;--c-text:#4b392c;--c-text-body:#574436;--c-muted:#6f4e37;--c-secondary:#6f4e37;--c-accent:#8a684c;--c-accent-ink:#6f4e37;--c-accent-hover:#705037;--c-accent-fill:#8a684c;--c-accent-contrast:#fff;--c-accent-soft:rgba(138,104,76,.14);--c-accent-soft-light:rgba(138,104,76,.2)}
 html:root.dark{--c-bg:#161313;--c-surface:#231d1c;--c-surface-alt:#302626;--c-surface-2:#302626;--c-border:#4d3e3a;--c-border-light:#3a2f2d;--c-text:#e8dfcd;--c-text-body:#d6cbb9;--c-muted:#c29f79;--c-secondary:#c29f79;--c-accent:#b98e64;--c-accent-ink:#c29f79;--c-accent-hover:#d0ad88;--c-accent-fill:#5c403b;--c-accent-contrast:#e8dfcd;--c-accent-soft:rgba(185,142,100,.14);--c-accent-soft-light:rgba(185,142,100,.2);--nav-link-active:#c29f79}
 html.dark .hp-btn.hp-btn--primary{color:#e8dfcd;border:1px solid #b98e64}
+
+/* Arrows are always large and bold */
+.big-arrow { display: inline-block; vertical-align: middle; width: 30px; height: 30px; flex: none; }
+.dn-arrow svg, .nf-go svg, .dx-go svg, .pj-win .run svg, .pj-win li svg:last-child { width: 30px !important; height: 30px !important; }
+.cheat-chev, .contents-chevron { width: 26px !important; height: 26px !important; }
+
+/* Hand-written card text picks its own direction, so English is not mirrored */
+.card p:not([dir]), .notebook-card p:not([dir]) { unicode-bidi: plaintext; text-align: start; }
+.dx-tool.tc { margin-top: 22px; }
+
+/* Article layout: use the width between the sidebar and the table of contents */
+@media (min-width: 1024px) {
+  div:has(> [data-sidebar-wrap]) { max-width: 1680px !important; gap: 2.5rem; }
+  /* header, body and footer share one column */
+  div:has(> [data-sidebar-wrap]) > main :is(.max-w-3xl, article.prose) { max-width: 1040px !important; margin-inline: auto; border-right-width: 0 !important; }
+  div:has(> [data-sidebar-wrap]) > aside { width: 16rem; }
+}
+
+/* Sidebar collapsed: the article takes the whole page width */
+@media (min-width: 1024px) {
+  .sb-collapsed div:has(> [data-sidebar-wrap]) { max-width: none !important; gap: 1.5rem; }
+  .sb-collapsed div:has(> [data-sidebar-wrap]) > main :is(.max-w-3xl, article.prose) { max-width: none !important; }
+}
+
+/* Dark theme fills are brown, so text on them must be light */
+.dark { --c-accent-contrast: #faf4e9; --color-accent-contrast: #faf4e9; }
