@@ -1,0 +1,32 @@
+<style is:global>
+  .interview-q, .ir, .tc { position: relative; overflow: visible !important; }
+  .iq-tape { position: absolute; top: -18px; width: 130px; height: 36px; margin-left: -65px; opacity: .9; pointer-events: none; z-index: 3;
+    clip-path: polygon(0 0,100% 0,95% 25%,100% 50%,95% 75%,100% 100%,0 100%,5% 75%,0 50%,5% 25%); }
+</style>
+<script>
+  declare global { interface Window { hbTape: () => string } }
+  // Random colour, position and tilt, like the taped cards on the home page.
+  function stick(card: Element) {
+    let tape = card.querySelector<HTMLElement>(':scope > .iq-tape');
+    if (!tape) { tape = document.createElement('span'); tape.className = 'iq-tape'; tape.setAttribute('aria-hidden', 'true'); card.append(tape); }
+    tape.style.background = window.hbTape();
+    tape.style.left = `${18 + Math.random() * 64}%`;
+    tape.style.rotate = `${(Math.random() * 8 - 4).toFixed(1)}deg`;
+  }
+  function init() {
+    document.querySelectorAll<HTMLElement>('.interview-q, .ir, .tc').forEach((card) => {
+      if (card.dataset.taped) return;
+      card.dataset.taped = '1';
+      stick(card);
+      // a new colour every time a card becomes the current quiz question
+      let was = card.classList.contains('iq-cur');
+      new MutationObserver(() => {
+        const is = card.classList.contains('iq-cur');
+        if (is && !was) stick(card);
+        was = is;
+      }).observe(card, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+  init();
+  document.addEventListener('astro:page-load', init);
+</script>
