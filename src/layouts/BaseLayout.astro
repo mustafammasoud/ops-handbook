@@ -255,5 +255,15 @@ const structuredData = {
         }
       })();
     </script>
-  </body>
+    <script>
+    // Remember the last page being read, for the "Continue" button on the home page.
+    function remember() {
+      if (!/^\/(docs|cheat-sheets|interview-questions)\/[^/]+\/[^/]+/.test(location.pathname)) return;
+      if (location.pathname.includes('/practice') || !document.querySelector('h1') || (location.pathname.startsWith('/docs') && !document.querySelector('article'))) return;
+      try { localStorage.setItem('ops-handbook:last', JSON.stringify({ path: location.pathname, title: document.querySelector('h1')!.textContent!.trim() })); } catch {}
+    }
+    remember();
+    document.addEventListener('astro:page-load', remember);
+  </script>
+</body>
 </html>
