@@ -1,4 +1,5 @@
 ---
+import InterviewTape from '../../../components/InterviewTape.astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Header from '../../../components/Header.astro';
@@ -34,6 +35,7 @@ const pageDescription = `Quick command references, syntax lookups, and practical
 
 <BaseLayout title={pageTitle} description={pageDescription}>
   <Header />
+  <InterviewTape />
 
   <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-8 lg:py-12">
     <!-- Breadcrumbs -->
@@ -93,7 +95,7 @@ const pageDescription = `Quick command references, syntax lookups, and practical
         {topics.map((topicItem) => (
           <a
             href={`/cheat-sheets/${technology.id}/${topicItem.data.topic}`}
-            class="rcard group relative flex flex-col justify-between rounded-xl border border-border bg-surface p-5 transition-all hover:border-accent/50 hover:bg-surface-2 hover:shadow-xs"
+            class="tc rcard group relative flex flex-col justify-between rounded-xl border border-border bg-surface p-5 transition-all hover:border-accent/50 hover:bg-surface-2 hover:shadow-xs"
           >
             <div>
               <div class="flex items-center justify-between gap-2 mb-2">
@@ -116,7 +118,7 @@ const pageDescription = `Quick command references, syntax lookups, and practical
 
             <div class="mt-5 flex items-center justify-between pt-3 border-t border-border/60 text-xs font-medium text-accent-ink">
               <span>View Cheat Sheet</span>
-              <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">&rarr;</span>
+              <svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg>
             </div>
           </a>
         ))}

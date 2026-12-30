@@ -1,17 +1,74 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Header from '../../components/Header.astro';
-import PillarOverview from '../../components/PillarOverview.astro';
 import InterviewMarks from '../../components/InterviewMarks.astro';
----
 
-<BaseLayout
-  title="Technical Interview Questions | Ops Handbook"
-  description="Technical interview questions for DevOps, SRE, Linux, and Cloud Engineering: direct answers, deep technical explanations, pitfalls, and follow-up questions."
->
+const entries = await getCollection('interviewQuestions', ({ data }) => !data.draft);
+const techs = [['kubernetes', 'Kubernetes'], ['linux', 'Linux'], ['git', 'Git']].map(([id, name]) => ({
+  id, name,
+  total: entries.filter((e) => e.data.technology === id).reduce((n, e) => n + (e.body?.match(/<InterviewQuestion/g)?.length ?? 0), 0),
+}));
+---
+<BaseLayout title="Technical Interview Questions | Ops Handbook" description="Technical interview questions for DevOps: think first, reveal the answer, then mark what you missed.">
   <Header />
   <InterviewMarks />
-  <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-6">
-    <PillarOverview kind="interview" />
+  <main id="main" class="iv">
+    <span class="iv-eye">Interview prep</span>
+    <h1>Interview Room</h1>
+    <form class="iv-mock ir" action="/interview-questions/practice">
+      <div>
+        <h2>Mock interview</h2>
+        <p>10 random questions, one at a time.</p>
+        <fieldset><legend class="sr-only">Technology</legend>
+          {[{ id: 'all', name: 'All' }, ...techs].map((t, i) => <label><input type="radio" name="t" value={t.id} checked={i === 0} />{t.name}</label>)}
+        </fieldset>
+        <fieldset><legend class="sr-only">Level</legend>
+          {[['all', 'Mixed'], ['beginner', 'Easy'], ['intermediate', 'Mid'], ['advanced', 'Hard']].map(([v, n], i) => <label><input type="radio" name="l" value={v} checked={i === 0} />{n}</label>)}
+        </fieldset>
+      </div>
+      <button type="submit">Start interview <svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg></button>
+    </form>
+    <div class="iv-grid">
+      {techs.map((t) => (
+        <a class="iv-card ir" href={`/interview-questions/${t.id}`}>
+          <span><strong>{t.name}</strong><small>{t.total} questions</small><em>Practice <svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg></em></span>
+          <i data-ring={t.id} data-total={t.total}><u>0%</u></i>
+        </a>
+      ))}
+    </div>
   </main>
 </BaseLayout>
+<style is:global>
+  .iv { max-width: 1180px; margin: 0 auto; padding: 36px 16px 110px; }
+  .iv-eye { color: var(--c-muted); } .iv h1 { font: 400 clamp(40px, 7vw, 58px)/1.15 var(--font-disp); color: var(--c-text); text-transform: uppercase; margin: 0 0 40px; }
+  .iv-mock { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; padding: 32px 28px; border-radius: 26px; background: var(--c-code-bg); color: var(--c-code-fg); }
+  .iv-mock h2 { font: 400 32px var(--font-disp); margin: 0; color: var(--c-code-fg) !important; } .iv-mock p { margin: 4px 0 16px; }
+  .iv-mock fieldset { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0 0 10px; }
+  .iv-mock label { min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 99px; border: 1px solid var(--c-code-muted); font-weight: 600; cursor: pointer; }
+  .iv-mock input { position: absolute; opacity: 0; width: 1px; }
+  .iv-mock label:has(input:checked) { background: var(--c-accent-fill); border-color: var(--c-accent-fill); color: #faf4e9; }
+  .iv-mock label:has(input:focus-visible), .iv-mock button:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+  .iv-mock button { display: inline-flex; align-items: center; gap: 12px; font: inherit; font-weight: 700; min-height: 56px; padding: 0 26px; border: 0; border-radius: 99px; background: var(--c-accent-fill); color: #faf4e9; cursor: pointer; }
+  .iv b { font-size: 30px; line-height: 1; }
+  .iv-grid { display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 40px; }
+  .iv-card { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 30px 26px; border-radius: 24px; background: var(--c-surface); border: 1px solid var(--c-border); box-shadow: var(--c-shadow-card); transition: translate .2s; }
+  .iv-card:hover { translate: 0 -4px; border-color: var(--c-accent); }
+  .iv-card span { display: grid; gap: 4px; } .iv-card strong { font: 400 30px var(--font-disp); color: var(--c-text); } .iv-card small { color: var(--c-muted); } .iv-card em { font-style: normal; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .iv-card i { display: grid; place-items: center; width: 88px; height: 88px; flex: none; border-radius: 50%; font-style: normal; background: conic-gradient(var(--c-accent-fill) var(--p, 0%), var(--c-border-light) 0); }
+  .iv-card u { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--c-surface); text-decoration: none; font-weight: 700; }
+</style>
+<script>
+  function rings() {
+    let marks: { s: string; path: string }[] = [];
+    try { marks = Object.values(JSON.parse(localStorage.getItem('ops-handbook:iq') || '{}')); } catch {}
+    document.querySelectorAll<HTMLElement>('[data-ring]').forEach((el) => {
+      const got = marks.filter((m) => m.s === 'got' && m.path.includes(`/interview-questions/${el.dataset.ring}/`)).length;
+      const pct = Math.round((got / Number(el.dataset.total || 1)) * 100);
+      el.style.setProperty('--p', `${pct}%`);
+      el.querySelector('u')!.textContent = `${pct}%`;
+    });
+  }
+  rings();
+  document.addEventListener('astro:page-load', rings);
+</script>

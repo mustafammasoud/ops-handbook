@@ -1,16 +1,75 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Header from '../../components/Header.astro';
-import PillarOverview from '../../components/PillarOverview.astro';
+import InterviewTape from '../../components/InterviewTape.astro';
+import { technologies } from '../../data/technologies';
+
+const entries = await getCollection('cheatSheets', ({ data }) => !data.draft);
+const techs = technologies.map((t) => ({ ...t, topics: entries.filter((e) => e.data.technology === t.id).length })).filter((t) => t.topics);
+const str = `('(?:\\\\.|[^'\\\\])*'|"(?:\\\\.|[^"\\\\])*")`;
+const re = new RegExp(`command:\\s*${str},\\s*does:\\s*${str}`, 'g');
+const clean = (s: string) => s.slice(1, -1).replace(/\\(.)/g, '$1');
+const commands = entries.flatMap((e) => [...(e.body ?? '').matchAll(re)].map((m) => ({ c: clean(m[1]), d: clean(m[2]), href: `/cheat-sheets/${e.data.technology}/${e.data.topic}` })));
 ---
-
-<BaseLayout
-  title="Cheat Sheets | Ops Handbook"
-  description="Fast command references, syntax lookups, and troubleshooting commands for DevOps, SRE, and cloud tools."
->
+<BaseLayout title="Cheat Sheets | Ops Handbook" description="Fast command references for Git, GitHub and Kubernetes.">
   <Header />
-
-  <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-6">
-    <PillarOverview kind="cheat" />
+  <main id="main" class="ch">
+    <span class="ch-eye">Quick reference</span>
+    <h1>Cheat Sheets</h1>
+    <input class="ch-q" type="search" placeholder={`Search ${commands.length} commands…`} aria-label="Search commands" autocomplete="off" />
+    <p class="ch-none" hidden>No commands match.</p>
+    <ul class="ch-res">
+      {commands.map((x) => <li hidden><a href={x.href}><code>{x.c}</code><span>{x.d}</span></a><button type="button" data-copy={x.c}>Copy</button></li>)}
+    </ul>
+    <div class="ch-grid">
+      {techs.map((t) => (
+        <a class="tc ch-card" href={`/cheat-sheets/${t.id}`}>
+          <strong>{t.name}</strong><small>{t.topics} topics</small>
+          <em>Open <svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg></em>
+        </a>
+      ))}
+    </div>
   </main>
 </BaseLayout>
+<InterviewTape />
+<style is:global>
+  .ch { max-width: 1180px; margin: 0 auto; padding: 36px 16px 100px; }
+  .ch-eye { color: var(--c-muted); } .ch h1 { font: 400 clamp(40px, 7vw, 58px)/1.15 var(--font-disp); text-transform: uppercase; color: var(--c-text); margin: 0 0 20px; }
+  .ch-q { width: 100%; height: 60px; padding: 0 24px; border-radius: 99px; border: 2px solid var(--c-accent); background: var(--c-surface-alt); color: var(--c-text); font: inherit; font-size: 18px; }
+  .ch-res { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; } .ch-res li[hidden] { display: none; }
+  .ch-res li { display: flex; gap: 12px; align-items: center; padding: 10px 10px 10px 18px; border-radius: 14px; background: var(--c-code-bg); color: var(--c-code-fg); }
+  .ch-res a { flex: 1; min-width: 0; display: grid; } .ch-res code { overflow-wrap: anywhere; } .ch-res span { font-size: 13px; color: var(--c-code-muted); }
+  .ch-res button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--c-accent-fill); color: #faf4e9; font-weight: 700; cursor: pointer; }
+  .ch-grid { display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 48px; }
+  .ch-card { display: grid; gap: 6px; padding: 34px 28px 24px; border-radius: 24px; background: var(--c-surface); border: 1px solid var(--c-border); box-shadow: var(--c-shadow-card); transition: translate .2s; }
+  .ch-card:hover { translate: 0 -4px; border-color: var(--c-accent); }
+  .ch-card strong { font: 400 32px var(--font-disp); color: var(--c-text); } .ch-card small { color: var(--c-muted); } .ch-card em { font-style: normal; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+</style>
+<script>
+  function search() {
+    const input = document.querySelector<HTMLInputElement>('.ch-q');
+    if (!input || input.dataset.ready) return;
+    input.dataset.ready = '1';
+    const items = [...document.querySelectorAll<HTMLElement>('.ch-res li')];
+    input.addEventListener('input', () => {
+      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      items.forEach((li) => {
+        const hit = words.length > 0 && shown < 8 && words.every((w) => li.textContent!.toLowerCase().includes(w));
+        li.hidden = !hit;
+        if (hit) shown++;
+      });
+      document.querySelector<HTMLElement>('.ch-none')!.hidden = !words.length || shown > 0;
+    });
+    items.forEach((li) => {
+      const b = li.querySelector('button')!;
+      b.onclick = async () => {
+        try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = 'Copied'; } catch { b.textContent = 'Failed'; }
+        setTimeout(() => (b.textContent = 'Copy'), 1200);
+      };
+    });
+  }
+  search();
+  document.addEventListener('astro:page-load', search);
+</script>
