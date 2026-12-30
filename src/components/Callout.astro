@@ -1,4 +1,5 @@
 ---
+import InterviewTape from './InterviewTape.astro';
 /**
  * Shared doc block. One component, many looks. Available in every .mdx doc
  * with NO import:
@@ -35,8 +36,9 @@ const m = meta[type] ?? meta.note;
 const heading = title ?? m.title;
 ---
 
+{type === 'short' && <InterviewTape />}
 <aside
-  class:list={['notebook-card hb-callout my-6 rounded-sm px-4 py-3', `hb-callout-${type}`]}
+  class:list={[type === 'short' && 'tc', 'notebook-card hb-callout my-6 rounded-sm px-4 py-3', `hb-callout-${type}`]}
   style={`--cc:${m.color}`}
   role="note"
 >
