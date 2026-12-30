@@ -108,6 +108,10 @@ const STATUS_BADGES: Record<CategoryStatus, { label: string; cls: string }> = {
           <p class="hb-reveal hp-lead" style="--i:2">
             An engineering knowledge base for DevOps, systems, and cloud infrastructure.
           </p>
+          <a class="hp-resume" data-resume hidden>
+            <span><small>Continue where you left off</small><strong></strong></span>
+            <svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg>
+          </a>
           <div class="hb-reveal hp-cta" style="--i:3">
             <a href="/docs" class="hp-btn hp-btn--primary">Start reading</a>
             <a href="/study" class="hp-btn">My Study</a>
@@ -172,104 +176,105 @@ const STATUS_BADGES: Record<CategoryStatus, { label: string; cls: string }> = {
         </p>
       </div>
 
-      <!-- Overview: coverage ring + stats -->
-      <div class="cov-overview">
-        <div class="cov-ring-card">
-          <div class="cov-ring" style={`--p:${coveragePct}`} role="img" aria-label={`${coveragePct}% of areas have published content`}>
-            <div class="cov-ring-in">
-              <strong>{coveragePct}%</strong>
-              <span>of areas live</span>
-            </div>
-          </div>
+      <!-- DevOps loop roadmap -->
+      <div class="lp" data-loop>
+        <div class="lp-stage">
+          <svg class="lp-svg" aria-hidden="true"><path class="lp-track"/><path class="lp-draw" pathLength="1"/><g class="lp-comet">{Array.from({ length: 14 }, (_, i) => <circle r={9 - i * 0.55} opacity={1 - i / 14} />)}</g></svg>
+          <div class="lp-stat lp-a"><strong>{coveragePct}%</strong><span>of areas live</span></div>
+          <div class="lp-stat lp-b"><strong>{totalArticles}</strong><span>articles</span></div>
+          <ol class="lp-nodes">
+            {[...areaRows].sort((x, y) => x.category.order - y.category.order).map(({ category, count }, i) => (
+              <li><button type="button" class:list={['lp-node', { 'lp-soon': count === 0 }]} style={`--i:${i}`} aria-label={category.label}
+                data-name={category.label} data-meta={count > 0 ? `${count} ${count === 1 ? 'article' : 'articles'}` : 'Planned'} data-href={count > 0 ? `/docs/${category.id}` : ''}>
+                <CategoryIcon name={category.icon} class="h-5 w-5" /></button></li>
+            ))}
+          </ol>
         </div>
-        <dl class="cov-stats">
-          <div class="cov-stat">
-            <dt>Articles</dt>
-            <dd>{totalArticles}</dd>
-          </div>
-          <div class="cov-stat">
-            <dt>Live areas</dt>
-            <dd>{publishedAreaCount}<small>/{totalAreas}</small></dd>
-          </div>
-          <div class="cov-stat">
-            <dt>Planned</dt>
-            <dd>{plannedAreaCount}</dd>
-          </div>
-        </dl>
+        <div class="lp-card">
+          <span class="lp-num"></span>
+          <div><strong class="lp-name">Pick a stop</strong><span class="lp-meta">{publishedAreaCount} of {totalAreas} areas are live</span></div>
+          <a class="lp-go" href="/docs">Open</a>
+        </div>
       </div>
-
-      <!-- Roadmap lanes -->
-      <div class:list={['cov-lanes', groupedAreas.some((r) => r.status === 'in-progress') ? '' : 'cov-lanes--2']}>
-        {
-          (['published', 'in-progress', 'planned'] as CategoryStatus[]).map((st) => {
-            const rows = groupedAreas.filter((r) => r.status === st);
-            if (!rows.length) return null;
-            const badge = STATUS_BADGES[st];
-            return (
-              <div class={`cov-lane cov-lane--${st}`}>
-                <div class="cov-lane-head">
-                  <span class="cov-dot"></span>
-                  <h3>{badge.label}</h3>
-                  <span class="cov-lane-n">{rows.length}</span>
-                </div>
-                <ul class="cov-list">
-                  {rows.map(({ category, count }) => (
-                    <li class="cov-item">
-                      <span class="cov-ico"><CategoryIcon name={category.icon} class="h-5 w-5" /></span>
-                      <div class="cov-body">
-                        <span class="cov-name" lang="en">{category.label}</span>
-                        <span class="cov-bar"><i style={`width:${count > 0 ? Math.max(8, Math.round((count / maxCount) * 100)) : 0}%`}></i></span>
-                      </div>
-                      <span class="cov-count">{count > 0 ? count : '·'}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })
+      <script>
+        function loop() {
+          const root = document.querySelector<HTMLElement>('[data-loop]');
+          if (!root || root.dataset.ready) return;
+          root.dataset.ready = '1';
+          root.classList.add('lp-live');
+          const q = <T extends Element = HTMLElement>(s: string) => root.querySelector<T & HTMLElement>(s)!;
+          const svg = root.querySelector('svg')!, track = svg.querySelector<SVGPathElement>('.lp-track')!;
+          const nodes = [...root.querySelectorAll<HTMLButtonElement>('.lp-node')];
+          const dots = [...svg.querySelectorAll('circle')];
+          const still = matchMedia('(prefers-reduced-motion: reduce)');
+          let len = 0, at = 0, active = -1, held = false, seen = false, last = 0;
+          const layout = () => {
+            const { clientWidth: w, clientHeight: h } = q('.lp-stage');
+            const tall = w < 600;
+            let d = '';
+            for (let k = 0; k <= 200; k++) {
+              const t = Math.PI + (k / 200) * Math.PI * 2;
+              const u = Math.sin(t), v = Math.sin(2 * t);
+              const x = w / 2 + (tall ? v : u) * (w / 2 - 30);
+              const y = h / 2 + (tall ? u : v) * (h / 2 - 30);
+              d += `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+            }
+            svg.querySelectorAll('path').forEach((p) => p.setAttribute('d', d));
+            len = track.getTotalLength();
+            nodes.forEach((n, i) => {
+              const pt = track.getPointAtLength(((i + 0.5) / nodes.length) * len);
+              n.style.left = `${pt.x}px`;
+              n.style.top = `${pt.y}px`;
+            });
+          };
+          const select = (i: number) => {
+            if (i === active) return;
+            active = i;
+            nodes.forEach((n, k) => n.classList.toggle('is-on', k === i));
+            const n = nodes[i];
+            q('.lp-num').textContent = String(i + 1);
+            q('.lp-name').textContent = n.dataset.name!;
+            q('.lp-meta').textContent = n.dataset.meta!;
+            const go = q<HTMLAnchorElement>('.lp-go') as HTMLAnchorElement;
+            go.hidden = !n.dataset.href;
+            if (n.dataset.href) go.href = n.dataset.href;
+          };
+          const frame = (now: number) => {
+            if (!root.isConnected) return;
+            const dt = Math.min(now - last, 50);
+            last = now;
+            if (seen && !held && !still.matches) {
+              at = (at + dt / 22000) % 1;
+              dots.forEach((c, k) => {
+                const p = track.getPointAtLength(((at - k * 0.006 + 1) % 1) * len);
+                c.setAttribute('cx', String(p.x));
+                c.setAttribute('cy', String(p.y));
+              });
+              select(Math.floor(at * nodes.length));
+            }
+            requestAnimationFrame(frame);
+          };
+          nodes.forEach((n, i) => {
+            const pick = () => { held = true; at = (i + 0.5) / nodes.length; select(i); };
+            n.addEventListener('click', pick);
+            n.addEventListener('focus', pick);
+            n.addEventListener('pointerenter', pick);
+          });
+          q('.lp-stage').addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') held = false; });
+          new ResizeObserver(layout).observe(q('.lp-stage'));
+          new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) root.classList.add('lp-in'); }, { threshold: 0.25 }).observe(root);
+          layout();
+          select(0);
+          requestAnimationFrame(frame);
         }
-      </div>
+        loop();
+        document.addEventListener('astro:page-load', loop);
+      </script>
     </section>
   </main>
 
   <style is:global>
-  @property --pv { syntax: '<number>'; inherits: true; initial-value: 0; }
-  .cov-overview { display: grid; gap: 16px; grid-template-columns: 1fr; margin-bottom: 20px; }
   @media (min-width: 768px) { .cov-overview { grid-template-columns: 220px 1fr; } }
-  .cov-ring-card, .cov-stat, .cov-lane { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 18px; box-shadow: var(--c-shadow-card); }
-  .cov-ring-card { display: flex; align-items: center; justify-content: center; padding: 22px; }
-  .cov-ring { --p: 0; width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--c-accent-fill) calc(var(--pv, var(--p)) * 1%), var(--c-border-light) 0); --pv: var(--p); }
-  .cov-ring-in { width: 114px; height: 114px; border-radius: 50%; background: var(--c-surface); display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .cov-ring-in strong { font-size: 30px; line-height: 1; color: var(--c-text); font-weight: 800; }
-  .cov-ring-in span { font-size: 12px; color: var(--c-muted); margin-top: 4px; }
-  .cov-stats { display: grid; gap: 12px; grid-template-columns: repeat(3, 1fr); margin: 0; }
-    .cov-stat { min-width: 0; padding: 18px 12px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; position: relative; overflow: hidden; }
-  .cov-stat::after { content: ""; position: absolute; left: 0; top: 0; height: 4px; width: 100%; background: var(--c-accent-fill); opacity: .55; }
-  .cov-stat dt { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--c-muted); font-weight: 600; }
-  .cov-stat dd { margin: 0; font-size: 38px; line-height: 1; font-weight: 800; color: var(--c-text); font-variant-numeric: tabular-nums; }
-  .cov-stat dd small { font-size: 18px; color: var(--c-muted); font-weight: 600; }
-  .cov-lanes { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
-  @media (min-width: 1024px) { .cov-lanes { grid-template-columns: repeat(3, 1fr); } }
-  @media (min-width: 1024px) { .cov-lanes--2 { grid-template-columns: 1fr 1.9fr; } .cov-lanes--2 .cov-lane--planned .cov-list { display: grid; grid-template-columns: 1fr 1fr; } }
-  .cov-lane { padding: 16px; --lc: var(--c-accent-fill); }
-  .cov-lane--in-progress { --lc: #d08a2e; }
-  .cov-lane--planned { --lc: var(--c-muted); }
-  .cov-lane-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .cov-lane-head h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--c-text); }
-  .cov-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--lc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lc) 22%, transparent); }
-  .cov-lane-n { margin-left: auto; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--lc) 18%, transparent); color: var(--c-text); }
-  .cov-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .cov-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--c-surface-alt); border: 1px solid var(--c-border-light); }
-  .cov-lane--planned .cov-item { background: transparent; border-style: dashed; }
-  .cov-ico { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--lc) 16%, transparent); color: var(--c-accent-ink); }
-  .cov-lane--planned .cov-ico { color: var(--c-muted); }
-  .cov-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-  .cov-name { font-size: 14px; font-weight: 600; color: var(--c-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cov-lane--planned .cov-name { color: var(--c-muted); }
-  .cov-bar { height: 6px; border-radius: 99px; background: var(--c-border-light); overflow: hidden; }
-  .cov-bar i { display: block; height: 100%; border-radius: 99px; background: var(--lc); }
-  .cov-count { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--c-text); min-width: 22px; text-align: right; }
-  .cov-lane--planned .cov-count { color: var(--c-muted); }
     .hp-hero { padding-block: clamp(36px, 8vh, 80px) 30px; }
     .hp-hero-grid { display: grid; gap: 40px; align-items: center; grid-template-columns: 1fr; }
     @media (min-width: 900px) { .hp-hero-grid { grid-template-columns: 1fr 1.05fr; gap: 56px; } }
@@ -306,6 +311,57 @@ const STATUS_BADGES: Record<CategoryStatus, { label: string; cls: string }> = {
     .hp-study p { max-width: 56ch; margin-top: 6px; }
     .hp-card.hp-study:hover .hp-btn--primary { background: var(--c-text); color: var(--c-bg); }
     @media (prefers-reduced-motion: reduce) { .hp-card, .hp-btn { transition: none; } .hp-card:hover, .hp-btn:hover { transform: none; } }
+  a.rm-card:hover, a.rm-card:focus-visible { border-color: var(--c-accent); }
+  @media (min-width: 768px) {
+  }
+  @media (prefers-reduced-motion: reduce) { .rm * , .rm-fill::after { animation: none !important; transition: none !important; } }
+
+  .lp { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 28px; box-shadow: var(--c-shadow-card); padding: 20px; }
+  .lp-stage { position: relative; height: 640px; }
+  @media (min-width: 640px) { .lp-stage { height: 460px; } }
+  .lp-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
+  .lp-track { stroke: var(--c-border-light); stroke-width: 18; stroke-linecap: round; }
+  .lp-draw { stroke: var(--c-accent); stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.2s ease; }
+  .lp-in .lp-draw { stroke-dashoffset: 0; }
+  .lp-comet circle { fill: var(--c-accent); }
+  .lp-nodes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .lp-live .lp-nodes { display: contents; }
+  .lp-node { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: var(--c-accent-fill); color: #faf4e9; border: 3px solid var(--c-surface); }
+  .lp-node.lp-soon { background: var(--c-surface); color: var(--c-muted); border: 2px dashed var(--c-border); }
+  .lp-live .lp-node { position: absolute; translate: -50% -50%; scale: 0; transition: scale .45s cubic-bezier(.3,1.8,.5,1) calc(var(--i) * .11s), box-shadow .25s; }
+  .lp-in .lp-node { scale: 1; }
+  .lp-in .lp-node.is-on { scale: 1.35; transition-delay: 0s; box-shadow: 0 0 0 8px var(--c-accent-soft), 0 0 24px var(--c-accent); z-index: 2; }
+  .lp-stat { position: absolute; left: 50%; translate: -50% -50%; text-align: center; pointer-events: none; }
+  .lp-stat strong { display: block; font: 400 40px var(--font-disp); color: var(--c-text); line-height: 1.1; }
+  .lp-stat span { font-size: 13px; color: var(--c-muted); }
+  .lp-a { top: 27%; } .lp-b { top: 73%; }
+  @media (min-width: 640px) { .lp-a, .lp-b { top: 50%; } .lp-a { left: 24%; } .lp-b { left: 76%; } }
+  .lp-card { display: flex; align-items: center; gap: 14px; max-width: 520px; margin: 16px auto 0; padding: 14px 18px; border-radius: 18px; border: 1px solid var(--c-border); background: var(--c-surface-alt); min-height: 76px; }
+  .lp-card div { flex: 1; min-width: 0; } .lp-card strong { display: block; color: var(--c-text); } .lp-meta { font-size: 13px; color: var(--c-muted); }
+  .lp-num { font: 400 30px var(--font-disp); color: var(--c-accent-ink); min-width: 34px; }
+  .lp-go { padding: 10px 18px; border-radius: 999px; background: var(--c-accent-fill); color: #faf4e9; font-weight: 700; }
+  .lp-go[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .lp * { transition: none !important; } .lp-comet { display: none; } }
   </style>
 
 </BaseLayout>
+
+<style is:global>
+  .hp-resume { display: flex; align-items: center; gap: 16px; max-width: 440px; margin: 18px 0; padding: 14px 20px; border-radius: 18px; border: 2px solid var(--c-accent-fill); background: var(--c-surface); color: var(--c-text); }
+  .hp-resume[hidden] { display: none; } .hp-resume span { flex: 1; min-width: 0; display: grid; } .hp-resume small { color: var(--c-muted); }
+</style>
+<script>
+  function resume() {
+    const a = document.querySelector<HTMLAnchorElement>('[data-resume]');
+    if (!a) return;
+    try {
+      const last = JSON.parse(localStorage.getItem('ops-handbook:last') || 'null');
+      if (!last?.path?.startsWith('/')) return;
+      a.href = last.path;
+      a.querySelector('strong')!.textContent = last.title;
+      a.hidden = false;
+    } catch {}
+  }
+  resume();
+  document.addEventListener('astro:page-load', resume);
+</script>

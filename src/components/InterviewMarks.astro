@@ -2,7 +2,9 @@
 // Interview question marks: flag each question as Got it, Hard or Missed,
 // filter a topic page to the marked ones, and review them from anywhere.
 // Stored in the reader's own browser (localStorage), no backend.
+import InterviewTape from './InterviewTape.astro';
 ---
+<InterviewTape />
 <style is:global>
   .iqm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--c-border); }
   .iqm > span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--c-muted); }
@@ -22,13 +24,13 @@
   #iqbar button, #iqdr .pill { font: inherit; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface-alt); color: var(--c-text); cursor: pointer; }
   #iqbar button b { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--c-accent-soft); color: var(--c-accent-ink); }
   #iqbar button[aria-pressed=true] { background: var(--c-accent-fill); border-color: var(--c-accent-fill); color: #fff; }
-  .dark #iqbar button[aria-pressed=true] { color: #111; }
+  .dark #iqbar button[aria-pressed=true] { color: #faf4e9; }
   #iqbar .sp { flex: 1; }
   #iqempty { display: none; padding: 28px; text-align: center; color: var(--c-muted); border: 1px dashed var(--c-border); border-radius: 16px; margin: 12px 0; }
   #iqempty.show { display: block; }
   #iqfab { position: fixed; bottom: 22px; right: 86px; z-index: 60; height: 46px; padding: 0 18px; border-radius: 99px; border: 2px solid var(--c-accent); background: var(--c-surface); color: var(--c-accent-ink); font: inherit; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; box-shadow: var(--c-shadow-card); cursor: pointer; }
   #iqfab b { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--c-accent-fill); color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
-  .dark #iqfab b { color: #111; }
+  .dark #iqfab b { color: #faf4e9; }
   #iqdr-bg { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .4); opacity: 0; pointer-events: none; transition: opacity .2s; }
   #iqdr-bg.open { opacity: 1; pointer-events: auto; }
   #iqdr { position: fixed; top: 0; right: 0; bottom: 0; z-index: 91; width: min(420px, 92vw); display: flex; flex-direction: column; background: var(--c-surface); color: var(--c-text); border-left: 1px solid var(--c-border); box-shadow: -20px 0 50px rgba(0, 0, 0, .25); transform: translateX(104%); transition: transform .28s cubic-bezier(.2, .7, .2, 1); }
@@ -38,7 +40,7 @@
   #iqdr .bx { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface-alt); color: var(--c-text); font-size: 18px; cursor: pointer; }
   #iqdr .tabs { display: flex; gap: 6px; padding: 6px 18px 12px; flex-wrap: wrap; }
   #iqdr .pill[aria-pressed=true] { background: var(--c-accent-fill); color: #fff; border-color: var(--c-accent-fill); }
-  .dark #iqdr .pill[aria-pressed=true] { color: #111; }
+  .dark #iqdr .pill[aria-pressed=true] { color: #faf4e9; }
   #iqdr ul { list-style: none; margin: 0; padding: 0 18px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
   #iqdr li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--c-border-light); background: var(--c-surface-alt); }
   #iqdr li a { flex: 1; min-width: 0; text-decoration: none; color: var(--c-text); font-size: 14px; font-weight: 600; line-height: 1.4; }
@@ -60,13 +62,13 @@
   .iq-quiz ~ #iqnav, #iqnav { }
   #iqnav button { font: inherit; font-weight: 700; font-size: 14px; padding: 10px 20px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
   #iqnav button.pri { background: var(--c-accent-fill); border-color: var(--c-accent-fill); color: #fff; }
-  .dark #iqnav button.pri { color: #111; }
+  .dark #iqnav button.pri { color: #faf4e9; }
   #iqnav button:disabled { opacity: .4; cursor: default; }
   #iqnav .qk { font-size: 12px; color: var(--c-muted); }
   #iqbar .vt { display: inline-flex; padding: 3px; gap: 3px; border-radius: 99px; border: 1px solid var(--c-border); }
   #iqbar .vt button { border: 0; background: transparent; padding: 5px 14px; }
   #iqbar .vt button[aria-pressed=true] { background: var(--c-accent-fill); color: #fff; }
-  .dark #iqbar .vt button[aria-pressed=true] { color: #111; }
+  .dark #iqbar .vt button[aria-pressed=true] { color: #faf4e9; }
   @media (max-width: 640px) { #iqbar { position: static; } #iqbar .vt { order: -1; } .iq-quiz .interview-q.iq-cur { padding: 22px 18px 18px; } #iqnav .qk { display: none; } }
 
 </style>
@@ -169,7 +171,7 @@ function initIQ() {
     qz = document.createElement('div'); qz.id = 'iqquiz';
     qz.innerHTML = '<div class="qprog"><i></i></div><div class="qmeta"><span class="qn"></span><span class="qs"></span></div>';
     var qnav = document.createElement('div'); qnav.id = 'iqnav';
-    qnav.innerHTML = '<button type="button" data-n="prev">&larr; Previous</button><span class="qk">Space: reveal &middot; 1 Got it &middot; 2 Hard &middot; 3 Missed</span><button type="button" data-n="next" class="pri">Next &rarr;</button>';
+    qnav.innerHTML = '<button type="button" data-n="prev"><svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12H3M11 4l-8 8 8 8"/></svg> Previous</button><span class="qk">Space: reveal &middot; 1 Got it &middot; 2 Hard &middot; 3 Missed</span><button type="button" data-n="next" class="pri">Next <svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg></button>';
     host.insertBefore(qz, cards[0]);
     host.appendChild(qnav);
     qnav.onclick = function (e) { var b = e.target.closest('button[data-n]'); if (!b) return; cur += b.dataset.n == 'next' ? 1 : -1; sync(); window.scrollTo({ top: Math.max(0, qz.getBoundingClientRect().top + scrollY - 140), behavior: 'smooth' }); };

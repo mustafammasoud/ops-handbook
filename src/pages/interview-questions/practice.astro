@@ -1,0 +1,120 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import InterviewTape from '../../components/InterviewTape.astro';
+import InterviewQuestion from '../../components/InterviewQuestion.astro';
+import Callout from '../../components/Callout.astro';
+import InShort from '../../components/InShort.astro';
+import Summary from '../../components/Summary.astro';
+import TryThis from '../../components/TryThis.astro';
+import ReadNext from '../../components/ReadNext.astro';
+import Mistake from '../../components/Mistake.astro';
+import CheatSheet from '../../components/CheatSheet.astro';
+import Steps from '../../components/Steps.astro';
+import Figure from '../../components/Figure.astro';
+import InfoCard from '../../components/InfoCard.astro';
+import CardGrid from '../../components/CardGrid.astro';
+import TableCard from '../../components/TableCard.astro';
+import ChecklistCard from '../../components/ChecklistCard.astro';
+const mdxComponents = {
+  InterviewQuestion,
+  Callout,
+  InShort,
+  Summary,
+  TryThis,
+  ReadNext,
+  Mistake,
+  CheatSheet,
+  Steps,
+  Figure,
+  InfoCard,
+  CardGrid,
+  TableCard,
+  ChecklistCard,
+};
+const entries = await getCollection('interviewQuestions', ({ data }) => !data.draft);
+const sets = await Promise.all(entries.map(async (e) => ({ tech: e.data.technology, path: `/interview-questions/${e.data.technology}/${e.data.topic}`, Content: (await render(e)).Content })));
+---
+<BaseLayout title="Mock interview | Ops Handbook" description="Practice random DevOps interview questions one at a time.">
+  <Header />
+  <main id="main" class="pr">
+    <div class="pr-top"><strong class="pr-n"></strong><span class="pr-time">00:00</span></div>
+    <div class="pr-bar"><i></i></div>
+    <div class="pr-deck">
+      {sets.map(({ tech, path, Content }) => (<div class="pr-set" data-tech={tech} data-path={path}><Content components={mdxComponents} /></div>))}
+    </div>
+    <div class="pr-rate" hidden><button data-s="missed">Missed</button><button data-s="hard">Hard</button><button data-s="got">Got it</button></div>
+    <div class="pr-end" hidden><h2>Done</h2><p></p><a href="/interview-questions">Back to questions</a></div>
+  </main>
+</BaseLayout>
+<InterviewTape />
+<style is:global>
+  .pr { max-width: 860px; margin: 0 auto; padding: 28px 16px 90px; }
+  .pr-top { display: flex; justify-content: space-between; color: var(--c-muted); }
+  .pr-bar { height: 8px; border-radius: 9px; background: var(--c-border-light); margin: 10px 0 8px; overflow: hidden; } .pr-bar i { display: block; height: 100%; width: 0; background: var(--c-accent-fill); transition: width .3s; }
+  .pr-set > :not(.interview-q), .pr .interview-q:not(.pr-cur) { display: none; }
+  .pr .pr-cur { animation: pr-in .45s cubic-bezier(.2,.8,.3,1.2); }
+  @keyframes pr-in { from { opacity: 0; translate: 40px 0; rotate: 2deg; } }
+  .pr-rate { display: flex; gap: 10px; justify-content: center; position: sticky; bottom: 16px; z-index: 5; } .pr-rate[hidden], .pr-end[hidden] { display: none; }
+  .pr-rate button, .pr-end a { font: inherit; font-weight: 700; min-height: 46px; padding: 10px 22px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
+  .pr-end { text-align: center; } .pr-end h2 { font: 400 40px var(--font-disp); color: var(--c-text); } .pr-end p { margin: 8px 0 20px; }
+  @media (prefers-reduced-motion: reduce) { .pr .pr-cur { animation: none; } }
+</style>
+<script>
+  function practice() {
+    const root = document.querySelector<HTMLElement>('.pr');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const q = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const params = new URLSearchParams(location.search);
+    const t = params.get('t') || 'all', l = params.get('l') || 'all';
+    const pool = [...root.querySelectorAll<HTMLElement>('.interview-q')].filter((c) =>
+      (t === 'all' || c.closest<HTMLElement>('.pr-set')!.dataset.tech === t) && (l === 'all' || c.dataset.difficulty === l));
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const deck = pool.slice(0, 10);
+    const score: Record<string, number> = { got: 0, hard: 0, missed: 0 };
+    let i = 0, start = Date.now();
+    const show = () => {
+      pool.forEach((c) => c.classList.remove('pr-cur'));
+      q('.pr-rate').hidden = true;
+      q('.pr-bar i').style.width = `${deck.length ? (i / deck.length) * 100 : 0}%`;
+      if (i >= deck.length) {
+        q('.pr-end').hidden = false;
+        q('.pr-n').textContent = 'Finished';
+        q('.pr-end p').textContent = deck.length ? `Got it ${score.got}, hard ${score.hard}, missed ${score.missed}.` : 'No questions match this choice.';
+        return;
+      }
+      start = Date.now();
+      q('.pr-n').textContent = `Question ${i + 1} of ${deck.length}`;
+      deck[i].classList.add('pr-cur');
+    };
+    pool.forEach((c) => {
+      const btn = c.querySelector<HTMLButtonElement>('.q-reveal-btn')!, panel = c.querySelector('.q-answer-panel')!;
+      btn.onclick = () => {
+        const open = panel.classList.toggle('hidden') === false;
+        btn.setAttribute('aria-expanded', String(open));
+        panel.setAttribute('aria-hidden', String(!open));
+        btn.querySelector('.q-btn-text')!.textContent = btn.getAttribute(open ? 'data-label-hide' : 'data-label-reveal');
+        if (open) q('.pr-rate').hidden = false;
+      };
+    });
+    q('.pr-rate').onclick = (e) => {
+      const s = (e.target as HTMLElement).dataset.s;
+      if (!s) return;
+      const c = deck[i], path = c.closest<HTMLElement>('.pr-set')!.dataset.path!;
+      score[s]++;
+      try {
+        const all = JSON.parse(localStorage.getItem('ops-handbook:iq') || '{}');
+        all[`${path}#${c.dataset.qid}`] = { s, path, id: c.dataset.qid, t: Date.now(), q: c.querySelector('h3')?.textContent?.trim(), topic: path.split('/').slice(-2).join(' ') };
+        localStorage.setItem('ops-handbook:iq', JSON.stringify(all));
+      } catch {}
+      i++;
+      show();
+    };
+    setInterval(() => { if (i < deck.length) q('.pr-time').textContent = new Date(Date.now() - start).toISOString().slice(14, 19); }, 500);
+    show();
+  }
+  practice();
+  document.addEventListener('astro:page-load', practice);
+</script>
