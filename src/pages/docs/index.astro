@@ -1,4 +1,5 @@
 ---
+import InterviewTape from '../../components/InterviewTape.astro';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Header from '../../components/Header.astro';
@@ -29,6 +30,7 @@ const HUES = [28, 200, 160, 262, 340, 45, 120, 310, 15, 185, 85, 230, 355, 140, 
   description="The full Ops Handbook documentation library: DevOps fundamentals, Linux, containers, Kubernetes, CI/CD, infrastructure as code, and production operations."
 >
   <Header />
+  <InterviewTape />
 
   <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-8">
     <DocsAreaStyles />
@@ -48,11 +50,12 @@ const HUES = [28, 200, 160, 262, 340, 45, 120, 310, 15, 185, 85, 230, 355, 140, 
       <h2 class="dx-h2" id="areas-heading">Documentation areas</h2>
       <div class="dx-grid">
         {categories.map((c, i) => {
+          if (!counts.get(c.id)) return null;
           const n = counts.get(c.id) ?? 0;
           const l = lv.get(c.id) ?? { e: 0, m: 0, h: 0 };
           const pc = (x: number) => Math.round((x / Math.max(1, n)) * 100);
           return (
-            <a href={`/docs/${c.id}`} class:list={['dx-card', 'dx-hue', n === 0 && 'soon']} style={`--h:${HUES[i % HUES.length]}`}>
+            <a href={`/docs/${c.id}`} class="tc dx-card dx-hue" style={`--h:${HUES[i % HUES.length]}`}>
               <div class="top">
                 <span class="dx-ico"><CategoryIcon name={c.icon} class="h-6 w-6" /></span>
                 <h3 lang="en">{c.label}</h3>
@@ -65,6 +68,15 @@ const HUES = [28, 200, 160, 262, 340, 45, 120, 310, 15, 185, 85, 230, 355, 140, 
           );
         })}
       </div>
+      <h3 class="dx-next">Planned next</h3>
+      <ul class="dx-soon">{categories.filter((c) => !counts.get(c.id)).map((c) => <li><a href={`/docs/${c.id}`}>{c.label}</a></li>)}</ul>
     </div>
   </main>
 </BaseLayout>
+
+<style is:global>
+  .dx-grid { row-gap: 34px; margin-top: 30px; }
+  .dx-next { margin: 34px 0 12px; font-weight: 700; color: var(--c-text); }
+  .dx-soon { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+  .dx-soon a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 18px; border-radius: 99px; border: 2px dashed var(--c-border); color: var(--c-muted); }
+</style>

@@ -1,4 +1,6 @@
 ---
+import PhaseDeck from '../../components/PhaseDeck.astro';
+import InterviewTape from '../../components/InterviewTape.astro';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Header from '../../components/Header.astro';
@@ -78,6 +80,7 @@ const pageTitle = `${label} | Ops Handbook`;
   description={descriptionEn}
 >
   <Header />
+  <InterviewTape />
 
   <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-8">
     <DocsAreaStyles />
@@ -109,12 +112,16 @@ const pageTitle = `${label} | Ops Handbook`;
         <PlannedState name={label} />
       ) : (
         <>
+          {toolGroups.length > 1 && directEntries.length === 0 ? (
+            <PhaseDeck phases={toolGroups.map((g) => ({ label: g.label, docs: g.entries }))} />
+          ) : (
+            <>
           {toolGroups.length > 1 && (
             <section class="dx-sec" aria-labelledby="tools-heading">
               <div class="dx-sec-h"><h2 id="tools-heading">Technologies &amp; tools</h2></div>
               <div class="dx-tools">
                 {toolGroups.map((group) => (
-                  <a href={group.href} class="dx-tool">
+                  <a href={group.href} class="tc dx-tool">
                     <div class="top"><h3 lang="en">{group.label}</h3><span class="dx-pill">{group.count}</span></div>
                     <ul>
                       {group.entries.slice(0, 3).map((e) => <li>{e.data.title}</li>)}
@@ -139,6 +146,8 @@ const pageTitle = `${label} | Ops Handbook`;
               </div>
             ))}
           </section>
+            </>
+          )}
         </>
       )}
     </div>

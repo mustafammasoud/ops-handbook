@@ -1,4 +1,5 @@
 ---
+import PhaseDeck from '../../../components/PhaseDeck.astro';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Header from '../../../components/Header.astro';
@@ -118,15 +119,7 @@ const pageTitle = `${toolName} | Ops Handbook`;
       {planned ? (
         <PlannedState name={toolName} />
       ) : (
-        sections.map((sec) => (
-          <section class="dx-sec" aria-labelledby={`sec-${sec.key}`}>
-            <div class="dx-sec-h">
-              <h2 id={`sec-${sec.key}`} lang="en">{sec.label}</h2>
-              {bySub.size > 0 && <span class="dx-chip">{sec.docs.length}</span>}
-            </div>
-            <TopicList docs={sec.docs} />
-          </section>
-        ))
+        <PhaseDeck phases={sections} />
       )}
     </div>
   </main>
