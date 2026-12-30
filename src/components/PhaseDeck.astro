@@ -1,0 +1,102 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { docPath } from '../utils/docs';
+import { levelLabel } from '../data/categories';
+import InterviewTape from './InterviewTape.astro';
+
+interface Props { phases: { label: string; docs: CollectionEntry<'docs'>[] }[] }
+const { phases } = Astro.props;
+const arrow = 'M3 12h18M13 4l8 8-8 8', back = 'M21 12H3M11 4l-8 8 8 8';
+---
+<div class="pd" data-deck>
+  <div class="pd-phases">
+    {phases.map((p, i) => (
+      <button type="button" class="tc pd-phase" aria-pressed={i === 0 ? 'true' : 'false'}>
+        <small>Phase {i + 1} · {p.docs.length} {p.docs.length === 1 ? 'lesson' : 'lessons'}</small>
+        <strong>{p.label}</strong>
+        <span class="pd-bar"><i></i></span>
+      </button>
+    ))}
+  </div>
+  {phases.map((p) => (
+    <section class="pd-set" aria-label={p.label}>
+      <header>
+        <h2>{p.label}</h2>
+        {[[back, 'Previous lessons', -1], [arrow, 'Next lessons', 1]].map(([d, label, dir]) => (
+          <button type="button" class="pd-nav" aria-label={label} data-dir={dir}><svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d as string}/></svg></button>
+        ))}
+      </header>
+      <ol class="pd-track">
+        {p.docs.map((doc, i) => (
+          <li style={`--i:${Math.min(i, 8)}`}>
+            <a href={docPath(doc.id)}>
+              <span class="pd-no">{String(i + 1).padStart(2, '0')}</span>
+              <strong>{doc.data.title}</strong>
+              <small>{levelLabel(doc.data.level)}</small>
+              <svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={arrow}/></svg>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+</div>
+<InterviewTape />
+<style is:global>
+  .pd-phases, .pd-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; list-style: none; margin: 0; padding: 24px 4px 14px; }
+  .pd-phase { flex: 0 0 200px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 26px 16px 16px; border-radius: 20px; border: 2px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font: inherit; cursor: pointer; transition: translate .2s, border-color .2s; }
+  .pd-phase:hover { translate: 0 -4px; } .pd-phase[aria-pressed=true] { border-color: var(--c-accent-fill); box-shadow: var(--c-shadow-card); }
+  .pd-phase small { color: var(--c-muted); } .pd-phase strong { flex: 1; }
+  .pd-bar { display: block; height: 8px; border-radius: 9px; background: var(--c-border-light); overflow: hidden; } .pd-bar i { display: block; height: 100%; width: 0; background: var(--c-accent-fill); transition: width .8s; }
+  .pd-set header { display: flex; gap: 10px; align-items: center; margin-top: 18px; } .pd-set h2 { flex: 1; font-weight: 800; font-size: 1.3rem; color: var(--c-text); margin: 0; }
+  .pd-nav { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
+  .pd-track { padding-top: 14px; } .pd-track li { flex: 0 0 min(270px, 78%); scroll-snap-align: start; }
+  .pd-track a { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 190px; padding: 18px; border-radius: 20px; border: 2px solid var(--c-border); background: var(--c-surface); color: var(--c-text); transition: translate .25s, rotate .25s, border-color .25s; }
+  .pd-track a:hover, .pd-track a:focus-visible { translate: 0 -8px; rotate: -1deg; border-color: var(--c-accent-fill); }
+  .pd-track .big-arrow { align-self: flex-end; transition: translate .25s; } .pd-track a:hover .big-arrow { translate: 6px 0; }
+  .pd-no { font: 400 34px var(--font-disp); color: var(--c-accent-ink); line-height: 1; } .pd-track strong { flex: 1; } .pd-track small { color: var(--c-muted); }
+  .pd-track .done { background: var(--c-surface-alt); } .pd-track .done .pd-no::after { content: " ✓"; }
+  .pd-track .next { border-color: var(--c-accent-fill); border-width: 3px; }
+  .pd-live .pd-set:not(.on) { display: none; } .pd-phases:has(> :only-child) { display: none; }
+  .pd-set.on li { animation: pd-in .5s cubic-bezier(.2,.8,.3,1.2) backwards; animation-delay: calc(var(--i) * 70ms); }
+  @keyframes pd-in { from { opacity: 0; translate: 60px 0; rotate: 4deg; } }
+  @media (prefers-reduced-motion: reduce) { .pd * { animation: none !important; transition: none !important; } }
+</style>
+<script>
+  function deck() {
+    document.querySelectorAll<HTMLElement>('[data-deck]').forEach((root) => {
+      if (root.dataset.ready) return;
+      root.dataset.ready = '1';
+      const done = new Set<string>();
+      const clean = (p: string) => p.replace(/\/$/, '');
+      try {
+        Object.keys(localStorage).filter((k) => k.includes('progress')).forEach((k) => {
+          const v = JSON.parse(localStorage.getItem(k) || '[]');
+          if (Array.isArray(v)) v.forEach((p) => typeof p === 'string' && done.add(clean(p)));
+        });
+      } catch {}
+      const tabs = [...root.querySelectorAll<HTMLButtonElement>('.pd-phase')];
+      const sets = [...root.querySelectorAll<HTMLElement>('.pd-set')];
+      const show = (i: number) => {
+        tabs.forEach((t, k) => t.setAttribute('aria-pressed', String(k === i)));
+        sets.forEach((s, k) => s.classList.toggle('on', k === i));
+      };
+      let first = -1;
+      sets.forEach((set, i) => {
+        const links = [...set.querySelectorAll<HTMLAnchorElement>('.pd-track a')];
+        const read = links.filter((a) => done.has(clean(a.pathname)));
+        read.forEach((a) => a.classList.add('done'));
+        links.find((a) => !read.includes(a))?.classList.add('next');
+        tabs[i].querySelector<HTMLElement>('.pd-bar i')!.style.width = `${(read.length / links.length) * 100}%`;
+        if (first < 0 && read.length < links.length) first = i;
+        tabs[i].addEventListener('click', () => show(i));
+        const track = set.querySelector<HTMLElement>('.pd-track')!;
+        set.querySelectorAll<HTMLButtonElement>('.pd-nav').forEach((b) => (b.onclick = () => track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.8, behavior: 'smooth' })));
+      });
+      root.classList.add('pd-live');
+      show(Math.max(0, first));
+    });
+  }
+  deck();
+  document.addEventListener('astro:page-load', deck);
+</script>
