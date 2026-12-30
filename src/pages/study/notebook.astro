@@ -467,3 +467,10 @@ import Header from '../../components/Header.astro';
   .sn-cs.nx-colors:not(.open) .sn-cd:not(.on) { display: none; }
   .sn-cs.nx-colors .sn-cd.on { width: 22px; height: 22px; }
 </style>
+
+<style is:global>
+  /* full page width and a board that fills the screen */
+  #main:has([class*="nb-"]) { max-width: none !important; }
+  #main [class*="nb-board"]:not([class*="-empty"]) { min-height: calc(100vh - 250px); }
+  #main a[href^="/study"] svg { width: 28px !important; height: 28px !important; }
+</style>

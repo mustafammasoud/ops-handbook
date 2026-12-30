@@ -1,10 +1,12 @@
 ---
+import InterviewTape from '../components/InterviewTape.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 ---
 
 <BaseLayout title="Settings | Ops Handbook" description="Back up, restore or clear everything you saved in this browser.">
   <Header />
+  <InterviewTape />
   <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-6">
     <div class="sg" data-sg>
       <section class="sg-head">
@@ -17,7 +19,7 @@ import Header from '../components/Header.astro';
         <p>Everything you save here (pen drawings, sticky notes, bookmarks, interview marks and notebooks) stays in this browser. Export a backup file so nothing is lost if browser data is cleared, and import it on any device.</p>
       </section>
 
-      <section class="sg-card">
+      <section class="tc sg-card">
         <header>
           <h2>What is saved</h2>
           <span class="sg-backup" data-backup></span>
@@ -26,7 +28,7 @@ import Header from '../components/Header.astro';
       </section>
 
       <div class="sg-two">
-        <section class="sg-card">
+        <section class="tc sg-card">
           <h2>Export</h2>
           <p>Download one file with all of the data above. Keep it somewhere safe, like your cloud drive.</p>
           <div class="sg-act">
@@ -39,7 +41,7 @@ import Header from '../components/Header.astro';
           <p class="sg-msg" data-msg-ex aria-live="polite"></p>
         </section>
 
-        <section class="sg-card">
+        <section class="tc sg-card">
           <h2>Import</h2>
           <p>Pick a backup file you exported before. You will see what is inside before anything changes.</p>
           <label class="sg-drop" data-drop>
@@ -64,7 +66,7 @@ import Header from '../components/Header.astro';
         </section>
       </div>
 
-      <section class="sg-card sg-danger">
+      <section class="tc sg-card sg-danger">
         <div>
           <h2>Clear all my data</h2>
           <p>Removes everything listed above from this browser. Export a backup first if you might want it back.</p>
@@ -242,7 +244,7 @@ import Header from '../components/Header.astro';
   .sg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .sg-act { display: flex; flex-wrap: wrap; gap: 10px; }
   .sg-btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--c-accent-fill); color: #fff; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--c-accent-fill) 70%, #000); transition: transform .15s, box-shadow .15s; }
-  .dark .sg-btn { color: #111; } .sg-btn svg { width: 18px; height: 18px; }
+  .dark .sg-btn { color: #faf4e9; } .sg-btn svg { width: 18px; height: 18px; }
   .sg-btn:hover { transform: translateY(-1px); } .sg-btn:active { transform: translateY(2px); box-shadow: none; }
   .sg-btn--ghost { background: var(--c-surface); color: var(--c-text) !important; border: 1.5px solid var(--c-border); box-shadow: none; }
   .sg-btn--danger { background: transparent; color: #c62828 !important; border: 1.5px solid #c62828; box-shadow: none; }
@@ -267,4 +269,9 @@ import Header from '../components/Header.astro';
   .sg-dlg .del { background: #c62828; border-color: #c62828; color: #fff; }
   @media (max-width: 760px) { .sg-two { grid-template-columns: 1fr; } .sg-danger .sg-btn { width: 100%; justify-content: center; } }
   @media (prefers-reduced-motion: reduce) { .sg * { transition: none !important; } }
+</style>
+
+<style is:global>
+  .sg-card.tc { margin-top: 22px; }
+  .sg-head ~ * a svg, a[href="/study"] svg { width: 28px !important; height: 28px !important; }
 </style>

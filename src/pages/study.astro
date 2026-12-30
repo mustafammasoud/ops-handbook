@@ -1,4 +1,5 @@
 ---
+import InterviewTape from '../components/InterviewTape.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PenTool from '../components/PenTool.astro';
 import Header from '../components/Header.astro';
@@ -9,6 +10,7 @@ import Header from '../components/Header.astro';
   description="Your personal study space: bookmarks, interview questions to review, sticky notes and notebooks, saved in this browser."
 >
   <Header />
+  <InterviewTape />
   <main id="main" class="mx-auto w-full max-w-screen-2xl px-4 py-6">
     <div class="st" data-st>
       <section class="st-head">
@@ -28,7 +30,7 @@ import Header from '../components/Header.astro';
       <div class="st-stats" data-stats></div>
 
       <div class="st-grid">
-        <section class="st-card st-wide" data-sec="notebooks">
+        <section class="tc st-card st-wide" data-sec="notebooks">
           <header>
             <h2>Notebooks</h2>
             <button type="button" class="st-btn st-btn--ghost st-ro-toggle" data-reorder aria-pressed="false" title="Change the order of your notebooks">Reorder</button>
@@ -40,17 +42,19 @@ import Header from '../components/Header.astro';
           <div class="st-books" data-books></div>
         </section>
 
-        <section class="st-card" data-sec="resume">
+        <section class="tc st-card" data-sec="resume">
           <header><h2>Continue reading</h2><span class="st-count" data-n="resume"></span></header>
           <ul class="st-list" data-list="resume"></ul>
+          <a class="st-go" href="/docs">Browse docs <svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg></a>
         </section>
 
-        <section class="st-card" data-sec="bookmarks">
+        <section class="tc st-card" data-sec="bookmarks">
           <header><h2>Bookmarked docs</h2><span class="st-count" data-n="bookmarks"></span></header>
           <ul class="st-list" data-list="bookmarks"></ul>
+          <a class="st-go" href="/docs">Find a doc <svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg></a>
         </section>
 
-        <section class="st-card st-wide" data-sec="review">
+        <section class="tc st-card st-wide" data-sec="review">
           <header>
             <h2>Interview review</h2>
             <div class="st-tabs" role="group" aria-label="Filter marked questions">
@@ -60,9 +64,10 @@ import Header from '../components/Header.astro';
             </div>
           </header>
           <ul class="st-list st-q" data-list="review"></ul>
+          <a class="st-go" href="/interview-questions">Practice questions <svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg></a>
         </section>
 
-        <section class="st-card st-wide" data-sec="annot">
+        <section class="tc st-card st-wide" data-sec="annot">
           <header><h2>Pages with your notes and drawings</h2><span class="st-count" data-n="annot"></span></header>
           <ul class="st-list st-two" data-list="annot"></ul>
         </section>
@@ -237,7 +242,7 @@ import Header from '../components/Header.astro';
   .st-head h1 { margin: 4px 0 8px; font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
   .st-head p { margin: 0; color: var(--c-muted); font-size: 1.05rem; max-width: 560px; }
   .st-btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--c-accent-fill); color: #fff; font: inherit; font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--c-accent-fill) 70%, #000); transition: transform .15s, box-shadow .15s; }
-  .dark .st-btn { color: #111; }
+  .dark .st-btn { color: #faf4e9; }
   .st-btn:hover { transform: translateY(-1px); } .st-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--c-accent-fill) 70%, #000); }
   .st-btn svg { width: 18px; height: 18px; }
   .st-btn--ghost { background: var(--c-surface); color: var(--c-text); border: 1.5px solid var(--c-border); box-shadow: none; }
@@ -283,4 +288,9 @@ import Header from '../components/Header.astro';
   @media (prefers-reduced-motion: reduce) { .st * { transition: none !important; } }
   .st-bk { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 16px; border-radius: 14px; background: #4a3514; color: #f0c070; border: 1.5px dashed #a8743c; font-weight: 600; font-size: 14px; }
   .st-bk[hidden] { display: none; }
+</style>
+
+<style is:global>
+  .st-card.tc { margin-top: 18px; }
+  .st-go { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-weight: 700; color: var(--c-accent-ink); }
 </style>
