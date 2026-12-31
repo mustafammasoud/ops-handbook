@@ -520,9 +520,14 @@ import Header from '../../components/Header.astro';
 </style>
 
 <style is:global>
-  /* Hamesh-style notes: rounded card with a torn strip of tape */
-  .sn { border-radius: 22px; border: 1px solid rgba(255, 255, 255, .14); }
-  .sn::before { content: ""; position: absolute; top: -12px; inset-inline-start: 24px; width: 84px; height: 24px; rotate: -2.5deg; background: var(--c-accent); opacity: .85; pointer-events: none; clip-path: polygon(0 0, 100% 0, 95% 17%, 100% 33%, 95% 50%, 100% 67%, 95% 83%, 100% 100%, 0 100%, 5% 83%, 0 67%, 5% 50%, 0 33%, 5% 17%); }
+  /* Notes copied from Hamesh: flat card, straight, coloured torn tape */
+  .nbk-board .sn { --card: var(--c-surface); --line: var(--c-border); --ink: var(--c-text) !important; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 26px; padding-top: 6px; box-shadow: none; transform: none !important; }
+  .dark .nbk-board .sn { --card: #20261f; --line: #3a453a; --ink: #e6e8db !important; }
+  .nbk-board .sn:hover, .nbk-board .sn:focus-within { border-color: #a9bd8f; }
+  .nbk-board .sn::before { content: ""; position: absolute; top: -13px; inset-inline-start: 26px; width: 96px; height: 28px; rotate: -2.5deg; background: var(--ed); pointer-events: none; clip-path: polygon(0 0, 100% 0, 95% 17%, 100% 33%, 95% 50%, 100% 67%, 95% 83%, 100% 100%, 0 100%, 5% 83%, 0 67%, 5% 50%, 0 33%, 5% 17%); }
+  .nbk-board .sn-tape, .nbk-board .sn-h::before { display: none; }
+  .nbk-board .sn textarea.sn-t { border: 0; margin: 0 22px 6px; width: calc(100% - 44px); font-family: system-ui, sans-serif; font-size: 1.1rem; font-weight: 700; }
+  .nbk-board .sn textarea:not(.sn-t) { padding-inline: 22px; font-family: system-ui, sans-serif; font-size: 1rem; line-height: 1.8; }
   .nbk-docs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .nbk-docs button, .nbk-doc button { min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font-weight: 600; cursor: pointer; }
   .nbk-doc[open] { display: flex; flex-direction: column; gap: 12px; width: min(820px, 94vw); height: 86dvh; margin: auto; padding: 22px; border-radius: 22px; border: 1px solid var(--c-border); background: var(--c-bg); color: var(--c-text); }
