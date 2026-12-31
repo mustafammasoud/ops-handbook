@@ -9,6 +9,7 @@ import DocEnhancements from '../components/DocEnhancements.astro';
 import CategoryIcon from '../components/CategoryIcon.astro';
 import type { Technology } from '../data/technologies';
 import { categoryLabel } from '../data/categories';
+import ToolDock from '../components/ToolDock.astro';
 
 interface Props {
   entry: CollectionEntry<'cheatSheets'>;
@@ -34,7 +35,7 @@ const pageTitle = `${title} — ${technology.name} Cheat Sheet | Ops Handbook`;
 
   <div class="mx-auto flex w-full max-w-screen-2xl gap-8 px-4 py-6 lg:py-10">
     <!-- Desktop Sidebar: Topics Rail -->
-    <aside class="hidden w-72 shrink-0 lg:block">
+    <aside class="hidden w-80 shrink-0 lg:block">
       <div class="sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col rounded-xl border border-border bg-surface p-4">
         <!-- Technology Header -->
         <div class="mb-4 border-b border-border pb-3">
@@ -69,7 +70,7 @@ const pageTitle = `${title} — ${technology.name} Cheat Sheet | Ops Handbook`;
                 ]}
                 aria-current={isActive ? 'page' : undefined}
               >
-                <span class="truncate">{topicItem.data.title}</span>
+                <span class="leading-snug">{topicItem.data.title}</span>
                 <span
                   class:list={[
                     'text-xs ml-2 shrink-0',
@@ -100,6 +101,7 @@ const pageTitle = `${title} — ${technology.name} Cheat Sheet | Ops Handbook`;
     <BookmarksTool />
     <PenTool />
     <NotesTool />
+<ToolDock />
     <main id="main" class="min-w-0 flex-1">
       <!-- Mobile Topics Accordion -->
       <details class="mb-6 rounded-xl border border-border bg-surface lg:hidden">

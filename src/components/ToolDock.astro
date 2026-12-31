@@ -1,0 +1,191 @@
+---
+// Groups the page tools (bookmarks, notes, notes view, pen, interview marks)
+// into one dock so they never sit on top of the article.
+// Each tool keeps its own component, markup and behaviour; this only moves
+// the existing buttons into a shared container.
+---
+<div id="tool-dock" class="tool-dock">
+  <button
+    id="tool-dock-toggle"
+    type="button"
+    aria-expanded="false"
+    aria-controls="tool-dock-items"
+    aria-label="Page tools"
+    title="Page tools"
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 7h10M4 12h10M4 17h7"></path>
+      <circle cx="18" cy="17" r="3"></circle>
+    </svg>
+  </button>
+  <div id="tool-dock-items"></div>
+</div>
+
+<style is:global>
+  #tool-dock { display: flex; align-items: center; gap: 10px; }
+  #tool-dock-items { display: flex; align-items: center; gap: 10px; }
+  #tool-dock-toggle {
+    display: none;
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid var(--c-accent);
+    background: var(--c-surface);
+    color: var(--c-accent-ink);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+    cursor: pointer;
+    place-items: center;
+  }
+  #tool-dock-toggle svg { width: 24px; height: 24px; }
+
+  /* Buttons stop being individually pinned once they live in the dock. */
+  #tool-dock-items > #bfab,
+  #tool-dock-items > #nfab,
+  #tool-dock-items > #nvis,
+  #tool-dock-items > #pfab,
+  #tool-dock-items > #iqfab {
+    position: static;
+    inset: auto;
+    margin: 0;
+    flex: 0 0 auto;
+  }
+
+  /* Desktop: a rail in the gutter, content reserves the space beside it. */
+  @media (min-width: 1024px) {
+    #tool-dock {
+      position: fixed;
+      top: 50%;
+      right: 14px;
+      transform: translateY(-50%);
+      z-index: 60;
+      flex-direction: column;
+    }
+    #tool-dock-items { flex-direction: column; }
+    body.has-tool-dock #main { padding-right: 88px; }
+    #tool-dock-items > #iqfab svg { width: 18px; height: 18px; display: block; }
+    /* The marks button is a pill by default; in the rail it becomes a round
+       icon button with its count, so the rail stays one width. */
+    #tool-dock-items > #iqfab {
+      width: 50px;
+      height: 50px;
+      padding: 0;
+      font-size: 0;
+      border-radius: 50%;
+      justify-content: center;
+    }
+    #tool-dock-items > #iqfab b { font-size: 11px; min-width: 20px; height: 20px; }
+  }
+
+  /* Narrow screens: one button that opens the tools, so nothing floats over
+     the article until it is asked for. */
+  @media (max-width: 1023px) {
+    #tool-dock {
+      position: fixed;
+      right: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      z-index: 60;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    #tool-dock-toggle { display: grid; }
+    #tool-dock-items {
+      display: none;
+      flex-direction: column;
+      align-items: flex-end;
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 20px;
+      background: color-mix(in srgb, var(--c-surface) 92%, transparent);
+      border: 1px solid var(--c-border);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+    }
+    #tool-dock.open #tool-dock-items { display: flex; }
+    body.has-tool-dock #main { padding-bottom: 92px; }
+    #tool-dock-items > #iqfab svg { display: none; }
+  }
+</style>
+
+<script>
+  const ORDER = ['bfab', 'nfab', 'nvis', 'pfab', 'iqfab'];
+
+  function dockTools() {
+    const dock = document.getElementById('tool-dock');
+    const items = document.getElementById('tool-dock-items');
+    if (!dock || !items) return;
+    let found = 0;
+    for (const id of ORDER) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      found += 1;
+      if (el.parentElement !== items) items.appendChild(el);
+    }
+    if (!found) {
+      dock.style.display = 'none';
+      return;
+    }
+    dock.style.display = '';
+    document.body.classList.add('has-tool-dock');
+    const marks = document.getElementById('iqfab');
+    if (marks && !marks.getAttribute('aria-label')) {
+      marks.setAttribute('aria-label', 'Review list');
+      marks.title = 'Review list';
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('viewBox', '0 0 24 24');
+      icon.setAttribute('fill', 'none');
+      icon.setAttribute('stroke', 'currentColor');
+      icon.setAttribute('stroke-width', '2');
+      icon.setAttribute('stroke-linecap', 'round');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>';
+      marks.insertBefore(icon, marks.firstChild);
+    }
+  }
+
+  function wireToggle() {
+    const dock = document.getElementById('tool-dock');
+    const toggle = document.getElementById('tool-dock-toggle');
+    if (!dock || !toggle || toggle.dataset.wired) return;
+    toggle.dataset.wired = '1';
+    toggle.addEventListener('click', () => {
+      const open = dock.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+  }
+
+  // On narrow screens the panel sits over the page, so it closes as soon as a
+  // tool is picked, and closes when you tap anywhere outside it.
+  function wireClose() {
+    const dock = document.getElementById('tool-dock');
+    const toggle = document.getElementById('tool-dock-toggle');
+    const items = document.getElementById('tool-dock-items');
+    if (!dock || !items || items.dataset.wired) return;
+    items.dataset.wired = '1';
+    const shut = () => {
+      dock.classList.remove('open');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    };
+    items.addEventListener('click', () => {
+      if (window.matchMedia('(max-width: 1023px)').matches) shut();
+    });
+    document.addEventListener('click', (e) => {
+      if (!dock.classList.contains('open') || dock.contains(e.target)) return;
+      shut();
+    });
+  }
+
+  function boot() {
+    dockTools();
+    wireToggle();
+    wireClose();
+  }
+
+  boot();
+  document.addEventListener('astro:page-load', boot);
+  // Interview marks and some tools mount their buttons from script, so keep
+  // watching until every tool has landed in the dock.
+  const observer = new MutationObserver(() => dockTools());
+  observer.observe(document.body, { childList: true });
+  setTimeout(() => observer.disconnect(), 4000);
+</script>

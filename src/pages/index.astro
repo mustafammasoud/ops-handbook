@@ -103,7 +103,7 @@ const STATUS_BADGES: Record<CategoryStatus, { label: string; cls: string }> = {
     <section class="hp-hero">
       <div class="hp-hero-grid">
         <div class="hp-hero-copy">
-          <p class="hb-reveal hp-eyebrow" style="--i:0">DevOps field notes</p>
+          
           <h1 class="hb-reveal hp-title" style="--i:1">Ops Handbook<i>.</i></h1>
           <p class="hb-reveal hp-lead" style="--i:2">
             An engineering knowledge base for DevOps, systems, and cloud infrastructure.
@@ -287,7 +287,7 @@ const STATUS_BADGES: Record<CategoryStatus, { label: string; cls: string }> = {
     .hp-btn:hover { transform: translateY(-2px); border-color: var(--c-accent); color: var(--c-accent-ink); }
     .hp-btn--primary { background: var(--c-accent-fill); border-color: var(--c-accent-fill); color: #fffdf8; }
     .dark .hp-btn--primary { color: #161513; }
-    .hp-btn--primary:hover { background: var(--c-text); border-color: var(--c-text); color: var(--c-bg); }
+    .hp-btn--primary:hover, .hp-btn--primary:focus-visible { background: var(--c-text); border-color: var(--c-text); color: var(--c-bg); }
     .hp-stats { display: flex; gap: 34px; margin: 34px 0 0; flex-wrap: wrap; }
     .hp-stats dt { font-size: 14px; color: var(--c-muted); }
     .hp-stats dd { margin: 0; font-family: var(--font-disp); font-size: 38px; line-height: 1.05; color: var(--c-text); }

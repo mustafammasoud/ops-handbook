@@ -36,7 +36,7 @@ const HUES = [28, 200, 160, 262, 340, 45, 120, 310, 15, 185, 85, 230, 355, 140, 
     <DocsAreaStyles />
     <div class="dx">
       <section class="dx-hero">
-        <span class="dx-eyebrow">Knowledge base</span>
+        
         <h1>Documentation</h1>
         <p class="lead">Explore the Ops Handbook: every area from DevOps fundamentals to production operations, written to be read, practiced and revisited.</p>
         <div class="dx-stats">
@@ -68,15 +68,43 @@ const HUES = [28, 200, 160, 262, 340, 45, 120, 310, 15, 185, 85, 230, 355, 140, 
           );
         })}
       </div>
-      <h3 class="dx-next">Planned next</h3>
-      <ul class="dx-soon">{categories.filter((c) => !counts.get(c.id)).map((c) => <li><a href={`/docs/${c.id}`}>{c.label}</a></li>)}</ul>
+      <section class="dx-nextwrap" aria-labelledby="planned-heading">
+        <div class="dx-sec-h">
+          <h2 id="planned-heading">Planned next</h2>
+          <span class="dx-pill">{categories.filter((c) => !counts.get(c.id)).length}</span>
+        </div>
+        <ul class="dx-soon">
+          {categories.filter((c) => !counts.get(c.id)).map((c, i) => (
+            <li class="dx-snc dx-hue" style={`--h:${HUES[(i + 5) % HUES.length]}`}>
+              <span class="dx-snrow">
+                <span class="dx-snic"><CategoryIcon name={c.icon} class="h-5 w-5" /></span>
+                <span class="dx-snnm" lang="en">{c.label}</span>
+              </span>
+              <span class="dx-snds">{c.descriptionEn}</span>
+              <span class="dx-snst">Coming soon</span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   </main>
 </BaseLayout>
 
 <style is:global>
   .dx-grid { row-gap: 34px; margin-top: 30px; }
-  .dx-next { margin: 34px 0 12px; font-weight: 700; color: var(--c-text); }
-  .dx-soon { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
-  .dx-soon a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 18px; border-radius: 99px; border: 2px dashed var(--c-border); color: var(--c-muted); }
+  /* Planned next: one card per upcoming area, hue-tinted but visibly not live. */
+  .dx-nextwrap { margin-top: 42px; }
+  .dx-soon { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+  .dx-snc { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 16px; border-radius: 18px; border: 1px dashed hsl(var(--h) 32% 42% / .55); background: hsl(var(--h) 18% 12% / .35); }
+  .dx-snrow { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .dx-snic { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: hsl(var(--h) 40% 24% / .55); color: hsl(var(--h) 70% 76%); border: 1px solid hsl(var(--h) 34% 40% / .7); }
+  .dx-snic svg { width: 20px; height: 20px; }
+  .dx-snnm { font-weight: 800; font-size: 14.5px; line-height: 1.3; color: var(--c-text); }
+  .dx-snds { color: var(--c-muted); font-size: 12.5px; line-height: 1.45; }
+  .dx-snst { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: hsl(var(--h) 60% 74%); background: hsl(var(--h) 40% 22% / .6); }
+  .dx-snst::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: hsl(var(--h) 65% 62%); }
+  html:not(.dark) .dx-snc { background: hsl(var(--h) 45% 97%); border-color: hsl(var(--h) 35% 72% / .8); }
+  html:not(.dark) .dx-snic { background: hsl(var(--h) 55% 90%); color: hsl(var(--h) 55% 32%); border-color: hsl(var(--h) 40% 78%); }
+  html:not(.dark) .dx-snst { background: hsl(var(--h) 50% 90%); color: hsl(var(--h) 50% 30%); }
+  @media (max-width: 560px) { .dx-snds { font-size: 13px; } }
 </style>

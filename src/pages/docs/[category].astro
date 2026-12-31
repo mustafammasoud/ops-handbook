@@ -69,6 +69,49 @@ const toolGroups = [...byTool.entries()].map(([toolId, entries]) => ({
   entries,
 }));
 
+const SECTION_META: Record<string, { label: string; icon: string }> = {
+  fundamentals: { label: 'Fundamentals', icon: 'layers' },
+  'configuration--organization': { label: 'Configuration & Organization', icon: 'sliders' },
+  'application-lifecycle-management': { label: 'Application Lifecycle Management', icon: 'cycle' },
+  scheduling: { label: 'Scheduling', icon: 'modules' },
+  'services--service-discovery': { label: 'Services & Service Discovery', icon: 'network' },
+  networking: { label: 'Networking', icon: 'cloud' },
+  'logging--monitoring': { label: 'Logging & Monitoring', icon: 'pulse' },
+  security: { label: 'Security', icon: 'shield' },
+  'cluster-maintenance': { label: 'Cluster Maintenance', icon: 'wrench' },
+  storage: { label: 'Storage', icon: 'database' },
+};
+
+type SectionGroup = { id: string; label: string; icon: string; count: number; entries: typeof docs };
+
+/** Groups articles by the section segment of their path:
+ *  content/<area>/<tool>/<section>/<article>. */
+function sectionGroupsFor(entries: typeof docs): SectionGroup[] {
+  const map = new Map<string, typeof docs>();
+  for (const doc of entries) {
+    const parts = doc.id.split('/');
+    const section = parts.length >= 4 ? parts[2] : '';
+    if (!section) continue;
+    const list = map.get(section) ?? [];
+    list.push(doc);
+    map.set(section, list);
+  }
+  const order = Object.keys(SECTION_META);
+  return [...map.entries()]
+    .sort((a, b) => {
+      const ia = order.indexOf(a[0]);
+      const ib = order.indexOf(b[0]);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    })
+    .map(([id, list]) => ({
+    id,
+    label: SECTION_META[id]?.label ?? id.replace(/--/g, ' & ').replace(/-/g, ' '),
+    icon: SECTION_META[id]?.icon ?? 'layers',
+    count: list.length,
+      entries: list,
+    }));
+}
+
 const HUES = [28, 200, 160, 262, 340, 45, 120, 310, 15, 185, 85, 230, 355, 140, 60];
 const hue = HUES[Math.max(0, categories.findIndex((c) => c.id === categoryId)) % HUES.length];
 const lvCount = (l: string) => docs.filter((d) => d.data.level === l).length;
@@ -96,6 +139,12 @@ const pageTitle = `${label} | Ops Handbook`;
       <header class="dx-head">
         <span class="dx-ico"><CategoryIcon name={category ? category.icon : 'layers'} class="h-7 w-7" /></span>
         <div class="min-w-0">
+          {toolGroups.length === 1 && (
+            <p class="dx-tech">
+              <span class="dx-tech-ico"><CategoryIcon name={(SECTION_META[toolGroups[0].id]?.icon ?? 'wheel') as any} class="h-3.5 w-3.5" /></span>
+              {toolGroups[0].label}
+            </p>
+          )}
           <h1 lang="en">{label}</h1>
           <p>{descriptionEn}</p>
           <div class="dx-meta">
@@ -133,6 +182,21 @@ const pageTitle = `${label} | Ops Handbook`;
             </section>
           )}
 
+          {toolGroups.length === 1 && sectionGroupsFor(docs).length > 1 && (
+            <section class="dx-sec" aria-labelledby="sections-heading">
+              <div class="dx-sec-h"><h2 id="sections-heading">Sections</h2><span class="dx-pill">{sectionGroupsFor(docs).length}</span></div>
+              <div class="dx-sgrid">
+                {sectionGroupsFor(docs).map((section, i) => (
+                  <a href={`#sec-${section.id}`} class="dx-scard" style={`--h:${HUES[(i + 3) % HUES.length]}`}>
+                    <span class="dx-sico"><CategoryIcon name={section.icon as any} class="h-4 w-4" /></span>
+                    <span class="dx-snm">{section.label}</span>
+                    <span class="dx-sct">{section.count}</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section class="dx-sec" aria-labelledby="documentation-heading">
             <div class="dx-sec-h"><h2 id="documentation-heading">All documentation</h2></div>
             {directEntries.length > 0 && <TopicList docs={directEntries} />}
@@ -142,7 +206,16 @@ const pageTitle = `${label} | Ops Handbook`;
                   <h3 lang="en"><a href={group.href}>{group.label}</a></h3>
                   <span class="dx-pill">{group.count}</span>
                 </div>
-                <TopicList docs={group.entries} />
+                {sectionGroupsFor(group.entries).length > 1 ? (
+                  sectionGroupsFor(group.entries).map((section) => (
+                    <div class="dx-sub" id={`sec-${section.id}`}>
+                      <div class="dx-sub-h"><h4>{section.label}</h4><span class="dx-pill">{section.count}</span></div>
+                      <TopicList docs={section.entries} />
+                    </div>
+                  ))
+                ) : (
+                  <TopicList docs={group.entries} />
+                )}
               </div>
             ))}
           </section>

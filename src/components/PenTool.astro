@@ -10,6 +10,11 @@
   #pfab.on { background: var(--c-accent-fill); color: #fff; }
   #ptb { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); z-index: 61; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; max-width: 94vw; padding: 10px 14px; background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border); border-radius: 18px; box-shadow: var(--c-shadow-card); font-size: 14px; }
   #ptb[hidden] { display: none; }
+  @media (max-width: 760px) {
+    #ptb { left: 10px; right: 10px; bottom: 96px; transform: none; max-width: none; max-height: min(64vh, 460px); overflow-y: auto; justify-content: flex-start; gap: 7px; padding: 9px 11px; }
+    #ptb.min { left: 10px; right: 10px; justify-content: center; overflow: visible; }
+    #ptb .sg, #ptb .cs { gap: 6px; }
+  }
   #ptb button { font: inherit; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface-alt); color: var(--c-text); cursor: pointer; }
   #ptb button.sel { background: var(--c-accent-fill); color: #fff; border-color: var(--c-accent-fill); }
   #ptb .pht { flex-basis: 100%; text-align: center; font-size: 12.5px; color: var(--c-muted); }
@@ -233,7 +238,7 @@ function initPen() {
     cur = null; draw();
   }
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  function mode(v) { on = v; tb.hidden = !v; cv.classList.toggle('on', v && !scr); if (!v) { selS = null; draw(); } fb.classList.toggle('on', v); document.body.classList.toggle('penon', v); }
+  function mode(v) { on = v; tb.hidden = !v; if (v && innerWidth <= 760 && !tb.classList.contains('min')) setMin(true); cv.classList.toggle('on', v && !scr); if (!v) { selS = null; draw(); } fb.classList.toggle('on', v); document.body.classList.toggle('penon', v); }
   fb.onclick = function () { mode(!on); };
   function setScr(v) { scr = v; cv.classList.toggle('on', on && !scr); var sb = tb.querySelector('#pscr'); sb.textContent = scr ? 'Draw' : 'Scroll'; sb.classList.toggle('sel', scr); if (scr) { cur = null; drag = null; touches = {}; pan = false; } sel(); }
   function setMin(v) { tb.classList.toggle('min', v); tb.querySelector('#pmin').textContent = v ? 'Tools' : 'Collapse'; sel(); }

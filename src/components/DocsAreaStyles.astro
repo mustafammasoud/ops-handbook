@@ -72,4 +72,70 @@
   .dx-lvl i { width: 8px; height: 8px; border-radius: 50%; } .dx-lvl.beginner i { background: #2e8b57; } .dx-lvl.intermediate i { background: #d08a2e; } .dx-lvl.advanced i { background: #c62828; }
   @media (max-width: 720px) { .dx-grid, .dx-tools { grid-template-columns: 1fr; } .dx-topics { grid-template-columns: 1fr; } .dx-head { flex-direction: column; padding: 26px 20px 22px; gap: 14px; } .dx-topic { flex-wrap: wrap; } }
   @media (prefers-reduced-motion: reduce) { .dx * { transition: none !important; } }
+
+  /* Per-area colour: every documentation card takes one hue from its own
+     area, so the grid reads as distinct areas. The tape is drawn by the shared
+     taped-card script, which picks a random colour per load; here it is pinned
+     to the card's hue so the card is the same colour on every screen. */
+  .dx-card { --h: 28; }
+  .dx-card .dx-ico { background: hsl(var(--h) 42% 24%) !important; color: hsl(var(--h) 72% 76%) !important; border: 1px solid hsl(var(--h) 35% 38%); }
+  .dx-card .dx-go { color: hsl(var(--h) 58% 70%); }
+  .dx-card:hover { border-color: hsl(var(--h) 45% 52%); box-shadow: 0 12px 32px hsl(var(--h) 40% 8% / .45); }
+  html:not(.dark) .dx-card .dx-ico { background: hsl(var(--h) 52% 90%) !important; color: hsl(var(--h) 55% 32%) !important; border-color: hsl(var(--h) 40% 78%); }
+  html:not(.dark) .dx-card .dx-go { color: hsl(var(--h) 45% 40%); }
+  html:not(.dark) .dx-card:hover { box-shadow: 0 12px 28px hsl(var(--h) 35% 60% / .28); }
+
+  /* Section grid: the ten sections of a technology, five across, no scroll. */
+  .dx-sgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (max-width: 1180px) { .dx-sgrid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 760px) { .dx-sgrid { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .dx-snm { font-size: 13px; } }
+  .dx-scard { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 14px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
+  .dx-scard:hover { border-color: hsl(var(--h) 45% 52%); transform: translateY(-2px); }
+  .dx-sico { width: 30px; height: 30px; flex: none; border-radius: 9px; display: grid; place-items: center; background: hsl(var(--h) 42% 24%); color: hsl(var(--h) 72% 76%); border: 1px solid hsl(var(--h) 35% 38%); }
+  .dx-snm { flex: 1; font-weight: 600; font-size: 12.5px; line-height: 1.25; }
+  .dx-sct { font-size: 11px; color: var(--c-muted); }
+  html:not(.dark) .dx-sico { background: hsl(var(--h) 52% 90%); color: hsl(var(--h) 55% 32%); }
+
+  /* Technology badge above the page title. */
+  .dx-tech { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 4px 12px 4px 5px; border-radius: 99px; background: var(--c-surface-2); border: 1px solid var(--c-border); color: var(--c-accent-ink); font-size: 12.5px; font-weight: 700; letter-spacing: .02em; }
+  .dx-tech-ico { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: hsl(var(--h, 28) 40% 24%); color: hsl(var(--h, 28) 72% 76%); }
+  html:not(.dark) .dx-tech-ico { background: hsl(var(--h, 28) 50% 90%); color: hsl(var(--h, 28) 55% 32%); }
+
+  /* Section blocks inside the documentation list. */
+  .dx-sub { margin-top: 24px; }
+  .dx-sub-h { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+  .dx-sub-h h4 { margin: 0; font-size: 1.02rem; font-weight: 700; color: var(--c-text); }
+
+  /* Entrance animation driven by the element coming into view, not by page load,
+     so it plays on a direct visit and on a client-side arrival alike. */
+  html.dx-anim .dx-sgrid > :not(.dx-in), html.dx-anim .dx-topic:not(.dx-in) { opacity: 0; translate: 0 14px; }
+  html.dx-anim .dx-in { animation: dx-in .5s cubic-bezier(.2,.8,.3,1.2) both; animation-delay: calc(var(--dx-i, 0) * 45ms); }
+  @keyframes dx-in { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { html.dx-anim .dx-sgrid > *, html.dx-anim .dx-topic { opacity: 1 !important; translate: none !important; animation: none !important; } }
 </style>
+
+<script>
+  // Cards fade and lift in when they enter the viewport. This runs on the element
+  // coming into view, so it works on a direct load as well as after client-side nav.
+  function dxReveal() {
+    const els = [...document.querySelectorAll('.dx-sgrid > *, .dx-topic')];
+    if (!els.length || !('IntersectionObserver' in window)) return;
+    if (els.every((el) => el.classList.contains('dx-in'))) return;
+    document.documentElement.classList.add('dx-anim');
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('dx-in');
+        io.unobserve(e.target);
+      });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+    els.forEach((el, i) => {
+      if (el.classList.contains('dx-in')) return;
+      el.style.setProperty('--dx-i', String(i % 6));
+      io.observe(el);
+    });
+  }
+  dxReveal();
+  document.addEventListener('astro:page-load', dxReveal);
+</script>

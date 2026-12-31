@@ -11,6 +11,7 @@ import CategoryIcon from '../components/CategoryIcon.astro';
 import type { Technology } from '../data/technologies';
 import { categoryLabel } from '../data/categories';
 import { extractQuestionCounts, difficultyLabel } from '../utils/interview';
+import ToolDock from '../components/ToolDock.astro';
 
 interface Props {
   entry: CollectionEntry<'interviewQuestions'>;
@@ -107,6 +108,7 @@ const pageTitle = `${title} — ${technology.name} Interview Questions | Ops Han
     <BookmarksTool />
     <PenTool />
     <NotesTool />
+<ToolDock />
     <main id="main" class="min-w-0 flex-1">
       <!-- Mobile Topics Accordion -->
       <details class="mb-6 rounded-xl border border-border bg-surface lg:hidden">

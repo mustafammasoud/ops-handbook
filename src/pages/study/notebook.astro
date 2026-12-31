@@ -276,9 +276,16 @@ import Header from '../../components/Header.astro';
     q('[data-add]').addEventListener('click', () => {
       const k = page!.notes.length;
       const view = wrap.getBoundingClientRect();
+      // A new note goes in the first free slot of the board grid instead of on top of the last one.
+      // Notes grow to fit their text (up to 380px wide), so the grid step has to clear that
+      // or a new note lands on top of the one beside it and hides the end of its lines.
+      const GX = 400, GY = 251, COLS = 3;
+      const taken = new Set(page!.notes.map((o: any) => `${Math.round((o.x - 30) / GX)},${Math.round((o.y - 30) / GY)}`));
+      let slot = 0;
+      while (taken.has(`${slot % COLS},${Math.floor(slot / COLS)}`)) slot += 1;
       const n: StudyNote = {
         id: uid(), c: color, r: [-1.8, 1.4, -0.8, 2][k % 4], t: '', f: (() => { try { const f = localStorage.getItem('ops-handbook:notefont'); return f === 'r' ? f : 'h'; } catch { return 'h'; } })(), w: 250, h: 235,
-        x: Math.round(wrap.scrollLeft + 30 + (k % 5) * 34), y: Math.round(wrap.scrollTop + 30 + (k % 5) * 30),
+        x: Math.round(30 + (slot % COLS) * GX), y: Math.round(30 + Math.floor(slot / COLS) * GY),
       };
       void view;
       if (narrow()) { n.y = 1e6; n.x = 0; } page!.notes.push(n); if (narrow()) { fitPhone(); n.y = n.my!; } const el = makeNote(n); board.appendChild(el); size(); save(); if (narrow()) wrap.scrollTo({ top: Math.max(0, n.my! - 20), behavior: 'smooth' }); el.querySelector<HTMLElement>('textarea:not(.sn-t)')!.focus();
@@ -371,7 +378,7 @@ import Header from '../../components/Header.astro';
   .nbk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 0 14px; }
   .nbk-back { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font-weight: 700; font-size: 14px; text-decoration: none; transition: border-color .15s, transform .15s; }
   .nbk-back:hover { border-color: var(--c-accent); transform: translateX(-2px); } .nbk-back svg { width: 16px; height: 16px; }
-  .nbk-title { flex: 1 1 220px; min-width: 0; height: 44px; padding: 0 6px; border: 0; border-bottom: 2px dashed var(--c-border); background: transparent; color: var(--c-text); font: inherit; font-size: 1.5rem; font-weight: 800; outline: none; }
+  .nbk-title { flex: 0 1 auto; width: 26ch; max-width: 100%; field-sizing: content; min-width: 12ch; height: 44px; padding: 0 6px; border: 0; border-bottom: 2px dashed var(--c-border); background: transparent; color: var(--c-text); font: inherit; font-size: 1.5rem; font-weight: 800; outline: none; }
   .nbk-title:focus { border-bottom-color: var(--c-accent); }
   .nbk-saved { font-size: 12px; font-weight: 700; color: #2e8b57; min-width: 44px; }
   .nbk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
@@ -396,7 +403,12 @@ import Header from '../../components/Header.astro';
   .nbk-sw { display: inline-flex; gap: 5px; padding: 6px 8px; border-radius: 99px; border: 1.5px solid var(--c-border); background: var(--c-surface); }
   .nbk-sw .sw { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
   .nbk-sw .sw[aria-pressed=true] { border-color: var(--c-text); transform: scale(1.15); }
-  .nbk-wrap { position: relative; height: min(72vh, 760px); overflow: auto; border-radius: 24px; border: 1.5px solid var(--c-border); background: var(--c-surface); box-shadow: var(--c-shadow-card); overscroll-behavior: contain; }
+  .nbk-wrap { position: relative; height: min(72vh, 760px); overflow: auto; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--c-accent) 65%, transparent) transparent; border-radius: 24px; border: 1.5px solid var(--c-border); background: var(--c-surface); box-shadow: var(--c-shadow-card); overscroll-behavior: contain; }
+  .nbk-wrap::-webkit-scrollbar { width: 12px; height: 12px; }
+  .nbk-wrap::-webkit-scrollbar-track { background: color-mix(in srgb, var(--c-border-light) 70%, transparent); border-radius: 99px; }
+  .nbk-wrap::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--c-accent) 75%, transparent); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
+  .nbk-wrap::-webkit-scrollbar-thumb:hover { background: var(--c-accent); background-clip: content-box; }
+  .nbk-wrap::-webkit-scrollbar-corner { background: transparent; }
   .nbk-board { position: relative; background-image: linear-gradient(var(--c-border-light) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--c-border-light) 55%, transparent) 1px, transparent 1px); background-size: 32px 32px; }
   .nbk-hint { position: absolute; top: 40%; left: 0; right: 0; text-align: center; color: var(--c-muted); pointer-events: none; margin: 0; padding: 0 20px; }
   .nbk-hint[hidden] { display: none; }
@@ -408,7 +420,7 @@ import Header from '../../components/Header.astro';
   .sn-tape { position: absolute; top: -9px; left: 50%; width: 58px; height: 18px; margin-left: -29px; background: var(--tape, rgba(255, 255, 255, .55)); opacity: .85; border: 1px solid rgba(0, 0, 0, .08); transform: rotate(-2deg); }
   .sn-t { flex: none; width: calc(100% - 28px); margin: 0 14px 4px; border: 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--ink, #F2EDE1) 40%, transparent); outline: none; background: transparent; color: var(--ink); font-family: var(--font-note); font-weight: 700; font-size: 1.6rem; line-height: 1.15; padding: 0 0 3px; }
   .sn-t::placeholder { color: color-mix(in srgb, var(--ink, #F2EDE1) 50%, transparent); }
-  .sn textarea { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; outline: none; background: transparent; color: var(--ink); font-family: var(--font-note); font-size: 1.35rem; line-height: 1.4; padding: 0 14px 4px; }
+  .sn textarea { flex: 1; min-height: 0; width: 100%; max-width: 100%; overflow-wrap: anywhere; resize: none; border: 0; outline: none; background: transparent; color: var(--ink); font-family: var(--font-note); font-size: 1.35rem; line-height: 1.4; padding: 0 14px 4px; }
   .sn textarea { unicode-bidi: plaintext; text-align: start; }
   .sn textarea::placeholder { color: color-mix(in srgb, var(--ink, #F2EDE1) 45%, transparent); }
   .sn-f { display: flex; justify-content: space-between; padding: 4px 8px 8px 12px; flex: none; }
