@@ -50,7 +50,7 @@ const sets = await Promise.all(entries.map(async (e) => ({ tech: e.data.technolo
 </BaseLayout>
 <InterviewTape />
 <style is:global>
-  .pr { max-width: 860px; margin: 0 auto; padding: 28px 16px 90px; }
+  .pr { max-width: 1100px; margin: 0 auto; padding: 28px 16px 90px; }
   .pr-top { display: flex; justify-content: space-between; color: var(--c-muted); }
   .pr-bar { height: 8px; border-radius: 9px; background: var(--c-border-light); margin: 10px 0 8px; overflow: hidden; } .pr-bar i { display: block; height: 100%; width: 0; background: var(--c-accent-fill); transition: width .3s; }
   .pr-set > :not(.interview-q), .pr .interview-q:not(.pr-cur) { display: none; }

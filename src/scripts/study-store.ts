@@ -36,7 +36,8 @@ export function write(k: string, v: unknown): void {
 export const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 export interface StudyNote { id: string; x: number; y: number; w: number; h: number; c: number; r: number; t: string; ttl?: string; mx?: number; my?: number; mw?: number; mh?: number; f?: string; hm?: boolean; al?: string; }
-export interface StudyPage { id: string; title: string; t: number; notes: StudyNote[]; par?: string; px?: number; py?: number; o?: number; }
+export interface StudyDoc { id: string; t: string; b: string; }
+export interface StudyPage { docs?: StudyDoc[]; id: string; title: string; t: number; notes: StudyNote[]; par?: string; px?: number; py?: number; o?: number; }
 export interface StudyData { pages: StudyPage[]; }
 export const getStudy = (): StudyData => {
   const d = read<StudyData>(KEYS.study, { pages: [] });

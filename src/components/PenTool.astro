@@ -33,6 +33,12 @@
   #ptb .tl { font-size: 13px; font-weight: 600; }
   #ptb:not(.min) .tl, #ptb:not(.min) .cdot { display: none; }
   #pcv.pan { touch-action: none; }
+  @media (max-width: 767px) {
+    #ptb:not(.min) { left: 8px; right: 8px; transform: none; max-width: none; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 8px 10px; gap: 6px; }
+    #ptb:not(.min) > *, #ptb:not(.min) .sg, #ptb:not(.min) .cs { flex: none; flex-wrap: nowrap; max-width: none; white-space: nowrap; }
+    #ptb:not(.min) .pht { display: none; }
+    #ptb.min { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); white-space: nowrap; }
+  }
   @media print { #pcv, #pfab, #ptb { display: none; } }
 </style>
 <script is:inline>

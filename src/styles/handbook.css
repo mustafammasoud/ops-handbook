@@ -802,7 +802,7 @@ dialog.pdfx::before { background: var(--tape-pick, var(--tape-sage)); }
 .pdfx-hint { font-size: 13px; color: var(--c-muted); }
 .pdfx-go { border: 1.5px solid var(--c-accent-fill); background: var(--c-accent-fill); color: #fffdf8; border-radius: 999px; padding: 11px 26px; font-weight: 700; font-size: 16px; cursor: pointer; }
 .dark .pdfx-go { color: #161513; }
-.pdfx-go:hover { background: var(--c-text); border-color: var(--c-text); color: var(--c-bg); }
+.pdfx-go:hover { filter: brightness(1.15); }
 /* Mobile nav panel: floating rounded card under the pill */
 header[data-site-header] #mobile-nav-menu { margin-top: 8px; border: 1px solid var(--c-border) !important; border-radius: 24px; background: var(--c-bg) !important; box-shadow: var(--c-shadow-card, 0 14px 40px rgba(0,0,0,.35)); padding: 8px !important; }
 

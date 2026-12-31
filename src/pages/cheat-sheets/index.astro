@@ -34,7 +34,7 @@ const commands = entries.flatMap((e) => [...(e.body ?? '').matchAll(re)].map((m)
 </BaseLayout>
 <InterviewTape />
 <style is:global>
-  .ch { max-width: 1180px; margin: 0 auto; padding: 36px 16px 100px; }
+  .ch { max-width: 1440px; margin: 0 auto; padding: 36px 16px 100px; }
   .ch-eye { color: var(--c-muted); } .ch h1 { font: 400 clamp(40px, 7vw, 58px)/1.15 var(--font-disp); text-transform: uppercase; color: var(--c-text); margin: 0 0 20px; }
   .ch-q { width: 100%; height: 60px; padding: 0 24px; border-radius: 99px; border: 2px solid var(--c-accent); background: var(--c-surface-alt); color: var(--c-text); font: inherit; font-size: 18px; }
   .ch-res { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; } .ch-res li[hidden] { display: none; }

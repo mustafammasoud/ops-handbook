@@ -2,38 +2,33 @@
 import type { CollectionEntry } from 'astro:content';
 import { docPath } from '../utils/docs';
 import { levelLabel } from '../data/categories';
+import { topicIcon, HUES } from '../utils/topicIcon';
 import InterviewTape from './InterviewTape.astro';
 
 interface Props { phases: { label: string; docs: CollectionEntry<'docs'>[] }[] }
 const { phases } = Astro.props;
-const arrow = 'M3 12h18M13 4l8 8-8 8', back = 'M21 12H3M11 4l-8 8 8 8';
 ---
 <div class="pd" data-deck>
+  <a class="pd-resume" hidden><span><small>Continue where you left off</small><strong></strong></span><b>Resume</b></a>
   <div class="pd-phases">
     {phases.map((p, i) => (
-      <button type="button" class="tc pd-phase" aria-pressed={i === 0 ? 'true' : 'false'}>
-        <small>Phase {i + 1} · {p.docs.length} {p.docs.length === 1 ? 'lesson' : 'lessons'}</small>
-        <strong>{p.label}</strong>
+      <button type="button" class="tc pd-phase" style={`--h:${HUES[i % HUES.length]}`} aria-pressed={i === 0 ? 'true' : 'false'}>
+        <span class="pd-ico"><svg viewBox="0 0 24 24"><path d={topicIcon(p.label)} /></svg></span>
+        <span class="pd-txt"><strong>{p.label}</strong><small>{p.docs.length} {p.docs.length === 1 ? 'lesson' : 'lessons'}</small></span>
         <span class="pd-bar"><i></i></span>
       </button>
     ))}
   </div>
-  {phases.map((p) => (
-    <section class="pd-set" aria-label={p.label}>
-      <header>
-        <h2>{p.label}</h2>
-        {[[back, 'Previous lessons', -1], [arrow, 'Next lessons', 1]].map(([d, label, dir]) => (
-          <button type="button" class="pd-nav" aria-label={label} data-dir={dir}><svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d as string}/></svg></button>
-        ))}
-      </header>
+  {phases.map((p, n) => (
+    <section class="pd-set" aria-label={p.label} style={`--h:${HUES[n % HUES.length]}`}>
+      <h2>{p.label}</h2>
       <ol class="pd-track">
         {p.docs.map((doc, i) => (
-          <li style={`--i:${Math.min(i, 8)}`}>
+          <li style={`--i:${Math.min(i, 8)};${phases.length === 1 ? `--h:${HUES[i % HUES.length]}` : ''}`}>
             <a href={docPath(doc.id)}>
-              <span class="pd-no">{String(i + 1).padStart(2, '0')}</span>
+              <span class="pd-top"><span class="pd-ico"><svg viewBox="0 0 24 24"><path d={topicIcon(doc.data.title)} /></svg></span><span class="pd-no">{String(i + 1).padStart(2, '0')}</span></span>
               <strong>{doc.data.title}</strong>
               <small>{levelLabel(doc.data.level)}</small>
-              <svg class="big-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={arrow}/></svg>
             </a>
           </li>
         ))}
@@ -43,23 +38,29 @@ const arrow = 'M3 12h18M13 4l8 8-8 8', back = 'M21 12H3M11 4l-8 8 8 8';
 </div>
 <InterviewTape />
 <style is:global>
-  .pd-phases, .pd-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; list-style: none; margin: 0; padding: 24px 4px 14px; }
-  .pd-phase { flex: 0 0 200px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 26px 16px 16px; border-radius: 20px; border: 2px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font: inherit; cursor: pointer; transition: translate .2s, border-color .2s; }
-  .pd-phase:hover { translate: 0 -4px; } .pd-phase[aria-pressed=true] { border-color: var(--c-accent-fill); box-shadow: var(--c-shadow-card); }
-  .pd-phase small { color: var(--c-muted); } .pd-phase strong { flex: 1; }
-  .pd-bar { display: block; height: 8px; border-radius: 9px; background: var(--c-border-light); overflow: hidden; } .pd-bar i { display: block; height: 100%; width: 0; background: var(--c-accent-fill); transition: width .8s; }
-  .pd-set header { display: flex; gap: 10px; align-items: center; margin-top: 18px; } .pd-set h2 { flex: 1; font-weight: 800; font-size: 1.3rem; color: var(--c-text); margin: 0; }
-  .pd-nav { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
-  .pd-track { padding-top: 14px; } .pd-track li { flex: 0 0 min(270px, 78%); scroll-snap-align: start; }
-  .pd-track a { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 190px; padding: 18px; border-radius: 20px; border: 2px solid var(--c-border); background: var(--c-surface); color: var(--c-text); transition: translate .25s, rotate .25s, border-color .25s; }
-  .pd-track a:hover, .pd-track a:focus-visible { translate: 0 -8px; rotate: -1deg; border-color: var(--c-accent-fill); }
-  .pd-track .big-arrow { align-self: flex-end; transition: translate .25s; } .pd-track a:hover .big-arrow { translate: 6px 0; }
-  .pd-no { font: 400 34px var(--font-disp); color: var(--c-accent-ink); line-height: 1; } .pd-track strong { flex: 1; } .pd-track small { color: var(--c-muted); }
-  .pd-track .done { background: var(--c-surface-alt); } .pd-track .done .pd-no::after { content: " ✓"; }
-  .pd-track .next { border-color: var(--c-accent-fill); border-width: 3px; }
-  .pd-live .pd-set:not(.on) { display: none; } .pd-phases:has(> :only-child) { display: none; }
-  .pd-set.on li { animation: pd-in .5s cubic-bezier(.2,.8,.3,1.2) backwards; animation-delay: calc(var(--i) * 70ms); }
-  @keyframes pd-in { from { opacity: 0; translate: 60px 0; rotate: 4deg; } }
+  .pd-phases, .pd-track { display: grid; list-style: none; margin: 0; padding: 0; }
+  .pd-phases { grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 30px 14px; margin-top: 34px; }
+  .pd-phases:has(> :only-child) { display: none; }
+  .pd-phase, .pd-set, .pd-track li { --ink: hsl(var(--h) 55% 34%); --tint: hsl(var(--h) 60% 50% / .14); }
+  .dark .pd-phase, .dark .pd-set, .dark .pd-track li { --ink: hsl(var(--h) 70% 72%); }
+  .pd-phase { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center; text-align: start; padding: 20px 14px 14px; border-radius: 18px; border: 2px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font: inherit; cursor: pointer; }
+  .pd-phase:hover, .pd-phase[aria-pressed=true] { border-color: var(--ink); } .pd-phase[aria-pressed=true] { background: var(--tint); }
+  .pd-txt { display: grid; line-height: 1.3; } .pd-txt small, .pd-track small { color: var(--c-muted); }
+  .pd-ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 13px; background: var(--tint); color: var(--ink); }
+  .pd-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pd-bar { grid-column: 1 / -1; height: 6px; border-radius: 9px; background: var(--c-border-light); overflow: hidden; } .pd-bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .8s; }
+  .pd-set h2 { font-weight: 800; font-size: 1.35rem; color: var(--c-text); margin: 30px 0 14px; }
+  .pd-track { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 16px; }
+  .pd-track a { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 170px; padding: 18px; border-radius: 18px; border: 1px solid var(--c-border); border-top: 5px solid var(--ink); background: var(--c-surface); color: var(--c-text); transition: translate .2s, background .2s; }
+  .pd-track a:hover, .pd-track a:focus-visible { translate: 0 -5px; background: linear-gradient(var(--tint), var(--tint)), var(--c-surface); }
+  .pd-top { display: flex; justify-content: space-between; align-items: center; } .pd-no { font: 400 30px var(--font-disp); color: var(--ink); opacity: .75; }
+  .pd-track strong { flex: 1; font-size: 1.05rem; line-height: 1.4; }
+  .pd-track .done .pd-no::after { content: " ✓"; } .pd-track .next { border-color: var(--ink); border-width: 2px; border-top-width: 5px; }
+  .pd-resume { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 18px; padding: 14px 20px; border-radius: 16px; border: 2px solid var(--c-accent-fill); background: var(--c-surface); color: var(--c-text); }
+  .pd-resume[hidden] { display: none; } .pd-resume span { display: grid; } .pd-resume small { color: var(--c-muted); }
+  .pd-live .pd-set:not(.on) { display: none; }
+  .pd-set.on li { animation: pd-in .45s ease backwards; animation-delay: calc(var(--i) * 60ms); }
+  @keyframes pd-in { from { opacity: 0; translate: 0 24px; } }
   @media (prefers-reduced-motion: reduce) { .pd * { animation: none !important; transition: none !important; } }
 </style>
 <script>
@@ -81,20 +82,27 @@ const arrow = 'M3 12h18M13 4l8 8-8 8', back = 'M21 12H3M11 4l-8 8 8 8';
         tabs.forEach((t, k) => t.setAttribute('aria-pressed', String(k === i)));
         sets.forEach((s, k) => s.classList.toggle('on', k === i));
       };
-      let first = -1;
+      let next: HTMLAnchorElement | undefined;
+      let total = 0;
       sets.forEach((set, i) => {
         const links = [...set.querySelectorAll<HTMLAnchorElement>('.pd-track a')];
         const read = links.filter((a) => done.has(clean(a.pathname)));
         read.forEach((a) => a.classList.add('done'));
-        links.find((a) => !read.includes(a))?.classList.add('next');
+        const todo = links.find((a) => !read.includes(a));
+        todo?.classList.add('next');
+        next ??= todo;
+        total += read.length;
         tabs[i].querySelector<HTMLElement>('.pd-bar i')!.style.width = `${(read.length / links.length) * 100}%`;
-        if (first < 0 && read.length < links.length) first = i;
         tabs[i].addEventListener('click', () => show(i));
-        const track = set.querySelector<HTMLElement>('.pd-track')!;
-        set.querySelectorAll<HTMLButtonElement>('.pd-nav').forEach((b) => (b.onclick = () => track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.8, behavior: 'smooth' })));
       });
+      const resume = root.querySelector<HTMLAnchorElement>('.pd-resume')!;
+      if (total && next) {
+        resume.href = next.href;
+        resume.querySelector('strong')!.textContent = next.querySelector('strong')!.textContent;
+        resume.hidden = false;
+      }
       root.classList.add('pd-live');
-      show(Math.max(0, first));
+      show(0);
     });
   }
   deck();

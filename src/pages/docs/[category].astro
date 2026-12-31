@@ -15,6 +15,7 @@ import {
   canonicalCategoryId,
   levelLabel,
 } from '../../data/categories';
+import { toolSections } from '../../utils/sections';
 import { toolLabel } from '../../utils/tools';
 import { docCategory, docTool, sortedDocs, topicCount } from '../../utils/docs';
 
@@ -161,7 +162,9 @@ const pageTitle = `${label} | Ops Handbook`;
         <PlannedState name={label} />
       ) : (
         <>
-          {toolGroups.length > 1 && directEntries.length === 0 ? (
+          {toolGroups.length === 1 && directEntries.length === 0 ? (
+            <PhaseDeck phases={toolSections(categoryId!, toolGroups[0].id, toolGroups[0].entries)} />
+          ) : toolGroups.length > 1 && directEntries.length === 0 ? (
             <PhaseDeck phases={toolGroups.map((g) => ({ label: g.label, docs: g.entries }))} />
           ) : (
             <>

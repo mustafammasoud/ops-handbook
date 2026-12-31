@@ -28,9 +28,10 @@ import InterviewTape from './InterviewTape.astro';
   #iqbar .sp { flex: 1; }
   #iqempty { display: none; padding: 28px; text-align: center; color: var(--c-muted); border: 1px dashed var(--c-border); border-radius: 16px; margin: 12px 0; }
   #iqempty.show { display: block; }
-  #iqfab { position: fixed; bottom: 22px; right: 86px; z-index: 60; height: 46px; padding: 0 18px; border-radius: 99px; border: 2px solid var(--c-accent); background: var(--c-surface); color: var(--c-accent-ink); font: inherit; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; box-shadow: var(--c-shadow-card); cursor: pointer; }
-  #iqfab b { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--c-accent-fill); color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
-  .dark #iqfab b { color: #faf4e9; }
+  #iqfab { position: fixed; bottom: 262px; right: 22px; z-index: 60; width: 50px; height: 50px; padding: 0; border-radius: 50%; border: 2px solid var(--c-accent); background: var(--c-surface); color: var(--c-accent-ink); display: grid; place-items: center; box-shadow: var(--c-shadow-card); cursor: pointer; }
+  #iqfab svg { width: 22px; height: 22px; }
+  #iqfab b { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--c-accent-fill); color: #fff; font-size: 11px; display: grid; place-items: center; }
+  @media (max-width: 767px) { html #iqfab { right: auto; left: calc(50% + 82px); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; } }
   #iqdr-bg { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .4); opacity: 0; pointer-events: none; transition: opacity .2s; }
   #iqdr-bg.open { opacity: 1; pointer-events: auto; }
   #iqdr { position: fixed; top: 0; right: 0; bottom: 0; z-index: 91; width: min(420px, 92vw); display: flex; flex-direction: column; background: var(--c-surface); color: var(--c-text); border-left: 1px solid var(--c-border); box-shadow: -20px 0 50px rgba(0, 0, 0, .25); transform: translateX(104%); transition: transform .28s cubic-bezier(.2, .7, .2, 1); }
@@ -107,7 +108,7 @@ function initIQ() {
     bar.onclick = function (e) { var b = e.target.closest('button[data-f]'); if (!b) return; filter = b.dataset.f; sync(); };
   }
   // Global review drawer
-  var fab = document.createElement('button'); fab.id = 'iqfab'; fab.type = 'button'; fab.innerHTML = 'Review list <b>0</b>'; document.body.appendChild(fab);
+  var fab = document.createElement('button'); fab.id = 'iqfab'; fab.type = 'button'; fab.setAttribute('aria-label', 'Review list'); fab.title = 'Review list'; fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><b>0</b>'; document.body.appendChild(fab);
   var bg = document.createElement('div'); bg.id = 'iqdr-bg'; document.body.appendChild(bg);
   var dr = document.createElement('aside'); dr.id = 'iqdr'; dr.setAttribute('aria-label', 'Review list');
   dr.innerHTML = '<header><h2>Review list</h2><button type="button" class="bx" aria-label="Close">&times;</button></header><div class="tabs"><button type="button" class="pill" data-t="all" aria-pressed="true">All</button><button type="button" class="pill" data-t="missed" aria-pressed="false">Missed</button><button type="button" class="pill" data-t="hard" aria-pressed="false">Hard</button><button type="button" class="pill" data-t="got" aria-pressed="false">Got it</button></div><ul></ul><div class="empty" hidden>No marked questions yet. Mark a question as Hard or Missed and it will show up here.</div>';

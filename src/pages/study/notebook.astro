@@ -34,6 +34,8 @@ import Header from '../../components/Header.astro';
 
       <div class="nbk-spaces" data-spaces hidden aria-label="Spaces"></div>
 
+      <div class="nbk-docs" data-docs></div>
+
       <div class="nbk-wrap" data-wrap>
         <div class="nbk-board" data-board data-pen-host></div>
         <p class="nbk-hint" data-hint>This board is empty. Press <b>Add note</b> and write something.</p>
@@ -74,6 +76,28 @@ import Header from '../../components/Header.astro';
   if (!page) {
     root.innerHTML = '<div class="nbk-missing"><h1>Notebook not found</h1><p>It may have been deleted, or this browser has different saved data.</p><a class="nbk-btn" href="/study">Back to My Study</a></div>';
   } else {
+    // Docs that live inside this space, saved on the notebook page so backups include them.
+    const docsBar = root.querySelector<HTMLElement>('[data-docs]')!;
+    const openDoc = (docId: string) => {
+      const doc = page!.docs!.find((x) => x.id === docId)!;
+      const dlg = document.createElement('dialog'); dlg.className = 'nbk-doc';
+      dlg.innerHTML = '<input dir="auto" placeholder="Title" aria-label="Title"><textarea dir="auto" placeholder="Write here…" aria-label="Document"></textarea><div><button type="button" data-x>Delete</button><button type="button" data-ok>Done</button></div>';
+      const title = dlg.querySelector('input')!, body = dlg.querySelector('textarea')!, del = dlg.querySelector<HTMLButtonElement>('[data-x]')!;
+      title.value = doc.t; body.value = doc.b;
+      title.oninput = () => { doc.t = title.value; save(); };
+      body.oninput = () => { doc.b = body.value; save(); };
+      del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Delete for good?'; return; } page!.docs = page!.docs!.filter((x) => x.id !== docId); save(); dlg.close(); };
+      dlg.querySelector<HTMLButtonElement>('[data-ok]')!.onclick = () => dlg.close();
+      dlg.onclose = () => { dlg.remove(); drawDocs(); };
+      document.body.appendChild(dlg); dlg.showModal();
+    };
+    const drawDocs = () => {
+      docsBar.replaceChildren(...(page!.docs ?? []).map((doc) => { const b = document.createElement('button'); b.type = 'button'; b.dir = 'auto'; b.textContent = doc.t || 'Untitled doc'; b.onclick = () => openDoc(doc.id); return b; }));
+      const add = document.createElement('button'); add.type = 'button'; add.textContent = '+ New doc';
+      add.onclick = () => { const doc = { id: uid(), t: '', b: '' }; (page!.docs ||= []).push(doc); save(); openDoc(doc.id); };
+      docsBar.appendChild(add);
+    };
+    drawDocs();
     let timer = 0;
     const save = () => {
       const d = getStudy();
@@ -287,7 +311,15 @@ import Header from '../../components/Header.astro';
         id: uid(), c: color, r: [-1.8, 1.4, -0.8, 2][k % 4], t: '', f: (() => { try { const f = localStorage.getItem('ops-handbook:notefont'); return f === 'r' ? f : 'h'; } catch { return 'h'; } })(), w: 250, h: 235,
         x: Math.round(30 + (slot % COLS) * GX), y: Math.round(30 + Math.floor(slot / COLS) * GY),
       };
-      void view;
+      // Wide screens: take the first free spot in view, so a new note never covers an older one.
+      if (!narrow()) {
+        const busy = (x: number, y: number) => page!.notes.some((o) => x < o.x + o.w + 16 && x + n.w + 16 > o.x && y < o.y + o.h + 16 && y + n.h + 16 > o.y);
+        const cols = Math.max(1, Math.floor((view.width - 30) / (n.w + 30)));
+        for (let i = 0; i < 200; i++) {
+          const x = Math.round(wrap.scrollLeft + 30 + (i % cols) * (n.w + 30)), y = Math.round(wrap.scrollTop + 30 + Math.floor(i / cols) * (n.h + 30));
+          if (!busy(x, y)) { n.x = x; n.y = y; break; }
+        }
+      }
       if (narrow()) { n.y = 1e6; n.x = 0; } page!.notes.push(n); if (narrow()) { fitPhone(); n.y = n.my!; } const el = makeNote(n); board.appendChild(el); size(); save(); if (narrow()) wrap.scrollTo({ top: Math.max(0, n.my! - 20), behavior: 'smooth' }); el.querySelector<HTMLElement>('textarea:not(.sn-t)')!.focus();
     });
     // Marquee: drag on empty board space to select several notes, then drag one to move them all, Delete removes them, Esc clears
@@ -485,4 +517,17 @@ import Header from '../../components/Header.astro';
   #main:has([class*="nb-"]) { max-width: none !important; }
   #main [class*="nb-board"]:not([class*="-empty"]) { min-height: calc(100vh - 250px); }
   #main a[href^="/study"] svg { width: 28px !important; height: 28px !important; }
+</style>
+
+<style is:global>
+  /* Hamesh-style notes: rounded card with a torn strip of tape */
+  .sn { border-radius: 22px; border: 1px solid rgba(255, 255, 255, .14); }
+  .sn::before { content: ""; position: absolute; top: -12px; inset-inline-start: 24px; width: 84px; height: 24px; rotate: -2.5deg; background: var(--c-accent); opacity: .85; pointer-events: none; clip-path: polygon(0 0, 100% 0, 95% 17%, 100% 33%, 95% 50%, 100% 67%, 95% 83%, 100% 100%, 0 100%, 5% 83%, 0 67%, 5% 50%, 0 33%, 5% 17%); }
+  .nbk-docs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .nbk-docs button, .nbk-doc button { min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font-weight: 600; cursor: pointer; }
+  .nbk-doc[open] { display: flex; flex-direction: column; gap: 12px; width: min(820px, 94vw); height: 86dvh; margin: auto; padding: 22px; border-radius: 22px; border: 1px solid var(--c-border); background: var(--c-bg); color: var(--c-text); }
+  .nbk-doc input, .nbk-doc textarea { border: 0; background: transparent; color: inherit; font: inherit; }
+  .nbk-doc input { font-size: 1.7rem; font-weight: 800; }
+  .nbk-doc textarea { flex: 1; resize: none; line-height: 1.8; }
+  .nbk-doc div { display: flex; justify-content: space-between; }
 </style>

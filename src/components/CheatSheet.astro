@@ -140,6 +140,14 @@ if (groups.length < 2) {
   .cheat-copy.is-copied .cheat-icon-copy { display: none; }
   .cheat-copy.is-copied .cheat-icon-check { display: block; }
   .cheat-copy.is-error { border-color: var(--c-warning-border); color: var(--c-warning-fg); }
+  .cheat-board { grid-template-columns: 1fr; }
+  .cheat-group { --h: 28; border-inline-start: 5px solid hsl(var(--h) 55% 50%); }
+  .cheat-group[data-group=inspect] { --h: 205; } .cheat-group[data-group=create] { --h: 145; } .cheat-group[data-group=sync] { --h: 265; } .cheat-group[data-group=undo] { --h: 12; } .cheat-group[data-group=debug] { --h: 42; }
+  .cheat-gt span { background: hsl(var(--h) 55% 50% / .18); color: inherit; }
+  .cheat-line { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1rem; align-items: center; }
+  .cheat-command { padding: .55rem .8rem; border-radius: .5rem; font-family: ui-monospace, monospace; background: hsl(var(--h) 55% 50% / .1); border: 1px solid hsl(var(--h) 55% 50% / .3); color: var(--c-text); }
+  .cheat-does { font-size: .9rem; }
+  @media (max-width: 720px) { .cheat-line { grid-template-columns: 1fr; gap: .4rem; } }
   .cheat-item:target { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 </style>
 

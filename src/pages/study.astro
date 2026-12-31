@@ -144,7 +144,7 @@ import Header from '../components/Header.astro';
     ordered.forEach((pg) => {
       const a = el('a', 'st-book') as HTMLAnchorElement;
       a.href = `/study/notebook#${pg.id}`; a.dataset.id = pg.id; a.draggable = false;
-      const tp = el('span', 'st-tape'); tp.style.setProperty('--tape', (window as any).hbTape('b' + pg.id)); a.append(tp, el('b', '', pg.title || 'Untitled'), el('small', '', `${pg.notes.length} ${pg.notes.length === 1 ? 'note' : 'notes'} · ${ago(pg.t)}`));
+      const tp = el('span', 'st-tape'); tp.style.setProperty('--tape', (window as any).hbTape('b' + pg.id)); a.append(tp, el('b', '', pg.title || 'Untitled'), el('small', '', `${pg.notes.length} ${pg.notes.length === 1 ? 'note' : 'notes'} · ${(pg.docs ?? []).length} ${(pg.docs ?? []).length === 1 ? 'doc' : 'docs'} · ${ago(pg.t)}`));
       books.appendChild(a);
     });
     if (!ordered.length) books.appendChild(el('p', 'st-empty', 'No notebooks yet. Name one above and press Create.'));
@@ -293,4 +293,10 @@ import Header from '../components/Header.astro';
 <style is:global>
   .st-card.tc { margin-top: 18px; }
   .st-go { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-weight: 700; color: var(--c-accent-ink); }
+</style>
+
+<style is:global>
+  /* Space cards: the counts sit apart from the space name */
+  a.st-book { display: flex; flex-direction: column; justify-content: space-between; gap: 22px; min-height: 140px; border-radius: 24px; }
+  a.st-book small { align-self: flex-start; padding: 3px 12px; border: 1px solid var(--c-border); border-radius: 99px; }
 </style>

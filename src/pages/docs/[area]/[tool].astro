@@ -15,7 +15,7 @@ import {
 } from '../../../data/categories';
 import { toolLabel } from '../../../utils/tools';
 import { docCategory, docTool, sortedDocs, topicCount } from '../../../utils/docs';
-import { subfolderLabel, compareSubfolders } from '../../../utils/subfolders';
+import { toolSections } from '../../../utils/sections';
 
 /**
  * Tool landing page: `/docs/<area>/<tool>` — one per (area, tool) pair that
@@ -65,20 +65,7 @@ const descriptionEn = planned
 const HUES = [28, 200, 160, 262, 340, 45, 120, 310, 15, 185, 85, 230, 355, 140, 60];
 const hue = HUES[Math.max(0, categories.findIndex((c) => c.id === areaId)) % HUES.length];
 const areaIcon = getCategory(areaId)?.icon ?? 'layers';
-// Every folder inside the tool becomes its own group here (same as the sidebar),
-// automatically, in the order set by each folder's _meta.json (or by name).
-const direct = docs.filter((d) => d.id.split('/').length <= 3);
-const bySub = new Map<string, typeof docs>();
-for (const d of docs) {
-  const parts = d.id.split('/');
-  if (parts.length >= 4) bySub.set(parts[2], [...(bySub.get(parts[2]) ?? []), d]);
-}
-const sections = [
-  ...(direct.length ? [{ key: '_', label: bySub.size ? 'General' : 'Topics', docs: direct }] : []),
-  ...[...bySub.keys()]
-    .sort((a, b) => compareSubfolders(areaId, tool!, a, b))
-    .map((sub) => ({ key: sub, label: subfolderLabel(areaId, tool!, sub), docs: bySub.get(sub)! })),
-];
+const sections = toolSections(areaId, tool!, docs);
 const lvCount = (l: string) => docs.filter((d) => d.data.level === l).length;
 const pageTitle = `${toolName} | Ops Handbook`;
 ---
